@@ -1,0 +1,34 @@
+# Normalize line endings on commit; check out native.
+* text=auto
+
+# Explicit handling for common text file types
+*.cs        text diff=csharp
+*.csproj    text
+*.sln       text eol=crlf
+*.xaml      text
+*.xml       text
+*.json      text
+*.md        text
+*.yml       text
+*.yaml      text
+*.props     text
+*.targets   text
+*.plist     text
+*.svg       text
+
+# Binary assets
+*.png       binary
+*.jpg       binary
+*.jpeg      binary
+*.gif       binary
+*.ico       binary
+*.ttf       binary
+*.otf       binary
+*.woff      binary
+*.woff2     binary
+*.zip       binary
+*.dll       binary
+*.exe       binary
+*.apk       binary
+*.aab       binary
+*.ipa       binary

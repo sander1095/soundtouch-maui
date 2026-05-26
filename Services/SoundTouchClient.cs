@@ -1,0 +1,150 @@
+using System.Net.Http;
+using System.Text;
+using System.Xml.Serialization;
+using SoundTouchMaui.Models;
+
+namespace SoundTouchMaui.Services;
+
+public class SoundTouchClient
+{
+    private readonly HttpClient _http;
+    private string _baseUrl;
+
+    public SoundTouchClient()
+    {
+        _http = new HttpClient
+        {
+            Timeout = TimeSpan.FromSeconds(10),
+        };
+        _baseUrl = string.Empty;
+    }
+
+    public string BaseUrl => _baseUrl;
+
+    public void Configure(string host, int port)
+    {
+        if (string.IsNullOrWhiteSpace(host))
+            throw new ArgumentException("Host is required", nameof(host));
+        if (port <= 0 || port > 65535)
+            throw new ArgumentException("Port must be 1-65535", nameof(port));
+        _baseUrl = $"http://{host}:{port}";
+    }
+
+    public async Task<SpeakerInfo> GetInfoAsync(CancellationToken ct = default)
+        => await GetXmlAsync<SpeakerInfo>("/info", ct);
+
+    public async Task<NowPlaying> GetNowPlayingAsync(CancellationToken ct = default)
+        => await GetXmlAsync<NowPlaying>("/now_playing", ct);
+
+    public async Task<Volume> GetVolumeAsync(CancellationToken ct = default)
+        => await GetXmlAsync<Volume>("/volume", ct);
+
+    public async Task<Bass> GetBassAsync(CancellationToken ct = default)
+        => await GetXmlAsync<Bass>("/bass", ct);
+
+    public async Task<BassCapabilities> GetBassCapabilitiesAsync(CancellationToken ct = default)
+        => await GetXmlAsync<BassCapabilities>("/bassCapabilities", ct);
+
+    public async Task<Presets> GetPresetsAsync(CancellationToken ct = default)
+        => await GetXmlAsync<Presets>("/presets", ct);
+
+    public async Task<Sources> GetSourcesAsync(CancellationToken ct = default)
+        => await GetXmlAsync<Sources>("/sources", ct);
+
+    public Task SendKeyAsync(string key, CancellationToken ct = default)
+        => SendKeyPressReleaseAsync(key, ct);
+
+    public Task PlayAsync(CancellationToken ct = default) => SendKeyAsync(Keys.Play, ct);
+    public Task PauseAsync(CancellationToken ct = default) => SendKeyAsync(Keys.Pause, ct);
+    public Task PlayPauseAsync(CancellationToken ct = default) => SendKeyAsync(Keys.PlayPause, ct);
+    public Task StopAsync(CancellationToken ct = default) => SendKeyAsync(Keys.Stop, ct);
+    public Task NextTrackAsync(CancellationToken ct = default) => SendKeyAsync(Keys.NextTrack, ct);
+    public Task PrevTrackAsync(CancellationToken ct = default) => SendKeyAsync(Keys.PrevTrack, ct);
+    public Task MuteAsync(CancellationToken ct = default) => SendKeyAsync(Keys.Mute, ct);
+    public Task PowerAsync(CancellationToken ct = default) => SendKeyAsync(Keys.Power, ct);
+
+    public Task SelectPresetAsync(int presetNumber, CancellationToken ct = default)
+    {
+        var key = presetNumber switch
+        {
+            1 => Keys.Preset1,
+            2 => Keys.Preset2,
+            3 => Keys.Preset3,
+            4 => Keys.Preset4,
+            5 => Keys.Preset5,
+            6 => Keys.Preset6,
+            _ => throw new ArgumentException($"Preset must be 1-6, got {presetNumber}"),
+        };
+        return SendKeyAsync(key, ct);
+    }
+
+    public async Task SetVolumeAsync(int level, CancellationToken ct = default)
+    {
+        if (level < 0 || level > 100)
+            throw new ArgumentException($"Volume must be 0-100, got {level}");
+        var xml = $"<volume>{level}</volume>";
+        await PostXmlAsync("/volume", xml, ct);
+    }
+
+    public async Task SetBassAsync(int level, CancellationToken ct = default)
+    {
+        if (level < -9 || level > 0)
+            throw new ArgumentException($"Bass must be -9..0, got {level}");
+        var xml = $"<bass>{level}</bass>";
+        await PostXmlAsync("/bass", xml, ct);
+    }
+
+    public async Task SelectSourceAsync(string source, string? sourceAccount = null, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(source))
+            throw new ArgumentException("Source is required", nameof(source));
+
+        var account = sourceAccount ?? string.Empty;
+        var xml = $"<ContentItem source=\"{Escape(source)}\" sourceAccount=\"{Escape(account)}\" isPresetable=\"true\"><itemName>{Escape(source)}</itemName></ContentItem>";
+        await PostXmlAsync("/select", xml, ct);
+    }
+
+    private async Task SendKeyPressReleaseAsync(string keyValue, CancellationToken ct)
+    {
+        var press = $"<key state=\"press\" sender=\"Gabbo\">{Escape(keyValue)}</key>";
+        var release = $"<key state=\"release\" sender=\"Gabbo\">{Escape(keyValue)}</key>";
+        await PostXmlAsync("/key", press, ct);
+        await PostXmlAsync("/key", release, ct);
+    }
+
+    private async Task<T> GetXmlAsync<T>(string path, CancellationToken ct)
+    {
+        EnsureConfigured();
+        using var resp = await _http.GetAsync(_baseUrl + path, ct);
+        resp.EnsureSuccessStatusCode();
+        var body = await resp.Content.ReadAsStringAsync(ct);
+        return DeserializeXml<T>(body);
+    }
+
+    private async Task PostXmlAsync(string path, string xml, CancellationToken ct)
+    {
+        EnsureConfigured();
+        using var content = new StringContent(xml, Encoding.UTF8, "application/xml");
+        using var resp = await _http.PostAsync(_baseUrl + path, content, ct);
+        resp.EnsureSuccessStatusCode();
+    }
+
+    private void EnsureConfigured()
+    {
+        if (string.IsNullOrEmpty(_baseUrl))
+            throw new InvalidOperationException("SoundTouchClient not configured. Call Configure(host, port) first.");
+    }
+
+    private static T DeserializeXml<T>(string xml)
+    {
+        var serializer = new XmlSerializer(typeof(T));
+        using var reader = new StringReader(xml);
+        var obj = serializer.Deserialize(reader)
+                  ?? throw new InvalidOperationException($"Failed to deserialize {typeof(T).Name} from XML.");
+        return (T)obj;
+    }
+
+    private static string Escape(string s) =>
+        s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")
+         .Replace("\"", "&quot;").Replace("'", "&apos;");
+}

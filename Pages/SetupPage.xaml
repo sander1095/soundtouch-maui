@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SoundTouchMaui.ViewModels"
+             x:Class="SoundTouchMaui.Pages.SetupPage"
+             x:DataType="vm:SetupViewModel"
+             Title="Connect to SoundTouch"
+             BackgroundColor="{AppThemeBinding Light=#F4F4F8, Dark=#15151A}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24,40" Spacing="18" MaximumWidthRequest="520" HorizontalOptions="Center">
+
+            <Label Text="AfterTouch Remote"
+                   FontSize="28"
+                   FontAttributes="Bold"
+                   HorizontalOptions="Center"/>
+
+            <Label Text="Enter the address of your SoundTouch speaker."
+                   FontSize="14"
+                   Opacity="0.75"
+                   HorizontalOptions="Center"
+                   HorizontalTextAlignment="Center"/>
+
+            <Border StrokeShape="RoundRectangle 12"
+                    Stroke="Transparent"
+                    BackgroundColor="{AppThemeBinding Light=White, Dark=#222230}"
+                    Padding="18"
+                    Margin="0,18,0,0">
+                <VerticalStackLayout Spacing="14">
+
+                    <Label Text="Host" FontAttributes="Bold"/>
+                    <Entry Text="{Binding Host}"
+                           Placeholder="192.168.178.31"
+                           Keyboard="Url"
+                           ClearButtonVisibility="WhileEditing"/>
+
+                    <Label Text="Port" FontAttributes="Bold"/>
+                    <Entry Text="{Binding Port}"
+                           Placeholder="8090"
+                           Keyboard="Numeric"
+                           ClearButtonVisibility="WhileEditing"/>
+
+                    <Label Text="Speaker control API is on port 8090."
+                           FontSize="12"
+                           Opacity="0.6"/>
+
+                </VerticalStackLayout>
+            </Border>
+
+            <Button Text="Connect"
+                    Command="{Binding ConnectCommand}"
+                    IsEnabled="{Binding IsBusy, Converter={StaticResource InvertedBoolConverter}}"
+                    HeightRequest="48"/>
+
+            <Button Text="Use defaults"
+                    Command="{Binding UseDefaultsCommand}"
+                    BackgroundColor="Transparent"
+                    TextColor="{AppThemeBinding Light=#444, Dark=#CCC}"
+                    BorderColor="{AppThemeBinding Light=#CCC, Dark=#444}"
+                    BorderWidth="1"
+                    HeightRequest="44"/>
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}"
+                               IsVisible="{Binding IsBusy}"
+                               HorizontalOptions="Center"/>
+
+            <Label Text="{Binding Status}"
+                   FontSize="13"
+                   HorizontalTextAlignment="Center"
+                   TextColor="{AppThemeBinding Light=#B33, Dark=#F88}"
+                   IsVisible="{Binding Status, Converter={StaticResource StringNotEmptyConverter}}"/>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

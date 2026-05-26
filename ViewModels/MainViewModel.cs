@@ -1,0 +1,348 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SoundTouchMaui.Models;
+using SoundTouchMaui.Services;
+
+namespace SoundTouchMaui.ViewModels;
+
+public partial class MainViewModel : ObservableObject
+{
+    private readonly SoundTouchClient _client;
+
+    [ObservableProperty]
+    private string _deviceName = "—";
+
+    [ObservableProperty]
+    private string _deviceType = string.Empty;
+
+    [ObservableProperty]
+    private string _baseUrl = string.Empty;
+
+    [ObservableProperty]
+    private string _source = string.Empty;
+
+    [ObservableProperty]
+    private string _track = string.Empty;
+
+    [ObservableProperty]
+    private string _artist = string.Empty;
+
+    [ObservableProperty]
+    private string _album = string.Empty;
+
+    [ObservableProperty]
+    private string _stationName = string.Empty;
+
+    [ObservableProperty]
+    private string _description = string.Empty;
+
+    [ObservableProperty]
+    private string _playStatus = string.Empty;
+
+    [ObservableProperty]
+    private string _artUrl = string.Empty;
+
+    [ObservableProperty]
+    private string _statusLabel = "Not connected";
+
+    [ObservableProperty]
+    private bool _isStandby = true;
+
+    [ObservableProperty]
+    private bool _isBusy;
+
+    [ObservableProperty]
+    private string _errorMessage = string.Empty;
+
+    [ObservableProperty]
+    private int _volumeLevel;
+
+    [ObservableProperty]
+    private bool _muteEnabled;
+
+    [ObservableProperty]
+    private int _bassLevel;
+
+    [ObservableProperty]
+    private int _bassMin = -9;
+
+    [ObservableProperty]
+    private int _bassMax = 0;
+
+    [ObservableProperty]
+    private bool _bassAvailable;
+
+    public ObservableCollection<PresetViewItem> Presets { get; } = new();
+    public ObservableCollection<SourceViewItem> Sources { get; } = new();
+
+    public MainViewModel(SoundTouchClient client)
+    {
+        _client = client;
+    }
+
+    [RelayCommand]
+    public async Task RefreshAsync()
+    {
+        if (IsBusy)
+            return;
+
+        if (string.IsNullOrEmpty(_client.BaseUrl))
+        {
+            _client.Configure(SettingsService.Host, SettingsService.Port);
+        }
+
+        IsBusy = true;
+        ErrorMessage = string.Empty;
+
+        try
+        {
+            BaseUrl = _client.BaseUrl;
+
+            var info = await _client.GetInfoAsync();
+            DeviceName = string.IsNullOrWhiteSpace(info.Name) ? "(unnamed)" : info.Name;
+            DeviceType = info.Type;
+
+            var now = await _client.GetNowPlayingAsync();
+            ApplyNowPlaying(now);
+
+            var vol = await _client.GetVolumeAsync();
+            VolumeLevel = vol.ActualVolume;
+            MuteEnabled = vol.MuteEnabled;
+
+            try
+            {
+                var caps = await _client.GetBassCapabilitiesAsync();
+                BassAvailable = caps.BassAvailable;
+                BassMin = caps.BassMin;
+                BassMax = caps.BassMax;
+            }
+            catch
+            {
+                BassAvailable = false;
+            }
+
+            if (BassAvailable)
+            {
+                try
+                {
+                    var bass = await _client.GetBassAsync();
+                    BassLevel = bass.ActualBass;
+                }
+                catch
+                {
+                    BassAvailable = false;
+                }
+            }
+
+            await LoadPresetsAsync();
+            await LoadSourcesAsync(now.Source, now.SourceAccount);
+
+            StatusLabel = $"Updated {DateTime.Now:HH:mm:ss}";
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Error: {ex.Message}";
+            StatusLabel = "Connection failed";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void ApplyNowPlaying(NowPlaying now)
+    {
+        Source = now.Source ?? string.Empty;
+        IsStandby = now.IsStandby;
+        Track = now.Track ?? string.Empty;
+        Artist = now.Artist ?? string.Empty;
+        Album = now.Album ?? string.Empty;
+        StationName = now.StationName ?? string.Empty;
+        Description = now.Description ?? string.Empty;
+        PlayStatus = now.PlayStatus ?? string.Empty;
+        ArtUrl = now.Art?.Url ?? string.Empty;
+    }
+
+    private async Task LoadPresetsAsync()
+    {
+        try
+        {
+            var presets = await _client.GetPresetsAsync();
+            Presets.Clear();
+            for (var i = 1; i <= 6; i++)
+            {
+                var p = presets.PresetList.FirstOrDefault(x => x.Id == i);
+                Presets.Add(new PresetViewItem
+                {
+                    Id = i,
+                    Title = p?.ContentItem?.ItemName ?? $"Preset {i}",
+                    IsEmpty = p?.ContentItem == null
+                              || string.IsNullOrEmpty(p.ContentItem.ItemName),
+                });
+            }
+        }
+        catch
+        {
+            // ignore preset load errors; UI just stays empty
+        }
+    }
+
+    private async Task LoadSourcesAsync(string currentSource, string currentAccount)
+    {
+        try
+        {
+            var sources = await _client.GetSourcesAsync();
+            Sources.Clear();
+            foreach (var s in sources.SourceList.Where(s => s.IsReady))
+            {
+                Sources.Add(new SourceViewItem
+                {
+                    Source = s.Source,
+                    SourceAccount = s.SourceAccount,
+                    DisplayName = s.DisplayName,
+                    IsCurrent = string.Equals(s.Source, currentSource, StringComparison.OrdinalIgnoreCase)
+                                && (string.IsNullOrEmpty(currentAccount)
+                                    || string.Equals(s.SourceAccount, currentAccount, StringComparison.OrdinalIgnoreCase)),
+                });
+            }
+        }
+        catch
+        {
+            // ignore source load errors
+        }
+    }
+
+    [RelayCommand]
+    private async Task PlayPauseAsync()
+    {
+        await SafeAsync(() => _client.PlayPauseAsync(), "Play/Pause");
+    }
+
+    [RelayCommand]
+    private async Task NextTrackAsync()
+    {
+        await SafeAsync(() => _client.NextTrackAsync(), "Next track");
+    }
+
+    [RelayCommand]
+    private async Task PrevTrackAsync()
+    {
+        await SafeAsync(() => _client.PrevTrackAsync(), "Previous track");
+    }
+
+    [RelayCommand]
+    private async Task PowerAsync()
+    {
+        await SafeAsync(() => _client.PowerAsync(), "Power");
+    }
+
+    [RelayCommand]
+    private async Task MuteAsync()
+    {
+        await SafeAsync(() => _client.MuteAsync(), "Mute");
+    }
+
+    public async Task SetVolumeAsync(int level)
+    {
+        VolumeLevel = level;
+        await SafeOneShotAsync(() => _client.SetVolumeAsync(level), $"Volume {level}");
+    }
+
+    public async Task SetBassAsync(int level)
+    {
+        if (!BassAvailable)
+            return;
+        BassLevel = level;
+        await SafeOneShotAsync(() => _client.SetBassAsync(level), $"Bass {level}");
+    }
+
+    [RelayCommand]
+    private async Task SelectPresetAsync(PresetViewItem? preset)
+    {
+        if (preset is null)
+            return;
+        if (preset.IsEmpty)
+            return;
+        await SafeAsync(() => _client.SelectPresetAsync(preset.Id), $"Preset {preset.Id}");
+    }
+
+    [RelayCommand]
+    private async Task SelectSourceAsync(SourceViewItem? source)
+    {
+        if (source is null)
+            return;
+        await SafeAsync(() => _client.SelectSourceAsync(source.Source, source.SourceAccount), $"Source {source.DisplayName}");
+    }
+
+    [RelayCommand]
+    private async Task GoToSettingsAsync()
+    {
+        await Shell.Current.GoToAsync("..");
+    }
+
+    private async Task SafeAsync(Func<Task> action, string label)
+    {
+        if (IsBusy)
+            return;
+        IsBusy = true;
+        ErrorMessage = string.Empty;
+        try
+        {
+            await action();
+            StatusLabel = $"{label} sent";
+            await Task.Delay(400);
+            await RefreshAsync();
+            return;
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"{label} failed: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task SafeOneShotAsync(Func<Task> action, string label)
+    {
+        ErrorMessage = string.Empty;
+        try
+        {
+            await action();
+            StatusLabel = $"{label} sent";
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"{label} failed: {ex.Message}";
+        }
+    }
+}
+
+public partial class PresetViewItem : ObservableObject
+{
+    [ObservableProperty]
+    private int _id;
+
+    [ObservableProperty]
+    private string _title = string.Empty;
+
+    [ObservableProperty]
+    private bool _isEmpty;
+}
+
+public partial class SourceViewItem : ObservableObject
+{
+    [ObservableProperty]
+    private string _source = string.Empty;
+
+    [ObservableProperty]
+    private string _sourceAccount = string.Empty;
+
+    [ObservableProperty]
+    private string _displayName = string.Empty;
+
+    [ObservableProperty]
+    private bool _isCurrent;
+}
