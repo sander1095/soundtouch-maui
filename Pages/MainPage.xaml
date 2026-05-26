@@ -119,6 +119,21 @@
                             Value="{Binding BassLevel}"
                             x:Name="BassSlider"
                             DragCompleted="OnBassDragCompleted"/>
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Label Grid.Column="0"
+                               Text="{Binding BassMin, StringFormat='{0} (cut)'}"
+                               FontSize="11"
+                               Opacity="0.6"/>
+                        <Label Grid.Column="2"
+                               Text="{Binding BassMax, StringFormat='{0} (full)'}"
+                               FontSize="11"
+                               Opacity="0.6"
+                               HorizontalTextAlignment="End"/>
+                    </Grid>
+                    <Label Text="Bose SoundTouch bass goes from cut (left) to full bass (right). 0 is the speaker default, not the middle."
+                           FontSize="11"
+                           Opacity="0.55"
+                           LineBreakMode="WordWrap"/>
                 </VerticalStackLayout>
             </Border>
 
