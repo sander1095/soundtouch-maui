@@ -8,6 +8,7 @@
              BackgroundColor="{AppThemeBinding Light=#F4F4F8, Dark=#15151A}">
 
     <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Browse" Command="{Binding GoToBrowseCommand}" />
         <ToolbarItem Text="Refresh" Command="{Binding RefreshCommand}" />
         <ToolbarItem Text="Settings" Command="{Binding GoToSettingsCommand}" />
     </ContentPage.ToolbarItems>

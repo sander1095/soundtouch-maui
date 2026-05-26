@@ -19,12 +19,15 @@ public static class MauiProgram
             });
 
         builder.Services.AddSingleton<SoundTouchClient>();
+        builder.Services.AddSingleton<BrowseService>();
 
         builder.Services.AddSingleton<SetupViewModel>();
         builder.Services.AddSingleton<MainViewModel>();
+        builder.Services.AddTransient<BrowseViewModel>();
 
         builder.Services.AddSingleton<SetupPage>();
         builder.Services.AddSingleton<MainPage>();
+        builder.Services.AddTransient<BrowsePage>();
 
 #if DEBUG
         builder.Logging.AddDebug();

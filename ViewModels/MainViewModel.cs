@@ -281,6 +281,12 @@ public partial class MainViewModel : ObservableObject
         await Shell.Current.GoToAsync("..");
     }
 
+    [RelayCommand]
+    private async Task GoToBrowseAsync()
+    {
+        await Shell.Current.GoToAsync("browse");
+    }
+
     private async Task SafeAsync(Func<Task> action, string label)
     {
         if (IsBusy)

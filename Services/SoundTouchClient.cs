@@ -104,6 +104,34 @@ public class SoundTouchClient
         await PostXmlAsync("/select", xml, ct);
     }
 
+    // Play an arbitrary content item — used by the TuneIn / RadioBrowser
+    // browser. The speaker fetches the stream from `location`.
+    public async Task SelectContentItemAsync(string source, string type, string location, string itemName,
+                                             string? sourceAccount = null, string? containerArt = null,
+                                             bool isPresetable = true, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(source))
+            throw new ArgumentException("Source required", nameof(source));
+        if (string.IsNullOrWhiteSpace(location))
+            throw new ArgumentException("Location required", nameof(location));
+
+        var account = sourceAccount ?? string.Empty;
+        var art = containerArt ?? string.Empty;
+        var sb = new System.Text.StringBuilder();
+        sb.Append("<ContentItem");
+        sb.Append($" source=\"{Escape(source)}\"");
+        if (!string.IsNullOrEmpty(type)) sb.Append($" type=\"{Escape(type)}\"");
+        sb.Append($" location=\"{Escape(location)}\"");
+        if (!string.IsNullOrEmpty(account)) sb.Append($" sourceAccount=\"{Escape(account)}\"");
+        sb.Append($" isPresetable=\"{(isPresetable ? "true" : "false")}\"");
+        sb.Append('>');
+        sb.Append($"<itemName>{Escape(itemName)}</itemName>");
+        if (!string.IsNullOrEmpty(art))
+            sb.Append($"<containerArt>{Escape(art)}</containerArt>");
+        sb.Append("</ContentItem>");
+        await PostXmlAsync("/select", sb.ToString(), ct);
+    }
+
     private async Task SendKeyPressReleaseAsync(string keyValue, CancellationToken ct)
     {
         var press = $"<key state=\"press\" sender=\"Gabbo\">{Escape(keyValue)}</key>";
