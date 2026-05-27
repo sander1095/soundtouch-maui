@@ -29,6 +29,21 @@
                     BackgroundColor="{AppThemeBinding Light=White, Dark=#222230}"
                     Padding="20">
                 <VerticalStackLayout Spacing="10">
+                    <Label Text="Appearance" FontAttributes="Bold"/>
+                    <Picker Title="Theme"
+                            ItemsSource="{Binding ThemeOptions}"
+                            SelectedItem="{Binding SelectedTheme}"
+                            HeightRequest="40"/>
+                    <Label Text="“System” follows your device theme. Pick Light or Dark to override."
+                           FontSize="11" Opacity="0.55"/>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border StrokeShape="RoundRectangle 12"
+                    Stroke="Transparent"
+                    BackgroundColor="{AppThemeBinding Light=White, Dark=#222230}"
+                    Padding="20">
+                <VerticalStackLayout Spacing="10">
                     <Label Text="Source code" FontAttributes="Bold"/>
                     <Button Text="github.com/sander1095/soundtouch-maui"
                             FontSize="13"

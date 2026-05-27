@@ -11,6 +11,10 @@ public partial class App : Application
     {
         InitializeComponent();
         _services = services;
+
+        // Restore the user's persisted Light/Dark/System theme choice
+        // before any pages are constructed so the first render uses it.
+        UserAppTheme = Services.SettingsService.Theme;
     }
 
     protected override Window CreateWindow(IActivationState? activationState)
