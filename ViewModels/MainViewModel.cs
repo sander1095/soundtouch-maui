@@ -93,6 +93,7 @@ public partial class MainViewModel : ObservableObject
 
     public ObservableCollection<PresetViewItem> Presets { get; } = new();
     public ObservableCollection<SourceViewItem> Sources { get; } = new();
+    public ObservableCollection<RecentViewItem> Recents { get; } = new();
 
     public MainViewModel(SoundTouchClient client, IDialogService dialogs, ILogger<MainViewModel> logger)
     {
@@ -165,6 +166,7 @@ public partial class MainViewModel : ObservableObject
 
             await LoadPresetsAsync();
             await LoadSourcesAsync(now.Source, now.SourceAccount);
+            await LoadRecentsAsync();
 
             StatusLabel = $"Updated {DateTime.Now:HH:mm:ss}";
         }
@@ -295,6 +297,64 @@ public partial class MainViewModel : ObservableObject
         {
             _logger.LogWarning(ex, "Preset list load failed; presets section may be stale.");
         }
+    }
+
+    private async Task LoadRecentsAsync()
+    {
+        try
+        {
+            var recents = await _client.GetRecentsAsync();
+            Recents.Clear();
+            // The speaker emits a fresh <recent/> per playback session,
+            // including back-to-back duplicates when a stream rebuffers.
+            // Dedupe by ContentItem.Location so the panel shows distinct
+            // stations, ordered by most-recent first.
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var ordered = recents.Items
+                .Where(r => r.ContentItem is not null
+                            && !string.IsNullOrWhiteSpace(r.ContentItem.ItemName))
+                .OrderByDescending(r => r.UtcTime)
+                .ToList();
+            foreach (var r in ordered)
+            {
+                var key = r.ContentItem!.Location ?? r.ContentItem.ItemName;
+                if (!seen.Add(key)) continue;
+                Recents.Add(new RecentViewItem
+                {
+                    Title = r.ContentItem.ItemName,
+                    Source = r.ContentItem.Source,
+                    Location = r.ContentItem.Location,
+                    Type = r.ContentItem.Type,
+                    SourceAccount = r.ContentItem.SourceAccount,
+                    ContainerArt = r.ContentItem.ContainerArt,
+                });
+                if (Recents.Count >= 12) break;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Recents load failed; recents section may be stale.");
+        }
+    }
+
+    [RelayCommand]
+    private async Task PlayRecentAsync(RecentViewItem? recent)
+    {
+        if (recent is null || string.IsNullOrEmpty(recent.Location)) return;
+        var confirm = await _dialogs.ConfirmAsync(
+            "Play this station?",
+            $"Start playing \"{recent.Title}\" on the speaker?",
+            "Play",
+            "Cancel");
+        if (!confirm) return;
+        await SafeAsync(() => _client.SelectContentItemAsync(
+            source: recent.Source ?? "URL",
+            type: recent.Type ?? "stationurl",
+            location: recent.Location,
+            itemName: recent.Title,
+            sourceAccount: recent.SourceAccount,
+            containerArt: recent.ContainerArt,
+            isPresetable: true), recent.Title);
     }
 
     private async Task LoadSourcesAsync(string currentSource, string currentAccount)
@@ -515,6 +575,27 @@ public partial class PresetViewItem : ObservableObject
 
     [ObservableProperty]
     private bool _isCurrent;
+}
+
+public partial class RecentViewItem : ObservableObject
+{
+    [ObservableProperty]
+    private string _title = string.Empty;
+
+    [ObservableProperty]
+    private string? _source;
+
+    [ObservableProperty]
+    private string? _type;
+
+    [ObservableProperty]
+    private string? _location;
+
+    [ObservableProperty]
+    private string? _sourceAccount;
+
+    [ObservableProperty]
+    private string? _containerArt;
 }
 
 public partial class SourceViewItem : ObservableObject

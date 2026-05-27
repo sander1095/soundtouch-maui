@@ -53,6 +53,9 @@ public class SoundTouchClient
     public async Task<Sources> GetSourcesAsync(CancellationToken ct = default)
         => await GetXmlAsync<Sources>("/sources", ct);
 
+    public async Task<Recents> GetRecentsAsync(CancellationToken ct = default)
+        => await GetXmlAsync<Recents>("/recents", ct);
+
     public Task SendKeyAsync(string key, CancellationToken ct = default)
         => SendKeyPressReleaseAsync(key, ct);
 
