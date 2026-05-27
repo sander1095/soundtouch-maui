@@ -216,17 +216,27 @@
                             <DataTemplate x:DataType="vm:SourceViewItem">
                                 <Border StrokeShape="RoundRectangle 8"
                                         Stroke="{AppThemeBinding Light=#E0E0E5, Dark=#333343}"
-                                        BackgroundColor="{AppThemeBinding Light=#F8F8FC, Dark=#1B1B26}"
+                                        BackgroundColor="{Binding IsCurrent, Converter={StaticResource IsCurrentBackgroundConverter}}"
                                         Margin="0,2">
-                                    <Button Text="{Binding DisplayName}"
-                                            HorizontalOptions="Fill"
-                                            BackgroundColor="Transparent"
-                                            TextColor="{AppThemeBinding Light=#222, Dark=#EEE}"
-                                            BorderWidth="0"
-                                            HeightRequest="44"
-                                            Padding="10,0"
-                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainViewModel}}, Path=SelectSourceCommand}"
-                                            CommandParameter="{Binding}"/>
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <Label Grid.Column="0"
+                                               Text="●"
+                                               FontSize="14"
+                                               VerticalOptions="Center"
+                                               Margin="10,0,0,0"
+                                               TextColor="{AppThemeBinding Light=#0055AA, Dark=#5AA0FF}"
+                                               IsVisible="{Binding IsCurrent}"/>
+                                        <Button Grid.Column="1"
+                                                Text="{Binding DisplayName}"
+                                                HorizontalOptions="Fill"
+                                                BackgroundColor="Transparent"
+                                                TextColor="{AppThemeBinding Light=#222, Dark=#EEE}"
+                                                BorderWidth="0"
+                                                HeightRequest="44"
+                                                Padding="10,0"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainViewModel}}, Path=SelectSourceCommand}"
+                                                CommandParameter="{Binding}"/>
+                                    </Grid>
                                 </Border>
                             </DataTemplate>
                         </CollectionView.ItemTemplate>
