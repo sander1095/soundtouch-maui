@@ -137,10 +137,31 @@
                         <Label Grid.Column="0" Text="Volume" FontAttributes="Bold"/>
                         <Label Grid.Column="1" Text="{Binding VolumeLevel, StringFormat='{0}'}" FontAttributes="Bold"/>
                     </Grid>
-                    <Slider Minimum="0" Maximum="100"
-                            Value="{Binding VolumeLevel}"
-                            x:Name="VolumeSlider"
-                            DragCompleted="OnVolumeDragCompleted"/>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                        <Button Grid.Column="0"
+                                Text="−"
+                                Command="{Binding VolumeDownCommand}"
+                                WidthRequest="40" HeightRequest="40"
+                                FontSize="20"
+                                Padding="0"
+                                BackgroundColor="{AppThemeBinding Light=#F0F0F4, Dark=#2A2A38}"
+                                TextColor="{AppThemeBinding Light=#222, Dark=#EEE}"
+                                BorderWidth="0"/>
+                        <Slider Grid.Column="1"
+                                Minimum="0" Maximum="100"
+                                Value="{Binding VolumeLevel}"
+                                x:Name="VolumeSlider"
+                                DragCompleted="OnVolumeDragCompleted"/>
+                        <Button Grid.Column="2"
+                                Text="+"
+                                Command="{Binding VolumeUpCommand}"
+                                WidthRequest="40" HeightRequest="40"
+                                FontSize="20"
+                                Padding="0"
+                                BackgroundColor="{AppThemeBinding Light=#F0F0F4, Dark=#2A2A38}"
+                                TextColor="{AppThemeBinding Light=#222, Dark=#EEE}"
+                                BorderWidth="0"/>
+                    </Grid>
                     <Label Text="(mute is a separate button above)" FontSize="11" Opacity="0.5"/>
                 </VerticalStackLayout>
             </Border>

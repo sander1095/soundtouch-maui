@@ -352,6 +352,18 @@ public partial class MainViewModel : ObservableObject
         await SafeAsync(() => _client.MuteAsync(), "Mute");
     }
 
+    [RelayCommand]
+    private async Task VolumeUpAsync()
+    {
+        await SafeAsync(() => _client.VolumeUpAsync(), "Volume up");
+    }
+
+    [RelayCommand]
+    private async Task VolumeDownAsync()
+    {
+        await SafeAsync(() => _client.VolumeDownAsync(), "Volume down");
+    }
+
     // Slider coalescing — rapid drags update the "pending" target and
     // the in-flight worker keeps draining until the latest target has
     // been sent. Avoids queueing N HTTP calls when the user wiggles a
