@@ -15,7 +15,6 @@
             <converters:StringNotEmptyConverter x:Key="StringNotEmptyConverter"/>
             <converters:NowPlayingArtVisibleConverter x:Key="NowPlayingArtVisibleConverter"/>
             <converters:HeaderFontAttributesConverter x:Key="HeaderFontAttributesConverter"/>
-            <converters:MuteIconConverter x:Key="MuteIconConverter"/>
             <converters:IsCurrentBackgroundConverter x:Key="IsCurrentBackgroundConverter"/>
         </ResourceDictionary>
     </Application.Resources>

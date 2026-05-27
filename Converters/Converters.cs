@@ -44,18 +44,6 @@ public sealed class HeaderFontAttributesConverter : IValueConverter
         => throw new NotSupportedException();
 }
 
-// Returns the speaker emoji that matches the bound boolean: 🔇 when
-// muted, 🔊 when not. Used by the Mute toggle button so it actually
-// reflects the speaker's mute state.
-public sealed class MuteIconConverter : IValueConverter
-{
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => value is bool b && b ? "🔇" : "🔊";
-
-    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => throw new NotSupportedException();
-}
-
 // Tints the source/preset row when it represents the currently active
 // selection. ParameterFormat: "lightActive|lightInactive|darkActive|darkInactive"
 // — but for simplicity we hard-code our palette here.
