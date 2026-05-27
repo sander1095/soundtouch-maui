@@ -133,6 +133,12 @@ public partial class BrowseViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void DismissStatus()
+    {
+        Status = string.Empty;
+    }
+
+    [RelayCommand]
     private async Task BackAsync()
     {
         if (Source != BrowseSource.TuneIn) return;

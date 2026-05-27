@@ -35,11 +35,29 @@
                 </VerticalStackLayout>
             </Border>
 
-            <!-- Error -->
-            <Label Text="{Binding ErrorMessage}"
-                   IsVisible="{Binding ErrorMessage, Converter={StaticResource StringNotEmptyConverter}}"
-                   FontSize="13"
-                   TextColor="{AppThemeBinding Light=#B33, Dark=#F88}"/>
+            <!-- Error banner with explicit dismiss -->
+            <Border StrokeShape="RoundRectangle 8"
+                    Stroke="Transparent"
+                    BackgroundColor="{AppThemeBinding Light=#FBE9E9, Dark=#3A1F1F}"
+                    Padding="12,8"
+                    IsVisible="{Binding ErrorMessage, Converter={StaticResource StringNotEmptyConverter}}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Label Grid.Column="0"
+                           Text="{Binding ErrorMessage}"
+                           FontSize="13"
+                           VerticalOptions="Center"
+                           TextColor="{AppThemeBinding Light=#B33, Dark=#F88}"/>
+                    <Button Grid.Column="1"
+                            Text="✕"
+                            Command="{Binding DismissErrorCommand}"
+                            WidthRequest="34" HeightRequest="34"
+                            Padding="0"
+                            FontSize="16"
+                            BackgroundColor="Transparent"
+                            TextColor="{AppThemeBinding Light=#B33, Dark=#F88}"
+                            BorderWidth="0"/>
+                </Grid>
+            </Border>
 
             <!-- Now playing -->
             <Border StrokeShape="RoundRectangle 12"

@@ -64,11 +64,29 @@
                                IsVisible="{Binding IsBusy}"
                                HorizontalOptions="Center"/>
 
-            <Label Text="{Binding Status}"
-                   FontSize="13"
-                   HorizontalTextAlignment="Center"
-                   TextColor="{AppThemeBinding Light=#B33, Dark=#F88}"
-                   IsVisible="{Binding Status, Converter={StaticResource StringNotEmptyConverter}}"/>
+            <Border StrokeShape="RoundRectangle 8"
+                    Stroke="Transparent"
+                    BackgroundColor="{AppThemeBinding Light=#FBE9E9, Dark=#3A1F1F}"
+                    Padding="12,8"
+                    IsVisible="{Binding Status, Converter={StaticResource StringNotEmptyConverter}}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Label Grid.Column="0"
+                           Text="{Binding Status}"
+                           FontSize="13"
+                           VerticalOptions="Center"
+                           HorizontalTextAlignment="Start"
+                           TextColor="{AppThemeBinding Light=#B33, Dark=#F88}"/>
+                    <Button Grid.Column="1"
+                            Text="✕"
+                            Command="{Binding DismissStatusCommand}"
+                            WidthRequest="34" HeightRequest="34"
+                            Padding="0"
+                            FontSize="16"
+                            BackgroundColor="Transparent"
+                            TextColor="{AppThemeBinding Light=#B33, Dark=#F88}"
+                            BorderWidth="0"/>
+                </Grid>
+            </Border>
 
         </VerticalStackLayout>
     </ScrollView>

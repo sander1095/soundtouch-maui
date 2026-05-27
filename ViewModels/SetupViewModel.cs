@@ -75,4 +75,10 @@ public partial class SetupViewModel : ObservableObject
         Host = SettingsService.DefaultHost;
         Port = SettingsService.DefaultPort.ToString();
     }
+
+    [RelayCommand]
+    private void DismissStatus()
+    {
+        Status = string.Empty;
+    }
 }
