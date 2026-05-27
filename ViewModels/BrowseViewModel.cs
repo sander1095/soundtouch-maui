@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using Microsoft.Maui.ApplicationModel;
 using SoundTouchMaui.Models;
 using SoundTouchMaui.Services;
 
@@ -104,19 +105,30 @@ public partial class BrowseViewModel : ObservableObject
             if (Source == BrowseSource.TuneIn)
             {
                 var resp = await _browse.TuneInSearchAsync(Query.Trim());
-                Results.Clear();
+                var rows = BuildRowsFromBmx(resp);
                 CrumbsLabel = $"TuneIn search: {Query}";
-                FillFromBmx(resp);
+                await MainThread.InvokeOnMainThreadAsync(() =>
+                {
+                    Results.Clear();
+                    foreach (var row in rows)
+                    {
+                        Results.Add(row);
+                    }
+                });
             }
             else
             {
                 var stations = await _browse.RadioBrowserSearchAsync(Query.Trim());
-                Results.Clear();
+                var rows = stations.Select(BrowseRow.FromRadioBrowser).ToList();
                 CrumbsLabel = $"RadioBrowser search: {Query} ({stations.Count} results)";
-                foreach (var s in stations)
+                await MainThread.InvokeOnMainThreadAsync(() =>
                 {
-                    Results.Add(BrowseRow.FromRadioBrowser(s));
-                }
+                    Results.Clear();
+                    foreach (var row in rows)
+                    {
+                        Results.Add(row);
+                    }
+                });
             }
 
             if (Results.Count == 0)
@@ -230,9 +242,16 @@ public partial class BrowseViewModel : ObservableObject
         try
         {
             var resp = await _browse.TuneInBrowseAsync(token);
-            Results.Clear();
+            var rows = BuildRowsFromBmx(resp);
             CrumbsLabel = string.IsNullOrEmpty(token) ? "TuneIn — Top" : "TuneIn";
-            FillFromBmx(resp);
+            await MainThread.InvokeOnMainThreadAsync(() =>
+            {
+                Results.Clear();
+                foreach (var row in rows)
+                {
+                    Results.Add(row);
+                }
+            });
         }
         catch (Exception ex)
         {
@@ -244,24 +263,27 @@ public partial class BrowseViewModel : ObservableObject
         }
     }
 
-    private void FillFromBmx(BmxNavResponse? resp)
+    private static List<BrowseRow> BuildRowsFromBmx(BmxNavResponse? resp)
     {
-        if (resp?.Sections is null) return;
+        var rows = new List<BrowseRow>();
+        if (resp?.Sections is null) return rows;
         foreach (var section in resp.Sections)
         {
             if (section is null) continue;
             // Render section name as a non-tappable separator if present
             if (!string.IsNullOrWhiteSpace(section.Name))
             {
-                Results.Add(BrowseRow.Header(section.Name));
+                rows.Add(BrowseRow.Header(section.Name));
             }
             if (section.Items is null) continue;
             foreach (var item in section.Items)
             {
                 if (item is null) continue;
-                Results.Add(BrowseRow.FromBmx(item));
+                rows.Add(BrowseRow.FromBmx(item));
             }
         }
+
+        return rows;
     }
 }
 
