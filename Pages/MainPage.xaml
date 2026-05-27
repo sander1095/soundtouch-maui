@@ -29,11 +29,18 @@
                     <Label Text="{Binding DeviceName}" FontSize="22" FontAttributes="Bold"/>
                     <Label Text="{Binding DeviceType}" FontSize="13" Opacity="0.7"/>
                     <Label Text="{Binding BaseUrl}" FontSize="11" Opacity="0.45"/>
-                    <Label Text="{Binding StatusLabel}" FontSize="12" Opacity="0.7" Margin="0,6,0,0"/>
-                    <ActivityIndicator IsRunning="{Binding IsBusy}"
-                                       IsVisible="{Binding IsBusy}"
-                                       HorizontalOptions="Start"
-                                       HeightRequest="18" WidthRequest="18"/>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" Margin="0,6,0,0" HeightRequest="20">
+                        <ActivityIndicator Grid.Column="0"
+                                           IsRunning="{Binding IsBusy}"
+                                           IsVisible="{Binding IsBusy}"
+                                           HeightRequest="16" WidthRequest="16"
+                                           VerticalOptions="Center"/>
+                        <Label Grid.Column="1"
+                               Text="{Binding StatusLabel}"
+                               FontSize="12"
+                               Opacity="0.7"
+                               VerticalOptions="Center"/>
+                    </Grid>
                 </VerticalStackLayout>
             </Border>
 
