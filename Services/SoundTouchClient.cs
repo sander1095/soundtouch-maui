@@ -8,16 +8,15 @@ namespace SoundTouchMaui.Services;
 
 public class SoundTouchClient
 {
+    public const string HttpClientName = "soundtouch-speaker";
+
     private readonly HttpClient _http;
     private readonly ILogger<SoundTouchClient> _logger;
     private string _baseUrl;
 
-    public SoundTouchClient(ILogger<SoundTouchClient> logger)
+    public SoundTouchClient(IHttpClientFactory httpFactory, ILogger<SoundTouchClient> logger)
     {
-        _http = new HttpClient
-        {
-            Timeout = TimeSpan.FromSeconds(10),
-        };
+        _http = httpFactory.CreateClient(HttpClientName);
         _logger = logger;
         _baseUrl = string.Empty;
     }

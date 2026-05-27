@@ -19,6 +19,8 @@ namespace SoundTouchMaui.Services;
 // and we resolve them to absolute URLs the speaker can fetch.
 public class BrowseService
 {
+    public const string HttpClientName = "soundtouch-browse";
+
     private readonly HttpClient _http;
     private readonly ILogger<BrowseService> _logger;
     private string _soundTouchServiceBase = string.Empty;
@@ -28,9 +30,9 @@ public class BrowseService
         PropertyNameCaseInsensitive = true,
     };
 
-    public BrowseService(ILogger<BrowseService> logger)
+    public BrowseService(IHttpClientFactory httpFactory, ILogger<BrowseService> logger)
     {
-        _http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        _http = httpFactory.CreateClient(HttpClientName);
         _logger = logger;
     }
 
