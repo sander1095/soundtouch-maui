@@ -25,12 +25,17 @@
 
         <!-- Search + back -->
         <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Padding="12,8,12,0" ColumnSpacing="6">
-            <Button Grid.Column="0" Text="←"
+            <Button Grid.Column="0" Text="‹"
                     Command="{Binding BackCommand}"
                     IsEnabled="{Binding CanGoBack}"
                     WidthRequest="44" HeightRequest="40"
                     Padding="0"
-                    FontSize="18"/>
+                    FontSize="26"
+                    BackgroundColor="Transparent"
+                    BorderWidth="0"
+                    TextColor="{AppThemeBinding Light=#0055AA, Dark=#5AA0FF}"
+                    AutomationProperties.Name="Back"
+                    AutomationProperties.HelpText="Go back one level in TuneIn"/>
             <Entry Grid.Column="1"
                    Placeholder="Search…"
                    Text="{Binding Query}"
