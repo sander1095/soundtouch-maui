@@ -342,20 +342,67 @@ public partial class MainViewModel : ObservableObject
         await SafeAsync(() => _client.MuteAsync(), "Mute");
     }
 
-    public async Task SetVolumeAsync(int level)
+    // Slider coalescing — rapid drags update the "pending" target and
+    // the in-flight worker keeps draining until the latest target has
+    // been sent. Avoids queueing N HTTP calls when the user wiggles a
+    // slider, but still always lands on the value they finally chose.
+    private int? _pendingVolume;
+    private bool _volumeSendInFlight;
+    private int? _pendingBass;
+    private bool _bassSendInFlight;
+
+    public Task SetVolumeAsync(int level)
     {
         VolumeLevel = level;
         _lastLocalVolumeEdit = DateTime.UtcNow;
-        await SafeOneShotAsync(() => _client.SetVolumeAsync(level), $"Volume {level}");
+        _pendingVolume = level;
+        return DrainVolumeAsync();
     }
 
-    public async Task SetBassAsync(int level)
+    private async Task DrainVolumeAsync()
+    {
+        if (_volumeSendInFlight) return;
+        _volumeSendInFlight = true;
+        try
+        {
+            while (_pendingVolume is int target)
+            {
+                _pendingVolume = null;
+                await SafeOneShotAsync(() => _client.SetVolumeAsync(target), $"Volume {target}");
+            }
+        }
+        finally
+        {
+            _volumeSendInFlight = false;
+        }
+    }
+
+    public Task SetBassAsync(int level)
     {
         if (!BassAvailable)
-            return;
+            return Task.CompletedTask;
         BassLevel = level;
         _lastLocalBassEdit = DateTime.UtcNow;
-        await SafeOneShotAsync(() => _client.SetBassAsync(level), $"Bass {level}");
+        _pendingBass = level;
+        return DrainBassAsync();
+    }
+
+    private async Task DrainBassAsync()
+    {
+        if (_bassSendInFlight) return;
+        _bassSendInFlight = true;
+        try
+        {
+            while (_pendingBass is int target)
+            {
+                _pendingBass = null;
+                await SafeOneShotAsync(() => _client.SetBassAsync(target), $"Bass {target}");
+            }
+        }
+        finally
+        {
+            _bassSendInFlight = false;
+        }
     }
 
     [RelayCommand]
