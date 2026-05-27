@@ -17,6 +17,7 @@ public partial class BrowseViewModel : ObservableObject
 {
     private readonly BrowseService _browse;
     private readonly SoundTouchClient _speaker;
+    private readonly IDialogService _dialogs;
     private readonly ILogger<BrowseViewModel> _logger;
 
     [ObservableProperty]
@@ -39,10 +40,11 @@ public partial class BrowseViewModel : ObservableObject
     // Stack of navigate tokens (TuneIn only) so we can pop on "Back"
     private readonly Stack<string?> _tuneInPath = new();
 
-    public BrowseViewModel(BrowseService browse, SoundTouchClient speaker, ILogger<BrowseViewModel> logger)
+    public BrowseViewModel(BrowseService browse, SoundTouchClient speaker, IDialogService dialogs, ILogger<BrowseViewModel> logger)
     {
         _browse = browse;
         _speaker = speaker;
+        _dialogs = dialogs;
         _logger = logger;
     }
 

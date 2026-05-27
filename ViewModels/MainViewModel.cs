@@ -10,6 +10,7 @@ namespace SoundTouchMaui.ViewModels;
 public partial class MainViewModel : ObservableObject
 {
     private readonly SoundTouchClient _client;
+    private readonly IDialogService _dialogs;
     private readonly ILogger<MainViewModel> _logger;
 
     [ObservableProperty]
@@ -85,9 +86,10 @@ public partial class MainViewModel : ObservableObject
     public ObservableCollection<PresetViewItem> Presets { get; } = new();
     public ObservableCollection<SourceViewItem> Sources { get; } = new();
 
-    public MainViewModel(SoundTouchClient client, ILogger<MainViewModel> logger)
+    public MainViewModel(SoundTouchClient client, IDialogService dialogs, ILogger<MainViewModel> logger)
     {
         _client = client;
+        _dialogs = dialogs;
         _logger = logger;
     }
 
@@ -186,9 +188,6 @@ public partial class MainViewModel : ObservableObject
         if (_currentContentItem is null || !CanSavePreset)
             return;
 
-        var page = Application.Current?.Windows[0].Page;
-        if (page is null) return;
-
         // Build "Preset N — existing-title" labels so the user can see
         // what each slot currently holds before picking one.
         var labels = new string[6];
@@ -205,14 +204,12 @@ public partial class MainViewModel : ObservableObject
             ? Source
             : _currentContentItem.ItemName;
 
-        var picked = await page.DisplayActionSheetAsync(
+        var picked = await _dialogs.ChooseAsync(
             $"Save \"{newName}\" to which preset?",
             "Cancel",
-            null,
             labels);
 
-        if (string.IsNullOrEmpty(picked) || picked == "Cancel")
-            return;
+        if (picked is null) return;
 
         // Parse the leading "Preset N — ..." back to N.
         var idx = Array.IndexOf(labels, picked);
@@ -223,7 +220,7 @@ public partial class MainViewModel : ObservableObject
         var existingItem = Presets.FirstOrDefault(p => p.Id == slot);
         if (existingItem is not null && !existingItem.IsEmpty)
         {
-            var overwrite = await page.DisplayAlertAsync(
+            var overwrite = await _dialogs.ConfirmAsync(
                 $"Overwrite preset {slot}?",
                 $"Replace \"{existingItem.Title}\" with \"{newName}\"?",
                 "Save",
