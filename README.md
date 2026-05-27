@@ -1,6 +1,6 @@
-# SoundTouch MAUI Remote
+# AfterTouch MAUI Remote
 
-A .NET MAUI app that controls a Bose SoundTouch speaker over the local
+AfterTouch is a .NET MAUI app that controls a Bose SoundTouch speaker over the local
 network. Targets `net10.0` — iOS, Android, MacCatalyst, Windows.
 
 The app talks **directly to the speaker** on port `8090` (the speaker's
