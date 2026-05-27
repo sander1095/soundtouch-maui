@@ -49,7 +49,7 @@
 
             <Button Text="Connect"
                     Command="{Binding ConnectCommand}"
-                    IsEnabled="{Binding IsBusy, Converter={StaticResource InvertedBoolConverter}}"
+                    IsEnabled="{Binding CanConnect}"
                     HeightRequest="48"/>
 
             <Button Text="Use defaults"

@@ -11,16 +11,26 @@ public partial class SetupViewModel : ObservableObject
     private readonly ILogger<SetupViewModel> _logger;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConnect))]
     private string _host = SettingsService.Host;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConnect))]
     private string _port = SettingsService.Port.ToString();
 
     [ObservableProperty]
     private string _status = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConnect))]
     private bool _isBusy;
+
+    public bool CanConnect =>
+        !IsBusy
+        && !string.IsNullOrWhiteSpace(Host)
+        && int.TryParse(Port, out var p)
+        && p > 0
+        && p <= 65535;
 
     public SetupViewModel(SoundTouchClient client, ILogger<SetupViewModel> logger)
     {
