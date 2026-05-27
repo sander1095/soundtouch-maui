@@ -129,8 +129,9 @@ public partial class MainViewModel : ObservableObject
                 BassMin = caps.BassMin;
                 BassMax = caps.BassMax;
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.LogWarning(ex, "Bass capabilities probe failed; hiding bass control.");
                 BassAvailable = false;
             }
 
@@ -141,8 +142,9 @@ public partial class MainViewModel : ObservableObject
                     var bass = await _client.GetBassAsync();
                     BassLevel = bass.ActualBass;
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger.LogWarning(ex, "Bass level read failed; hiding bass control.");
                     BassAvailable = false;
                 }
             }
@@ -265,9 +267,9 @@ public partial class MainViewModel : ObservableObject
                 });
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore preset load errors; UI just stays empty
+            _logger.LogWarning(ex, "Preset list load failed; presets section may be stale.");
         }
     }
 
@@ -290,9 +292,9 @@ public partial class MainViewModel : ObservableObject
                 });
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore source load errors
+            _logger.LogWarning(ex, "Source list load failed; sources section may be stale.");
         }
     }
 
