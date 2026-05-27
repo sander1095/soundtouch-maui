@@ -25,15 +25,15 @@
     <RefreshView IsRefreshing="{Binding IsBusy, Mode=OneWay}"
                  Command="{Binding RefreshCommand}">
     <ScrollView>
-        <!-- FlexLayout with Wrap="Wrap" gives a responsive 1-or-2-column
-             layout: phones see a single column, MacCatalyst / iPad
-             landscape / Windows wide windows lay cards out side-by-side.
-             Each Border below gets FlexLayout.Basis so it claims a
-             consistent target width before wrapping kicks in. -->
+        <!-- Two-column responsive card layout: FlexLayout with Wrap gives
+             a single column on phones and a properly aligned two-column
+             grid on tablets, MacCatalyst, and Windows wide windows.
+             AlignContent="Start" prevents vertical gaps between rows. -->
         <FlexLayout Padding="16,16,16,32"
                     Direction="Row"
                     Wrap="Wrap"
                     JustifyContent="Center"
+                    AlignContent="Start"
                     AlignItems="Start"
                     MaximumWidthRequest="1080"
                     HorizontalOptions="Center">

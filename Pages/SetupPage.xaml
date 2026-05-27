@@ -9,7 +9,7 @@
              BackgroundColor="{AppThemeBinding Light=#F4F4F8, Dark=#15151A}">
 
     <ScrollView>
-        <VerticalStackLayout Padding="24,40" Spacing="18" MaximumWidthRequest="520" HorizontalOptions="Center">
+        <VerticalStackLayout Padding="24,40" Spacing="18" MaximumWidthRequest="560" HorizontalOptions="Center">
 
             <Label Text="AfterTouch Remote"
                    FontSize="28"

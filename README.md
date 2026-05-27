@@ -13,8 +13,8 @@ deployables only: the speaker, and the app.
 | --- | --- | --- | --- |
 | **Android** | <img src="docs/screenshots/android-setup.png" width="240"/> | <img src="docs/screenshots/android-main.png" width="240"/> | <img src="docs/screenshots/android-browse.png" width="240"/> |
 | **iOS** | Similar to Android | Similar to Android | Similar to Android |
-| **MacCatalyst** | Similar to Android | Similar to Android | Similar to Android |
-| **Windows** | Similar to Android | Similar to Android | Similar to Android |
+| **MacCatalyst** | Similar to Android | Two-column card layout | Similar to Android |
+| **Windows** | Similar to Android | Two-column card layout | Similar to Android |
 
 ## Feature set
 

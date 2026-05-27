@@ -38,10 +38,9 @@ public partial class App : Application
         };
 
 #if MACCATALYST || WINDOWS
-        // Give desktop targets a phone-shaped default window — the layout
-        // is designed for portrait so a tall narrow window looks better
-        // than the system default.
-        window.Width = 520;
+        // Desktop/tablet targets get a comfortably wide window so the
+        // two-column card layout on the player page can display properly.
+        window.Width = 1000;
         window.Height = 900;
         window.MinimumWidth = 380;
         window.MinimumHeight = 640;

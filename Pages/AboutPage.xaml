@@ -9,7 +9,7 @@
 
     <ScrollView>
         <VerticalStackLayout Padding="24,32" Spacing="14"
-                             MaximumWidthRequest="520"
+                             MaximumWidthRequest="560"
                              HorizontalOptions="Center">
 
             <Border StrokeShape="RoundRectangle 12"
