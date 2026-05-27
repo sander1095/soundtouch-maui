@@ -427,12 +427,6 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task PowerAsync()
-    {
-        await SafeAsync(() => _client.PowerAsync(), "Power");
-    }
-
-    [RelayCommand]
     private async Task MuteAsync()
     {
         await SafeAsync(() => _client.MuteAsync(), "Mute");
