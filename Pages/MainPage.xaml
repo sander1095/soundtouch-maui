@@ -16,16 +16,27 @@
     <RefreshView IsRefreshing="{Binding IsBusy, Mode=OneWay}"
                  Command="{Binding RefreshCommand}">
     <ScrollView>
-        <VerticalStackLayout Padding="16,16,16,32"
-                             Spacing="14"
-                             MaximumWidthRequest="640"
-                             HorizontalOptions="Center">
+        <!-- FlexLayout with Wrap="Wrap" gives a responsive 1-or-2-column
+             layout: phones see a single column, MacCatalyst / iPad
+             landscape / Windows wide windows lay cards out side-by-side.
+             Each Border below gets FlexLayout.Basis so it claims a
+             consistent target width before wrapping kicks in. -->
+        <FlexLayout Padding="16,16,16,32"
+                    Direction="Row"
+                    Wrap="Wrap"
+                    JustifyContent="Center"
+                    AlignItems="Start"
+                    MaximumWidthRequest="1080"
+                    HorizontalOptions="Center">
 
             <!-- Header / device info -->
             <Border StrokeShape="RoundRectangle 12"
                     Stroke="Transparent"
                     BackgroundColor="{AppThemeBinding Light=White, Dark=#222230}"
-                    Padding="16">
+                    Padding="16"
+                    FlexLayout.Basis="460"
+                    MinimumWidthRequest="280"
+                    Margin="7">
                 <VerticalStackLayout Spacing="4">
                     <Label Text="{Binding DeviceName}" FontSize="22" FontAttributes="Bold"/>
                     <Label Text="{Binding DeviceType}" FontSize="13" Opacity="0.7"/>
@@ -50,6 +61,8 @@
                     Stroke="Transparent"
                     BackgroundColor="{AppThemeBinding Light=#FBE9E9, Dark=#3A1F1F}"
                     Padding="12,8"
+                    FlexLayout.Basis="100%"
+                    Margin="7,0"
                     IsVisible="{Binding ErrorMessage, Converter={StaticResource StringNotEmptyConverter}}">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                     <Label Grid.Column="0"
@@ -73,7 +86,10 @@
             <Border StrokeShape="RoundRectangle 12"
                     Stroke="Transparent"
                     BackgroundColor="{AppThemeBinding Light=White, Dark=#222230}"
-                    Padding="16">
+                    Padding="16"
+                    FlexLayout.Basis="460"
+                    MinimumWidthRequest="280"
+                    Margin="7">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" RowDefinitions="Auto">
                     <Image Grid.Column="0"
                            Source="{Binding ArtUrl}"
@@ -113,7 +129,10 @@
             <Border StrokeShape="RoundRectangle 12"
                     Stroke="Transparent"
                     BackgroundColor="{AppThemeBinding Light=White, Dark=#222230}"
-                    Padding="12">
+                    Padding="12"
+                    FlexLayout.Basis="460"
+                    MinimumWidthRequest="280"
+                    Margin="7">
                 <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="6">
                     <Button Grid.Column="0" Text="⏮" FontSize="22" Command="{Binding PrevTrackCommand}" HeightRequest="48" Padding="0"/>
                     <Button Grid.Column="1" Text="⏯" FontSize="22" Command="{Binding PlayPauseCommand}" HeightRequest="48" Padding="0"/>
@@ -132,7 +151,10 @@
             <Border StrokeShape="RoundRectangle 12"
                     Stroke="Transparent"
                     BackgroundColor="{AppThemeBinding Light=White, Dark=#222230}"
-                    Padding="14">
+                    Padding="14"
+                    FlexLayout.Basis="460"
+                    MinimumWidthRequest="280"
+                    Margin="7">
                 <VerticalStackLayout Spacing="6">
                     <Grid ColumnDefinitions="*,Auto">
                         <Label Grid.Column="0" Text="Volume" FontAttributes="Bold"/>
@@ -172,6 +194,9 @@
                     Stroke="Transparent"
                     BackgroundColor="{AppThemeBinding Light=White, Dark=#222230}"
                     Padding="14"
+                    FlexLayout.Basis="460"
+                    MinimumWidthRequest="280"
+                    Margin="7"
                     IsVisible="{Binding BassAvailable}">
                 <VerticalStackLayout Spacing="6">
                     <Grid ColumnDefinitions="*,Auto">
@@ -204,7 +229,10 @@
             <Border StrokeShape="RoundRectangle 12"
                     Stroke="Transparent"
                     BackgroundColor="{AppThemeBinding Light=White, Dark=#222230}"
-                    Padding="14">
+                    Padding="14"
+                    FlexLayout.Basis="460"
+                    MinimumWidthRequest="280"
+                    Margin="7">
                 <VerticalStackLayout Spacing="10">
                     <Label Text="Presets" FontAttributes="Bold"/>
                     <CollectionView ItemsSource="{Binding Presets}"
@@ -239,7 +267,10 @@
             <Border StrokeShape="RoundRectangle 12"
                     Stroke="Transparent"
                     BackgroundColor="{AppThemeBinding Light=White, Dark=#222230}"
-                    Padding="14">
+                    Padding="14"
+                    FlexLayout.Basis="460"
+                    MinimumWidthRequest="280"
+                    Margin="7">
                 <VerticalStackLayout Spacing="10">
                     <Label Text="Sources" FontAttributes="Bold"/>
                     <CollectionView ItemsSource="{Binding Sources}"
@@ -276,7 +307,7 @@
                 </VerticalStackLayout>
             </Border>
 
-        </VerticalStackLayout>
+        </FlexLayout>
     </ScrollView>
     </RefreshView>
 </ContentPage>
