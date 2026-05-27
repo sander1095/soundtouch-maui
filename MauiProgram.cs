@@ -32,6 +32,7 @@ public static class MauiProgram
 
         builder.Services.AddSingleton<SoundTouchClient>();
         builder.Services.AddSingleton<BrowseService>();
+        builder.Services.AddSingleton<DiscoveryService>();
         builder.Services.AddSingleton<IDialogService, DialogService>();
 
         builder.Services.AddSingleton<SetupViewModel>();

@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -8,6 +9,7 @@ namespace SoundTouchMaui.ViewModels;
 public partial class SetupViewModel : ObservableObject
 {
     private readonly SoundTouchClient _client;
+    private readonly DiscoveryService _discovery;
     private readonly ILogger<SetupViewModel> _logger;
 
     [ObservableProperty]
@@ -25,6 +27,17 @@ public partial class SetupViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(CanConnect))]
     private bool _isBusy;
 
+    [ObservableProperty]
+    private bool _isScanning;
+
+    [ObservableProperty]
+    private bool _showManualEntry;
+
+    [ObservableProperty]
+    private string _scanMessage = "Looking for SoundTouch speakers…";
+
+    public ObservableCollection<DiscoveredDevice> DiscoveredDevices { get; } = new();
+
     public bool CanConnect =>
         !IsBusy
         && !string.IsNullOrWhiteSpace(Host)
@@ -32,10 +45,55 @@ public partial class SetupViewModel : ObservableObject
         && p > 0
         && p <= 65535;
 
-    public SetupViewModel(SoundTouchClient client, ILogger<SetupViewModel> logger)
+    public SetupViewModel(SoundTouchClient client, DiscoveryService discovery, ILogger<SetupViewModel> logger)
     {
         _client = client;
+        _discovery = discovery;
         _logger = logger;
+    }
+
+    [RelayCommand]
+    public async Task ScanAsync()
+    {
+        if (IsScanning) return;
+        IsScanning = true;
+        DiscoveredDevices.Clear();
+        ScanMessage = "Looking for SoundTouch speakers…";
+        try
+        {
+            var devices = await _discovery.ScanAsync();
+            foreach (var d in devices)
+            {
+                DiscoveredDevices.Add(d);
+            }
+            ScanMessage = DiscoveredDevices.Count > 0
+                ? $"Found {DiscoveredDevices.Count} speaker{(DiscoveredDevices.Count == 1 ? "" : "s")}."
+                : "No speakers found on this network. Try Manual connect.";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "mDNS scan failed.");
+            ScanMessage = "Scan failed. Try Manual connect.";
+        }
+        finally
+        {
+            IsScanning = false;
+        }
+    }
+
+    [RelayCommand]
+    public async Task SelectDeviceAsync(DiscoveredDevice? device)
+    {
+        if (device is null) return;
+        Host = device.Host;
+        Port = device.Port.ToString();
+        await ConnectAsync();
+    }
+
+    [RelayCommand]
+    private void ToggleManual()
+    {
+        ShowManualEntry = !ShowManualEntry;
     }
 
     [RelayCommand]
