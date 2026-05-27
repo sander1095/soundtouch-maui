@@ -1,10 +1,16 @@
+using Microsoft.Extensions.DependencyInjection;
+using SoundTouchMaui.ViewModels;
+
 namespace SoundTouchMaui;
 
 public partial class App : Application
 {
-    public App()
+    private readonly IServiceProvider _services;
+
+    public App(IServiceProvider services)
     {
         InitializeComponent();
+        _services = services;
     }
 
     protected override Window CreateWindow(IActivationState? activationState)
@@ -13,6 +19,18 @@ public partial class App : Application
         var window = new Window(shell)
         {
             Title = "AfterTouch",
+        };
+
+        // Refresh the player when the OS hands the app back from
+        // backgrounding — the speaker state may have changed while we
+        // were away. Guarded so it only fires once we're actually
+        // showing the player (not the setup screen).
+        window.Resumed += (_, _) =>
+        {
+            if (!Services.SettingsService.IsConfigured) return;
+            var vm = _services.GetService<MainViewModel>();
+            if (vm is null) return;
+            shell.Dispatcher.Dispatch(async () => await vm.RefreshAsync());
         };
 
 #if MACCATALYST || WINDOWS
