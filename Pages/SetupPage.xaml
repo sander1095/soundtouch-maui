@@ -5,7 +5,7 @@
              xmlns:svc="clr-namespace:SoundTouchMaui.Services"
              x:Class="SoundTouchMaui.Pages.SetupPage"
              x:DataType="vm:SetupViewModel"
-             Title="Connect to SoundTouch"
+             Title="Connect to AfterTouch"
              BackgroundColor="{AppThemeBinding Light=#F4F4F8, Dark=#15151A}">
 
     <ScrollView>
