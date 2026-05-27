@@ -9,8 +9,7 @@
 
     <ContentPage.ToolbarItems>
         <ToolbarItem Text="Browse" Command="{Binding GoToBrowseCommand}" />
-        <ToolbarItem Text="Refresh" Command="{Binding RefreshCommand}" />
-        <ToolbarItem Text="Settings" Command="{Binding GoToSettingsCommand}" />
+        <ToolbarItem Text="↻" Command="{Binding RefreshCommand}" />
     </ContentPage.ToolbarItems>
 
     <ScrollView>
@@ -202,11 +201,6 @@
                     </CollectionView>
                 </VerticalStackLayout>
             </Border>
-
-            <Button Text="Refresh now"
-                    Command="{Binding RefreshCommand}"
-                    HeightRequest="48"
-                    Margin="0,4,0,0"/>
 
         </VerticalStackLayout>
     </ScrollView>
