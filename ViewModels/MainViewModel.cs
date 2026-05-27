@@ -359,12 +359,6 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task GoToSettingsAsync()
-    {
-        await Shell.Current.GoToAsync("..");
-    }
-
-    [RelayCommand]
     private async Task GoToBrowseAsync()
     {
         await Shell.Current.GoToAsync("browse");
