@@ -30,7 +30,7 @@ Mirrors `soundtouch-web` minus WebSockets — refresh is manual via the
 
 - Setup screen — Host + Port, defaults `192.168.178.31:8090`
 - Now Playing — source, station, track, artist, album, art
-- Transport — ⏮ ⏯ ⏭ Mute Power
+- Transport — ⏮ ⏯ ⏭ Mute
 - Volume slider (0–100)
 - Bass slider — range read live from `/bassCapabilities`; labels show the
   cut/full extremes because the Bose convention runs −9 (cut) → 0 (full),
