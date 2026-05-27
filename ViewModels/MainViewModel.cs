@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using Microsoft.Maui.ApplicationModel;
 using SoundTouchMaui.Models;
 using SoundTouchMaui.Services;
 
@@ -272,12 +273,12 @@ public partial class MainViewModel : ObservableObject
             var presets = await _client.GetPresetsAsync();
             var currentLocation = _currentContentItem?.Location;
             var currentItemName = _currentContentItem?.ItemName;
-            Presets.Clear();
+            var presetItems = new List<PresetViewItem>(capacity: 6);
             for (var i = 1; i <= 6; i++)
             {
                 var p = presets.PresetList.FirstOrDefault(x => x.Id == i);
                 var presetItem = p?.ContentItem;
-                Presets.Add(new PresetViewItem
+                presetItems.Add(new PresetViewItem
                 {
                     Id = i,
                     Title = presetItem?.ItemName ?? $"Preset {i}",
@@ -292,6 +293,15 @@ public partial class MainViewModel : ObservableObject
                                         && string.Equals(presetItem.ItemName, currentItemName, StringComparison.OrdinalIgnoreCase))),
                 });
             }
+
+            await MainThread.InvokeOnMainThreadAsync(() =>
+            {
+                Presets.Clear();
+                foreach (var item in presetItems)
+                {
+                    Presets.Add(item);
+                }
+            });
         }
         catch (Exception ex)
         {
@@ -362,10 +372,10 @@ public partial class MainViewModel : ObservableObject
         try
         {
             var sources = await _client.GetSourcesAsync();
-            Sources.Clear();
+            var sourceItems = new List<SourceViewItem>();
             foreach (var s in sources.SourceList.Where(s => s.IsReady))
             {
-                Sources.Add(new SourceViewItem
+                sourceItems.Add(new SourceViewItem
                 {
                     Source = s.Source,
                     SourceAccount = s.SourceAccount,
@@ -375,6 +385,15 @@ public partial class MainViewModel : ObservableObject
                                     || string.Equals(s.SourceAccount, currentAccount, StringComparison.OrdinalIgnoreCase)),
                 });
             }
+
+            await MainThread.InvokeOnMainThreadAsync(() =>
+            {
+                Sources.Clear();
+                foreach (var item in sourceItems)
+                {
+                    Sources.Add(item);
+                }
+            });
         }
         catch (Exception ex)
         {
