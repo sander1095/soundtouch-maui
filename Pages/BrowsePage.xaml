@@ -43,9 +43,6 @@
                     FontSize="13"/>
         </Grid>
 
-        <!-- Crumbs + busy -->
-        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Padding="12,52,12,4" IsVisible="False"/>
-
         <Border Grid.Row="2"
                 StrokeShape="RoundRectangle 12"
                 Stroke="Transparent"
