@@ -164,7 +164,7 @@ public partial class BrowseViewModel : ObservableObject
 
         // Confirm before playing — the user explicitly said the agent
         // shouldn't trigger playback unprompted.
-        var confirm = await Application.Current!.Windows[0].Page!.DisplayAlertAsync(
+        var confirm = await _dialogs.ConfirmAsync(
             "Play this station?",
             $"Start playing \"{row.Title}\" on the speaker?",
             "Play",
