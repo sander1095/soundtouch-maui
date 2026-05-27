@@ -61,7 +61,7 @@ public partial class BrowseViewModel : ObservableObject
         // Auto-configure BrowseService from the SoundTouchClient's host
         if (string.IsNullOrEmpty(_browse.SoundTouchServiceBase))
         {
-            // _speaker.BaseUrl is like "http://192.168.178.31:8090"; pull out the host.
+            // _speaker.BaseUrl is like "http://speaker.local:8090"; pull out the host.
             var uri = new Uri(_speaker.BaseUrl);
             _browse.Configure(uri.Host);
         }

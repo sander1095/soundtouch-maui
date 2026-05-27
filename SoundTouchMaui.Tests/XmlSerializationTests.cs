@@ -23,7 +23,7 @@ public class XmlSerializationTests
               </components>
               <networkInfo type="wifi">
                 <macAddress>AA:BB:CC:DD:EE:FF</macAddress>
-                <ipAddress>192.168.178.31</ipAddress>
+                <ipAddress>192.0.2.10</ipAddress>
               </networkInfo>
             </info>
             """;

@@ -111,7 +111,14 @@ public partial class MainViewModel : ObservableObject
 
         if (string.IsNullOrEmpty(_client.BaseUrl))
         {
-            _client.Configure(SettingsService.Host, SettingsService.Port);
+            if (!SettingsService.HasSavedConnection || SettingsService.Port is not int savedPort)
+            {
+                ErrorMessage = "Connect to a speaker first.";
+                StatusLabel = "Not connected";
+                return;
+            }
+
+            _client.Configure(SettingsService.Host, savedPort);
         }
 
         IsBusy = true;

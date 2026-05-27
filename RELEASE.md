@@ -236,23 +236,6 @@ Partner Center.
 
 ---
 
-## Updating the speaker address baked into the build
-
-The default `192.168.178.31:8090` lives in
-`Services/SettingsService.cs`. Users override it at runtime through
-the Setup screen, so you don't strictly need to change it before
-publishing — but if you want a different default in your branded
-build, edit:
-
-```csharp
-public const string DefaultHost = "192.168.178.31";
-public const int    DefaultPort = 8090;
-```
-
-…and rebuild.
-
----
-
 ## Release checklist
 
 - [ ] Bump `ApplicationDisplayVersion` and `ApplicationVersion` in `SoundTouchMaui.csproj`.
