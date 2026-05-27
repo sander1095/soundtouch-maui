@@ -31,7 +31,7 @@ public partial class App : Application
         // showing the player (not the setup screen).
         window.Resumed += (_, _) =>
         {
-            if (!Services.SettingsService.IsConfigured) return;
+            if (!Services.SettingsService.HasSavedConnection) return;
             var vm = _services.GetService<MainViewModel>();
             if (vm is null) return;
             shell.Dispatcher.Dispatch(async () => await vm.RefreshAsync());
@@ -49,7 +49,7 @@ public partial class App : Application
 
         // Push straight to the main player when the user already entered the
         // host/port; otherwise the setup page (root ShellContent) is shown.
-        if (Services.SettingsService.IsConfigured)
+        if (Services.SettingsService.HasSavedConnection)
         {
             shell.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(50),
                 async () => await Shell.Current.GoToAsync("main"));

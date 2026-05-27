@@ -9,32 +9,24 @@ deployables only: the speaker, and the app.
 
 ## Screenshots
 
-| Platform | Setup screen | Player screen |
-| --- | --- | --- |
-| **Android** | <img src="docs/screenshots/android-setup.png" width="240"/> | <img src="docs/screenshots/android-main.png" width="240"/> |
-| **iOS** | <img src="docs/screenshots/ios-setup.png" width="240"/> | <img src="docs/screenshots/ios-main.png" width="240"/> |
-| **MacCatalyst** | <img src="docs/screenshots/maccatalyst-setup.png" width="240"/> | <img src="docs/screenshots/maccatalyst-main.png" width="240"/> |
-
-> Windows is a configured target but not pictured — `net10.0-windows10.0.19041.0`
-> builds require a Windows host. The XAML layout is identical to MacCatalyst.
-
-The player screen scrolls; below the fold are the **Presets** (6 buttons,
-auto-loaded from the speaker) and **Sources** list. Android example:
-
-<img src="docs/screenshots/android-main-bottom.png" width="280"/>
+| Platform | Setup screen | Player screen | Browse screen |
+| --- | --- | --- | --- |
+| **Android** | <img src="docs/screenshots/android-setup.png" width="240"/> | <img src="docs/screenshots/android-main.png" width="240"/> | <img src="docs/screenshots/android-browse.png" width="240"/> |
+| **iOS** | Similar to Android | Similar to Android | Similar to Android |
+| **MacCatalyst** | Similar to Android | Similar to Android | Similar to Android |
+| **Windows** | Similar to Android | Similar to Android | Similar to Android |
 
 ## Feature set
 
 Mirrors `soundtouch-web` minus WebSockets — refresh is manual via the
 **Refresh** toolbar button (and on-appearing).
 
-- Setup screen — Host + Port, defaults `192.168.178.31:8090`
-- Now Playing — source, station, track, artist, album, art
+- Setup screen — Device discovery with manual host/port entry fallback
+- Now Playing 
 - Transport — ⏮ ⏯ ⏭ Mute
 - Volume slider (0–100)
 - Bass slider — range read live from `/bassCapabilities`; labels show the
-  cut/full extremes because the Bose convention runs −9 (cut) → 0 (full),
-  not the more familiar −N…+N
+  cut/full extremes because the Bose convention runs −9 (cut) → 0 (full).
 - Six presets, auto-loaded from the speaker
 - Source list — only sources reporting `READY`
 - Refresh button + auto-refresh on appearing
@@ -63,14 +55,23 @@ For release builds and real-device deployment, see [`RELEASE.md`](RELEASE.md).
 
 ```
 SoundTouchMaui/
-├── Pages/                  # SetupPage, MainPage XAML + code-behind
-├── ViewModels/             # SetupViewModel, MainViewModel (CommunityToolkit.Mvvm)
+├── App.xaml(.cs)             # App bootstrap, theme restore, desktop window sizing
+├── AppShell.xaml(.cs)        # Shell root + routes for setup, player, browse, about
+├── MauiProgram.cs            # DI registrations, HttpClient setup, logging
+├── Pages/                    # Setup, Main, Browse, About XAML + code-behind
+├── ViewModels/               # MVVM state/commands for each page
 ├── Services/
-│   ├── SoundTouchClient.cs # HTTP + XML wrapper for the speaker's :8090 API
-│   └── SettingsService.cs  # Preferences-backed host/port persistence
-├── Models/                 # XmlSerializer DTOs matching the speaker's XML
-├── Converters/             # XAML value converters
-└── Platforms/              # iOS, Android, MacCatalyst, Windows configs
+│   ├── SoundTouchClient.cs   # HTTP + XML wrapper for the speaker's :8090 API
+│   ├── BrowseService.cs      # TuneIn + RadioBrowser browsing/search
+│   ├── DiscoveryService.cs   # mDNS speaker discovery on the local network
+│   ├── SettingsService.cs    # Preferences-backed host, port, theme persistence
+│   └── IDialogService.cs     # Platform dialog abstraction used by view models
+├── Models/                   # XmlSerializer DTOs for speaker XML + browse models
+├── Converters/               # XAML value converters
+├── Platforms/                # iOS, Android, MacCatalyst, Windows configs
+├── Resources/                # App icon, splash, fonts, images, raw assets
+├── SoundTouchMaui.Tests/     # Serialization and browse-model tests
+└── docs/screenshots/         # README screenshots
 ```
 
 ## Platform configuration
