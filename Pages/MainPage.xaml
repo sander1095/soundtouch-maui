@@ -327,52 +327,6 @@
                 </VerticalStackLayout>
             </Border>
 
-            <!-- Sources -->
-            <Border StrokeShape="RoundRectangle 12"
-                    Stroke="Transparent"
-                    BackgroundColor="{AppThemeBinding Light=White, Dark=#222230}"
-                    Padding="14"
-                    FlexLayout.Basis="460"
-                    MinimumWidthRequest="280"
-                    Margin="7">
-                <VerticalStackLayout Spacing="10">
-                    <Label Text="Sources" FontAttributes="Bold"/>
-                    <CollectionView ItemsSource="{Binding Sources}"
-                                    SelectionMode="None">
-                        <CollectionView.ItemTemplate>
-                            <DataTemplate x:DataType="vm:SourceViewItem">
-                                <Border StrokeShape="RoundRectangle 8"
-                                        Stroke="{AppThemeBinding Light=#E0E0E5, Dark=#333343}"
-                                        BackgroundColor="{Binding IsCurrent, Converter={StaticResource IsCurrentBackgroundConverter}}"
-                                        Margin="0,2">
-                                    <Grid ColumnDefinitions="Auto,*">
-                                        <Label Grid.Column="0"
-                                               Text="●"
-                                               FontSize="14"
-                                               VerticalOptions="Center"
-                                               Margin="10,0,0,0"
-                                               TextColor="{AppThemeBinding Light=#0055AA, Dark=#5AA0FF}"
-                                               IsVisible="{Binding IsCurrent}"/>
-                                        <Button Grid.Column="1"
-                                                Text="{Binding DisplayName}"
-                                                HorizontalOptions="Fill"
-                                                BackgroundColor="Transparent"
-                                                TextColor="{AppThemeBinding Light=#222, Dark=#EEE}"
-                                                BorderWidth="0"
-                                                HeightRequest="44"
-                                                Padding="10,0"
-                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainViewModel}}, Path=SelectSourceCommand}"
-                                                CommandParameter="{Binding}"
-                                                SemanticProperties.Description="{Binding DisplayName}"
-                                                SemanticProperties.Hint="Switch to this audio source"/>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </CollectionView.ItemTemplate>
-                    </CollectionView>
-                </VerticalStackLayout>
-            </Border>
-
         </FlexLayout>
     </ScrollView>
     </RefreshView>

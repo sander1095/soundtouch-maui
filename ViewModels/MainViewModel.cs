@@ -93,7 +93,6 @@ public partial class MainViewModel : ObservableObject
     private static readonly TimeSpan LocalEditHoldOff = TimeSpan.FromMilliseconds(1200);
 
     public ObservableCollection<PresetViewItem> Presets { get; } = new();
-    public ObservableCollection<SourceViewItem> Sources { get; } = new();
     public ObservableCollection<RecentViewItem> Recents { get; } = new();
 
     public MainViewModel(SoundTouchClient client, IDialogService dialogs, ILogger<MainViewModel> logger)
@@ -173,7 +172,6 @@ public partial class MainViewModel : ObservableObject
             }
 
             await LoadPresetsAsync();
-            await LoadSourcesAsync(now.Source, now.SourceAccount);
             await LoadRecentsAsync();
 
             StatusLabel = $"Updated {DateTime.Now:HH:mm:ss}";
@@ -374,40 +372,6 @@ public partial class MainViewModel : ObservableObject
             isPresetable: true), recent.Title);
     }
 
-    private async Task LoadSourcesAsync(string currentSource, string currentAccount)
-    {
-        try
-        {
-            var sources = await _client.GetSourcesAsync();
-            var sourceItems = new List<SourceViewItem>();
-            foreach (var s in sources.SourceList.Where(s => s.IsReady))
-            {
-                sourceItems.Add(new SourceViewItem
-                {
-                    Source = s.Source,
-                    SourceAccount = s.SourceAccount,
-                    DisplayName = s.DisplayName,
-                    IsCurrent = string.Equals(s.Source, currentSource, StringComparison.OrdinalIgnoreCase)
-                                && (string.IsNullOrEmpty(currentAccount)
-                                    || string.Equals(s.SourceAccount, currentAccount, StringComparison.OrdinalIgnoreCase)),
-                });
-            }
-
-            await MainThread.InvokeOnMainThreadAsync(() =>
-            {
-                Sources.Clear();
-                foreach (var item in sourceItems)
-                {
-                    Sources.Add(item);
-                }
-            });
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Source list load failed; sources section may be stale.");
-        }
-    }
-
     [RelayCommand]
     private async Task PlayPauseAsync()
     {
@@ -518,14 +482,6 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task SelectSourceAsync(SourceViewItem? source)
-    {
-        if (source is null)
-            return;
-        await SafeAsync(() => _client.SelectSourceAsync(source.Source, source.SourceAccount), $"Source {source.DisplayName}");
-    }
-
-    [RelayCommand]
     private async Task GoToBrowseAsync()
     {
         await Shell.Current.GoToAsync("browse");
@@ -616,19 +572,4 @@ public partial class RecentViewItem : ObservableObject
 
     [ObservableProperty]
     private string? _containerArt;
-}
-
-public partial class SourceViewItem : ObservableObject
-{
-    [ObservableProperty]
-    private string _source = string.Empty;
-
-    [ObservableProperty]
-    private string _sourceAccount = string.Empty;
-
-    [ObservableProperty]
-    private string _displayName = string.Empty;
-
-    [ObservableProperty]
-    private bool _isCurrent;
 }

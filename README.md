@@ -28,7 +28,6 @@ Mirrors `soundtouch-web` minus WebSockets — refresh is manual via the
 - Bass slider — range read live from `/bassCapabilities`; labels show the
   cut/full extremes because the Bose convention runs −9 (cut) → 0 (full).
 - Six presets, auto-loaded from the speaker
-- Source list — only sources reporting `READY`
 - Refresh button + auto-refresh on appearing
 
 ## Build & run (development)
