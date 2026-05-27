@@ -11,8 +11,10 @@ public class BmxNavResponse
     [JsonPropertyName("_links")]
     public BmxLinks? Links { get; set; }
 
+    // Nullable: the speaker can return `"bmx_sections": null` or omit the
+    // field entirely for some navigate nodes. Callers must null-check.
     [JsonPropertyName("bmx_sections")]
-    public List<BmxSection> Sections { get; set; } = new();
+    public List<BmxSection>? Sections { get; set; }
 }
 
 public class BmxSection
@@ -23,8 +25,10 @@ public class BmxSection
     [JsonPropertyName("name")]
     public string? Name { get; set; }
 
+    // Nullable: some sections (e.g. Berlin / local-area nodes) include a
+    // section with a null items array.
     [JsonPropertyName("items")]
-    public List<BmxItem> Items { get; set; } = new();
+    public List<BmxItem>? Items { get; set; }
 }
 
 public class BmxItem

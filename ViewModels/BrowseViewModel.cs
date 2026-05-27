@@ -224,17 +224,21 @@ public partial class BrowseViewModel : ObservableObject
         }
     }
 
-    private void FillFromBmx(BmxNavResponse resp)
+    private void FillFromBmx(BmxNavResponse? resp)
     {
+        if (resp?.Sections is null) return;
         foreach (var section in resp.Sections)
         {
+            if (section is null) continue;
             // Render section name as a non-tappable separator if present
             if (!string.IsNullOrWhiteSpace(section.Name))
             {
                 Results.Add(BrowseRow.Header(section.Name));
             }
+            if (section.Items is null) continue;
             foreach (var item in section.Items)
             {
+                if (item is null) continue;
                 Results.Add(BrowseRow.FromBmx(item));
             }
         }
