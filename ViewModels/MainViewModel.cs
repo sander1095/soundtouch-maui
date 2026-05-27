@@ -62,8 +62,6 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private int _volumeLevel;
 
-    [ObservableProperty]
-    private bool _muteEnabled;
 
     [ObservableProperty]
     private int _bassLevel;
@@ -139,7 +137,7 @@ public partial class MainViewModel : ObservableObject
             {
                 VolumeLevel = vol.ActualVolume;
             }
-            MuteEnabled = vol.MuteEnabled;
+
 
             try
             {
@@ -378,23 +376,7 @@ public partial class MainViewModel : ObservableObject
         await SafeAsync(() => _client.PlayPauseAsync(), "Play/Pause");
     }
 
-    [RelayCommand]
-    private async Task NextTrackAsync()
-    {
-        await SafeAsync(() => _client.NextTrackAsync(), "Next track");
-    }
 
-    [RelayCommand]
-    private async Task PrevTrackAsync()
-    {
-        await SafeAsync(() => _client.PrevTrackAsync(), "Previous track");
-    }
-
-    [RelayCommand]
-    private async Task MuteAsync()
-    {
-        await SafeAsync(() => _client.MuteAsync(), "Mute");
-    }
 
     [RelayCommand]
     private async Task VolumeUpAsync()
