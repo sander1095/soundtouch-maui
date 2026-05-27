@@ -83,6 +83,14 @@ public partial class MainViewModel : ObservableObject
     // onto it so "Save as preset" can replay the same item into a slot.
     private ContentItem? _currentContentItem;
 
+    // Timestamps of the last local slider edit. While a refresh is in
+    // flight, we suppress overwriting Volume/Bass from the speaker for
+    // ~1.2s so the knob doesn't jump back to the previous server value
+    // while the user is still dragging.
+    private DateTime _lastLocalVolumeEdit = DateTime.MinValue;
+    private DateTime _lastLocalBassEdit = DateTime.MinValue;
+    private static readonly TimeSpan LocalEditHoldOff = TimeSpan.FromMilliseconds(1200);
+
     public ObservableCollection<PresetViewItem> Presets { get; } = new();
     public ObservableCollection<SourceViewItem> Sources { get; } = new();
 
@@ -119,7 +127,10 @@ public partial class MainViewModel : ObservableObject
             ApplyNowPlaying(now);
 
             var vol = await _client.GetVolumeAsync();
-            VolumeLevel = vol.ActualVolume;
+            if (DateTime.UtcNow - _lastLocalVolumeEdit > LocalEditHoldOff)
+            {
+                VolumeLevel = vol.ActualVolume;
+            }
             MuteEnabled = vol.MuteEnabled;
 
             try
@@ -140,7 +151,10 @@ public partial class MainViewModel : ObservableObject
                 try
                 {
                     var bass = await _client.GetBassAsync();
-                    BassLevel = bass.ActualBass;
+                    if (DateTime.UtcNow - _lastLocalBassEdit > LocalEditHoldOff)
+                    {
+                        BassLevel = bass.ActualBass;
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -331,6 +345,7 @@ public partial class MainViewModel : ObservableObject
     public async Task SetVolumeAsync(int level)
     {
         VolumeLevel = level;
+        _lastLocalVolumeEdit = DateTime.UtcNow;
         await SafeOneShotAsync(() => _client.SetVolumeAsync(level), $"Volume {level}");
     }
 
@@ -339,6 +354,7 @@ public partial class MainViewModel : ObservableObject
         if (!BassAvailable)
             return;
         BassLevel = level;
+        _lastLocalBassEdit = DateTime.UtcNow;
         await SafeOneShotAsync(() => _client.SetBassAsync(level), $"Bass {level}");
     }
 
