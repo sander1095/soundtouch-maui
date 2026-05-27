@@ -23,8 +23,8 @@ dotnet workload list
 
 ## A note about the application identifier
 
-The bundle/app id defaults to `com.companyname.soundtouchmaui`. Before
-publishing to any store **change it** in `SoundTouchMaui.csproj`:
+The bundle/app id is `com.stenbrinke.aftertouchmobile`. If you fork this
+repo and want your own identifier, edit `SoundTouchMaui.csproj`:
 
 ```xml
 <ApplicationId>com.yourdomain.aftertouch</ApplicationId>

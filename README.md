@@ -49,12 +49,12 @@ open bin/Debug/net10.0-maccatalyst/maccatalyst-arm64/SoundTouchMaui.app
 # iOS simulator
 dotnet build -f net10.0-ios -p:RuntimeIdentifier=iossimulator-arm64
 xcrun simctl install booted bin/Debug/net10.0-ios/iossimulator-arm64/SoundTouchMaui.app
-xcrun simctl launch booted com.companyname.soundtouchmaui
+xcrun simctl launch booted com.stenbrinke.aftertouchmobile
 
 # Android (sideload — EmbedAssembliesIntoApk=true bypasses Fast Deploy)
 dotnet build -f net10.0-android -p:EmbedAssembliesIntoApk=true
-adb install -r bin/Debug/net10.0-android/com.companyname.soundtouchmaui-Signed.apk
-adb shell am start -n com.companyname.soundtouchmaui/crc64f469935e2d061b06.MainActivity
+adb install -r bin/Debug/net10.0-android/com.stenbrinke.aftertouchmobile-Signed.apk
+adb shell am start -n com.stenbrinke.aftertouchmobile/crc64f469935e2d061b06.MainActivity
 ```
 
 For release builds and real-device deployment, see [`RELEASE.md`](RELEASE.md).
