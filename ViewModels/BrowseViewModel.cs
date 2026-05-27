@@ -35,10 +35,16 @@ public partial class BrowseViewModel : ObservableObject
     [ObservableProperty]
     private string _crumbsLabel = "Top";
 
+    [ObservableProperty]
+    private bool _canGoBack;
+
     public ObservableCollection<BrowseRow> Results { get; } = new();
 
     // Stack of navigate tokens (TuneIn only) so we can pop on "Back"
     private readonly Stack<string?> _tuneInPath = new();
+
+    private void UpdateCanGoBack() =>
+        CanGoBack = Source == BrowseSource.TuneIn && _tuneInPath.Count > 1;
 
     public BrowseViewModel(BrowseService browse, SoundTouchClient speaker, IDialogService dialogs, ILogger<BrowseViewModel> logger)
     {
@@ -70,6 +76,7 @@ public partial class BrowseViewModel : ObservableObject
             Results.Clear();
             CrumbsLabel = "RadioBrowser — enter a search above";
         }
+        UpdateCanGoBack();
     }
 
     [RelayCommand]
@@ -133,6 +140,7 @@ public partial class BrowseViewModel : ObservableObject
         _tuneInPath.Pop();
         var prev = _tuneInPath.Peek();
         await LoadTuneInAsync(prev);
+        UpdateCanGoBack();
     }
 
     [RelayCommand]
@@ -148,6 +156,7 @@ public partial class BrowseViewModel : ObservableObject
             {
                 _tuneInPath.Push(row.NavigateToken);
                 await LoadTuneInAsync(row.NavigateToken);
+                UpdateCanGoBack();
             }
             finally
             {
