@@ -18,7 +18,7 @@ public partial class SetupViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanConnect))]
-    private string _port = SettingsService.Port.ToString();
+    private string _port = SettingsService.Port?.ToString() ?? string.Empty;
 
     [ObservableProperty]
     private string _status = string.Empty;
@@ -119,11 +119,11 @@ public partial class SetupViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            _client.Configure(Host.Trim(), portNum);
+            var trimmedHost = Host.Trim();
+            _client.Configure(trimmedHost, portNum);
             var info = await _client.GetInfoAsync();
-            SettingsService.Host = Host.Trim();
+            SettingsService.Host = trimmedHost;
             SettingsService.Port = portNum;
-            SettingsService.IsConfigured = true;
             Status = $"Connected to {info.Name} ({info.Type})";
             await Shell.Current.GoToAsync("main");
         }
@@ -135,13 +135,6 @@ public partial class SetupViewModel : ObservableObject
         {
             IsBusy = false;
         }
-    }
-
-    [RelayCommand]
-    private void UseDefaults()
-    {
-        Host = SettingsService.DefaultHost;
-        Port = SettingsService.DefaultPort.ToString();
     }
 
     [RelayCommand]

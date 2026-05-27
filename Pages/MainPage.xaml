@@ -144,7 +144,7 @@
                     FlexLayout.Basis="460"
                     MinimumWidthRequest="280"
                     Margin="7">
-                <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="6">
+                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="6">
                     <Button Grid.Column="0" Text="⏮" FontSize="22" Command="{Binding PrevTrackCommand}" HeightRequest="48" Padding="0"
                             SemanticProperties.Description="Previous track"/>
                     <Button Grid.Column="1" Text="⏯" FontSize="22" Command="{Binding PlayPauseCommand}" HeightRequest="48" Padding="0"
@@ -159,9 +159,6 @@
                             Padding="0"
                             SemanticProperties.Description="Mute toggle"
                             SemanticProperties.Hint="Toggles speaker mute"/>
-                    <Button Grid.Column="4" Text="🔌" FontSize="22" Command="{Binding PowerCommand}" HeightRequest="48" Padding="0"
-                            SemanticProperties.Description="Power"
-                            SemanticProperties.Hint="Toggles standby"/>
                 </Grid>
             </Border>
 

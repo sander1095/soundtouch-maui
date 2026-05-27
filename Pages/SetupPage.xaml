@@ -5,7 +5,7 @@
              xmlns:svc="clr-namespace:SoundTouchMaui.Services"
              x:Class="SoundTouchMaui.Pages.SetupPage"
              x:DataType="vm:SetupViewModel"
-             Title="Connect to SoundTouch"
+             Title="Connect to AfterTouch"
              BackgroundColor="{AppThemeBinding Light=#F4F4F8, Dark=#15151A}">
 
     <ScrollView>
@@ -96,19 +96,19 @@
 
                     <Label Text="Host" FontAttributes="Bold"/>
                     <Entry Text="{Binding Host}"
-                           Placeholder="192.168.178.31"
+                           Placeholder="Speaker IP or hostname"
                            Keyboard="Url"
                            ClearButtonVisibility="WhileEditing"
                            SemanticProperties.Description="Speaker host or IP"/>
 
                     <Label Text="Port" FontAttributes="Bold"/>
                     <Entry Text="{Binding Port}"
-                           Placeholder="8090"
+                           Placeholder="Speaker control port"
                            Keyboard="Numeric"
                            ClearButtonVisibility="WhileEditing"
                            SemanticProperties.Description="Speaker control port"/>
 
-                    <Label Text="Speaker control API is on port 8090."
+                    <Label Text="Discovery fills these in automatically when a speaker is found."
                            FontSize="12"
                            Opacity="0.6"/>
 
@@ -117,14 +117,6 @@
                             IsEnabled="{Binding CanConnect}"
                             HeightRequest="48"
                             SemanticProperties.Description="Connect to speaker"/>
-                    <Button Text="Use defaults"
-                            Command="{Binding UseDefaultsCommand}"
-                            BackgroundColor="Transparent"
-                            TextColor="{AppThemeBinding Light=#444, Dark=#CCC}"
-                            BorderColor="{AppThemeBinding Light=#CCC, Dark=#444}"
-                            BorderWidth="1"
-                            HeightRequest="40"
-                            FontSize="13"/>
                 </VerticalStackLayout>
             </Border>
 

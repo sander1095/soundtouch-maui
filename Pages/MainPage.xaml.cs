@@ -16,7 +16,7 @@ public partial class MainPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        if (Services.SettingsService.IsConfigured)
+        if (Services.SettingsService.HasSavedConnection)
         {
             await _vm.RefreshAsync();
         }
