@@ -452,6 +452,12 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private async Task GoToAboutAsync()
+    {
+        await Shell.Current.GoToAsync("about");
+    }
+
+    [RelayCommand]
     private void DismissError()
     {
         ErrorMessage = string.Empty;

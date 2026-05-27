@@ -10,6 +10,7 @@
     <ContentPage.ToolbarItems>
         <ToolbarItem Text="Browse" Command="{Binding GoToBrowseCommand}" />
         <ToolbarItem Text="↻" Command="{Binding RefreshCommand}" />
+        <ToolbarItem Text="ⓘ" Command="{Binding GoToAboutCommand}" />
     </ContentPage.ToolbarItems>
 
     <RefreshView IsRefreshing="{Binding IsBusy, Mode=OneWay}"

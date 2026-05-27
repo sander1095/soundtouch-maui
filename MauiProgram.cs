@@ -37,10 +37,12 @@ public static class MauiProgram
         builder.Services.AddSingleton<SetupViewModel>();
         builder.Services.AddSingleton<MainViewModel>();
         builder.Services.AddSingleton<BrowseViewModel>();
+        builder.Services.AddSingleton<AboutViewModel>();
 
         builder.Services.AddSingleton<SetupPage>();
         builder.Services.AddSingleton<MainPage>();
         builder.Services.AddSingleton<BrowsePage>();
+        builder.Services.AddSingleton<AboutPage>();
 
 #if DEBUG
         builder.Logging.AddDebug();
