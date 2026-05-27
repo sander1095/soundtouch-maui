@@ -8,9 +8,18 @@
              BackgroundColor="{AppThemeBinding Light=#F4F4F8, Dark=#15151A}">
 
     <ContentPage.ToolbarItems>
-        <ToolbarItem Text="Browse" Command="{Binding GoToBrowseCommand}" />
-        <ToolbarItem Text="↻" Command="{Binding RefreshCommand}" />
-        <ToolbarItem Text="ⓘ" Command="{Binding GoToAboutCommand}" />
+        <ToolbarItem Text="Browse"
+                     Command="{Binding GoToBrowseCommand}"
+                     SemanticProperties.Description="Browse radio"
+                     SemanticProperties.Hint="Open TuneIn and RadioBrowser"/>
+        <ToolbarItem Text="↻"
+                     Command="{Binding RefreshCommand}"
+                     SemanticProperties.Description="Refresh"
+                     SemanticProperties.Hint="Reload current state from the speaker"/>
+        <ToolbarItem Text="ⓘ"
+                     Command="{Binding GoToAboutCommand}"
+                     SemanticProperties.Description="About"
+                     SemanticProperties.Hint="App version and credits"/>
     </ContentPage.ToolbarItems>
 
     <RefreshView IsRefreshing="{Binding IsBusy, Mode=OneWay}"
@@ -120,7 +129,9 @@
                                 Padding="14,0"
                                 BackgroundColor="{AppThemeBinding Light=#0055AA, Dark=#1B6BD9}"
                                 IsVisible="{Binding CanSavePreset}"
-                                Command="{Binding SaveAsPresetCommand}"/>
+                                Command="{Binding SaveAsPresetCommand}"
+                                SemanticProperties.Description="Save as preset"
+                                SemanticProperties.Hint="Saves the currently playing item to one of the six preset slots"/>
                     </VerticalStackLayout>
                 </Grid>
             </Border>
@@ -134,16 +145,23 @@
                     MinimumWidthRequest="280"
                     Margin="7">
                 <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="6">
-                    <Button Grid.Column="0" Text="⏮" FontSize="22" Command="{Binding PrevTrackCommand}" HeightRequest="48" Padding="0"/>
-                    <Button Grid.Column="1" Text="⏯" FontSize="22" Command="{Binding PlayPauseCommand}" HeightRequest="48" Padding="0"/>
-                    <Button Grid.Column="2" Text="⏭" FontSize="22" Command="{Binding NextTrackCommand}" HeightRequest="48" Padding="0"/>
+                    <Button Grid.Column="0" Text="⏮" FontSize="22" Command="{Binding PrevTrackCommand}" HeightRequest="48" Padding="0"
+                            SemanticProperties.Description="Previous track"/>
+                    <Button Grid.Column="1" Text="⏯" FontSize="22" Command="{Binding PlayPauseCommand}" HeightRequest="48" Padding="0"
+                            SemanticProperties.Description="Play or pause"/>
+                    <Button Grid.Column="2" Text="⏭" FontSize="22" Command="{Binding NextTrackCommand}" HeightRequest="48" Padding="0"
+                            SemanticProperties.Description="Next track"/>
                     <Button Grid.Column="3"
                             Text="{Binding MuteEnabled, Converter={StaticResource MuteIconConverter}}"
                             FontSize="22"
                             Command="{Binding MuteCommand}"
                             HeightRequest="48"
-                            Padding="0"/>
-                    <Button Grid.Column="4" Text="🔌" FontSize="22" Command="{Binding PowerCommand}" HeightRequest="48" Padding="0"/>
+                            Padding="0"
+                            SemanticProperties.Description="Mute toggle"
+                            SemanticProperties.Hint="Toggles speaker mute"/>
+                    <Button Grid.Column="4" Text="🔌" FontSize="22" Command="{Binding PowerCommand}" HeightRequest="48" Padding="0"
+                            SemanticProperties.Description="Power"
+                            SemanticProperties.Hint="Toggles standby"/>
                 </Grid>
             </Border>
 
@@ -169,12 +187,15 @@
                                 Padding="0"
                                 BackgroundColor="{AppThemeBinding Light=#F0F0F4, Dark=#2A2A38}"
                                 TextColor="{AppThemeBinding Light=#222, Dark=#EEE}"
-                                BorderWidth="0"/>
+                                BorderWidth="0"
+                                SemanticProperties.Description="Volume down"/>
                         <Slider Grid.Column="1"
                                 Minimum="0" Maximum="100"
                                 Value="{Binding VolumeLevel}"
                                 x:Name="VolumeSlider"
-                                DragCompleted="OnVolumeDragCompleted"/>
+                                DragCompleted="OnVolumeDragCompleted"
+                                SemanticProperties.Description="Volume"
+                                SemanticProperties.Hint="Speaker volume, 0 to 100"/>
                         <Button Grid.Column="2"
                                 Text="+"
                                 Command="{Binding VolumeUpCommand}"
@@ -183,7 +204,8 @@
                                 Padding="0"
                                 BackgroundColor="{AppThemeBinding Light=#F0F0F4, Dark=#2A2A38}"
                                 TextColor="{AppThemeBinding Light=#222, Dark=#EEE}"
-                                BorderWidth="0"/>
+                                BorderWidth="0"
+                                SemanticProperties.Description="Volume up"/>
                     </Grid>
                     <Label Text="(mute is a separate button above)" FontSize="11" Opacity="0.5"/>
                 </VerticalStackLayout>
@@ -206,7 +228,9 @@
                     <Slider Minimum="{Binding BassMin}" Maximum="{Binding BassMax}"
                             Value="{Binding BassLevel}"
                             x:Name="BassSlider"
-                            DragCompleted="OnBassDragCompleted"/>
+                            DragCompleted="OnBassDragCompleted"
+                            SemanticProperties.Description="Bass"
+                            SemanticProperties.Hint="Bass level, lower values cut bass"/>
                     <Grid ColumnDefinitions="Auto,*,Auto">
                         <Label Grid.Column="0"
                                Text="{Binding BassMin, StringFormat='{0} (cut)'}"
@@ -255,7 +279,9 @@
                                             FontAttributes="{Binding IsCurrent, Converter={StaticResource HeaderFontAttributesConverter}}"
                                             Padding="6"
                                             Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainViewModel}}, Path=SelectPresetCommand}"
-                                            CommandParameter="{Binding}"/>
+                                            CommandParameter="{Binding}"
+                                            SemanticProperties.Description="{Binding Title}"
+                                            SemanticProperties.Hint="Play this preset"/>
                                 </Border>
                             </DataTemplate>
                         </CollectionView.ItemTemplate>
@@ -298,7 +324,9 @@
                                                 HeightRequest="44"
                                                 Padding="10,0"
                                                 Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainViewModel}}, Path=SelectSourceCommand}"
-                                                CommandParameter="{Binding}"/>
+                                                CommandParameter="{Binding}"
+                                                SemanticProperties.Description="{Binding DisplayName}"
+                                                SemanticProperties.Hint="Switch to this audio source"/>
                                     </Grid>
                                 </Border>
                             </DataTemplate>

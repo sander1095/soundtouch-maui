@@ -34,8 +34,8 @@
                     BackgroundColor="Transparent"
                     BorderWidth="0"
                     TextColor="{AppThemeBinding Light=#0055AA, Dark=#5AA0FF}"
-                    AutomationProperties.Name="Back"
-                    AutomationProperties.HelpText="Go back one level in TuneIn"/>
+                    SemanticProperties.Description="Back"
+                    SemanticProperties.Hint="Go back one level in TuneIn browsing"/>
             <Entry Grid.Column="1"
                    Placeholder="Search…"
                    Text="{Binding Query}"
