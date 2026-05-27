@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
 using SoundTouchMaui.Models;
 using SoundTouchMaui.Services;
 
@@ -16,6 +17,7 @@ public partial class BrowseViewModel : ObservableObject
 {
     private readonly BrowseService _browse;
     private readonly SoundTouchClient _speaker;
+    private readonly ILogger<BrowseViewModel> _logger;
 
     [ObservableProperty]
     private BrowseSource _source = BrowseSource.TuneIn;
@@ -37,10 +39,11 @@ public partial class BrowseViewModel : ObservableObject
     // Stack of navigate tokens (TuneIn only) so we can pop on "Back"
     private readonly Stack<string?> _tuneInPath = new();
 
-    public BrowseViewModel(BrowseService browse, SoundTouchClient speaker)
+    public BrowseViewModel(BrowseService browse, SoundTouchClient speaker, ILogger<BrowseViewModel> logger)
     {
         _browse = browse;
         _speaker = speaker;
+        _logger = logger;
     }
 
     [RelayCommand]

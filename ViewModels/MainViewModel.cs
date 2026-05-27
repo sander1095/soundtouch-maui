@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
 using SoundTouchMaui.Models;
 using SoundTouchMaui.Services;
 
@@ -9,6 +10,7 @@ namespace SoundTouchMaui.ViewModels;
 public partial class MainViewModel : ObservableObject
 {
     private readonly SoundTouchClient _client;
+    private readonly ILogger<MainViewModel> _logger;
 
     [ObservableProperty]
     private string _deviceName = "—";
@@ -83,9 +85,10 @@ public partial class MainViewModel : ObservableObject
     public ObservableCollection<PresetViewItem> Presets { get; } = new();
     public ObservableCollection<SourceViewItem> Sources { get; } = new();
 
-    public MainViewModel(SoundTouchClient client)
+    public MainViewModel(SoundTouchClient client, ILogger<MainViewModel> logger)
     {
         _client = client;
+        _logger = logger;
     }
 
     [RelayCommand]

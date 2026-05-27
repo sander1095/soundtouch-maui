@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
 using SoundTouchMaui.Services;
 
 namespace SoundTouchMaui.ViewModels;
@@ -7,6 +8,7 @@ namespace SoundTouchMaui.ViewModels;
 public partial class SetupViewModel : ObservableObject
 {
     private readonly SoundTouchClient _client;
+    private readonly ILogger<SetupViewModel> _logger;
 
     [ObservableProperty]
     private string _host = SettingsService.Host;
@@ -20,9 +22,10 @@ public partial class SetupViewModel : ObservableObject
     [ObservableProperty]
     private bool _isBusy;
 
-    public SetupViewModel(SoundTouchClient client)
+    public SetupViewModel(SoundTouchClient client, ILogger<SetupViewModel> logger)
     {
         _client = client;
+        _logger = logger;
     }
 
     [RelayCommand]

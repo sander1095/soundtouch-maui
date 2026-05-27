@@ -1,6 +1,7 @@
 using System.Net.Http;
 using System.Text;
 using System.Xml.Serialization;
+using Microsoft.Extensions.Logging;
 using SoundTouchMaui.Models;
 
 namespace SoundTouchMaui.Services;
@@ -8,14 +9,16 @@ namespace SoundTouchMaui.Services;
 public class SoundTouchClient
 {
     private readonly HttpClient _http;
+    private readonly ILogger<SoundTouchClient> _logger;
     private string _baseUrl;
 
-    public SoundTouchClient()
+    public SoundTouchClient(ILogger<SoundTouchClient> logger)
     {
         _http = new HttpClient
         {
             Timeout = TimeSpan.FromSeconds(10),
         };
+        _logger = logger;
         _baseUrl = string.Empty;
     }
 

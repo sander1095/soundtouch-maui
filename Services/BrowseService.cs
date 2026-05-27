@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 using SoundTouchMaui.Models;
 
 namespace SoundTouchMaui.Services;
@@ -19,6 +20,7 @@ namespace SoundTouchMaui.Services;
 public class BrowseService
 {
     private readonly HttpClient _http;
+    private readonly ILogger<BrowseService> _logger;
     private string _soundTouchServiceBase = string.Empty;
 
     private static readonly JsonSerializerOptions JsonOpts = new()
@@ -26,9 +28,10 @@ public class BrowseService
         PropertyNameCaseInsensitive = true,
     };
 
-    public BrowseService()
+    public BrowseService(ILogger<BrowseService> logger)
     {
         _http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        _logger = logger;
     }
 
     // Configure the soundtouch-service base URL — defaults to the speaker
