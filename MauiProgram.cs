@@ -36,11 +36,11 @@ public static class MauiProgram
 
         builder.Services.AddSingleton<SetupViewModel>();
         builder.Services.AddSingleton<MainViewModel>();
-        builder.Services.AddTransient<BrowseViewModel>();
+        builder.Services.AddSingleton<BrowseViewModel>();
 
         builder.Services.AddSingleton<SetupPage>();
         builder.Services.AddSingleton<MainPage>();
-        builder.Services.AddTransient<BrowsePage>();
+        builder.Services.AddSingleton<BrowsePage>();
 
 #if DEBUG
         builder.Logging.AddDebug();
