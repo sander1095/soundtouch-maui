@@ -26,6 +26,8 @@
     <Compile Include="../Models/Presets.cs" Link="Models/Presets.cs" />
     <Compile Include="../Models/Sources.cs" Link="Models/Sources.cs" />
     <Compile Include="../Models/BmxNavResponse.cs" Link="Models/BmxNavResponse.cs" />
+    <Compile Include="../Models/Recents.cs" Link="Models/Recents.cs" />
+    <Compile Include="../Models/WebSocketModels.cs" Link="Models/WebSocketModels.cs" />
   </ItemGroup>
 
 </Project>

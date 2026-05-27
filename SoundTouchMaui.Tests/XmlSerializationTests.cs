@@ -173,4 +173,99 @@ public class XmlSerializationTests
         using var secondReader = new StringReader(writer.ToString());
         return Assert.IsType<T>(serializer.Deserialize(secondReader));
     }
+
+    [Fact]
+    public void SpeakerUpdates_VolumeUpdated_ShouldDeserialize()
+    {
+        const string xml = """
+            <updates deviceID="AA:BB:CC:DD:EE:FF">
+              <volumeUpdated>
+                <volume>
+                  <targetvolume>42</targetvolume>
+                  <actualvolume>42</actualvolume>
+                  <muteenabled>false</muteenabled>
+                </volume>
+              </volumeUpdated>
+            </updates>
+            """;
+
+        var result = RoundTrip<SpeakerUpdates>(xml);
+
+        Assert.Equal("AA:BB:CC:DD:EE:FF", result.DeviceID);
+        Assert.NotNull(result.VolumeUpdated);
+        Assert.NotNull(result.VolumeUpdated!.Volume);
+        Assert.Equal(42, result.VolumeUpdated.Volume!.TargetVolume);
+        Assert.Equal(42, result.VolumeUpdated.Volume.ActualVolume);
+        Assert.False(result.VolumeUpdated.Volume.MuteEnabled);
+    }
+
+    [Fact]
+    public void SpeakerUpdates_NowPlayingUpdated_ShouldDeserialize()
+    {
+        const string xml = """
+            <updates deviceID="AA:BB:CC:DD:EE:FF">
+              <nowPlayingUpdated>
+                <nowPlaying deviceID="AA:BB:CC:DD:EE:FF" source="INTERNET_RADIO">
+                  <track>Some Track</track>
+                  <artist>Some Artist</artist>
+                  <album>Some Album</album>
+                  <stationName>My Station</stationName>
+                  <playStatus>PLAY_STATE</playStatus>
+                </nowPlaying>
+              </nowPlayingUpdated>
+            </updates>
+            """;
+
+        var result = RoundTrip<SpeakerUpdates>(xml);
+
+        Assert.NotNull(result.NowPlayingUpdated);
+        Assert.NotNull(result.NowPlayingUpdated!.NowPlaying);
+        Assert.Equal("Some Track", result.NowPlayingUpdated.NowPlaying!.Track);
+        Assert.Equal("Some Artist", result.NowPlayingUpdated.NowPlaying.Artist);
+        Assert.Equal("INTERNET_RADIO", result.NowPlayingUpdated.NowPlaying.Source);
+    }
+
+    [Fact]
+    public void SpeakerUpdates_BassUpdated_ShouldDeserialize()
+    {
+        const string xml = """
+            <updates deviceID="AA:BB:CC:DD:EE:FF">
+              <bassUpdated>
+                <bass>
+                  <targetbass>-3</targetbass>
+                  <actualbass>-3</actualbass>
+                </bass>
+              </bassUpdated>
+            </updates>
+            """;
+
+        var result = RoundTrip<SpeakerUpdates>(xml);
+
+        Assert.NotNull(result.BassUpdated);
+        Assert.NotNull(result.BassUpdated!.Bass);
+        Assert.Equal(-3, result.BassUpdated.Bass!.ActualBass);
+        Assert.Equal(-3, result.BassUpdated.Bass.TargetBass);
+    }
+
+    [Fact]
+    public void SpeakerUpdates_VolumeUpdated_WithMute_ShouldDeserialize()
+    {
+        const string xml = """
+            <updates deviceID="AA:BB:CC:DD:EE:FF">
+              <volumeUpdated>
+                <volume>
+                  <targetvolume>30</targetvolume>
+                  <actualvolume>30</actualvolume>
+                  <muteenabled>true</muteenabled>
+                </volume>
+              </volumeUpdated>
+            </updates>
+            """;
+
+        var result = RoundTrip<SpeakerUpdates>(xml);
+
+        Assert.NotNull(result.VolumeUpdated?.Volume);
+        Assert.True(result.VolumeUpdated!.Volume!.MuteEnabled);
+        Assert.Equal(30, result.VolumeUpdated.Volume.ActualVolume);
+    }
 }

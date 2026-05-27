@@ -11,6 +11,7 @@ namespace SoundTouchMaui.ViewModels;
 public partial class MainViewModel : ObservableObject
 {
     private readonly SoundTouchClient _client;
+    private readonly SoundTouchWebSocket _webSocket;
     private readonly IDialogService _dialogs;
     private readonly ILogger<MainViewModel> _logger;
 
@@ -80,6 +81,9 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private bool _canSavePreset;
 
+    [ObservableProperty]
+    private bool _webSocketConnected;
+
     // The ContentItem currently being reported by /now_playing. We hold
     // onto it so "Save as preset" can replay the same item into a slot.
     private ContentItem? _currentContentItem;
@@ -95,11 +99,72 @@ public partial class MainViewModel : ObservableObject
     public ObservableCollection<PresetViewItem> Presets { get; } = new();
     public ObservableCollection<RecentViewItem> Recents { get; } = new();
 
-    public MainViewModel(SoundTouchClient client, IDialogService dialogs, ILogger<MainViewModel> logger)
+    public MainViewModel(SoundTouchClient client, SoundTouchWebSocket webSocket, IDialogService dialogs, ILogger<MainViewModel> logger)
     {
         _client = client;
+        _webSocket = webSocket;
         _dialogs = dialogs;
         _logger = logger;
+
+        // Subscribe to real-time WebSocket push updates from the speaker.
+        _webSocket.VolumeUpdated += OnWebSocketVolumeUpdated;
+        _webSocket.NowPlayingUpdated += OnWebSocketNowPlayingUpdated;
+        _webSocket.BassUpdated += OnWebSocketBassUpdated;
+        _webSocket.PresetsUpdated += OnWebSocketPresetsUpdated;
+        _webSocket.ConnectionChanged += OnWebSocketConnectionChanged;
+    }
+
+    /// <summary>
+    /// Tears down WebSocket event subscriptions. Call when the ViewModel
+    /// is being permanently disposed (e.g. app shutdown).
+    /// </summary>
+    public void UnsubscribeWebSocket()
+    {
+        _webSocket.VolumeUpdated -= OnWebSocketVolumeUpdated;
+        _webSocket.NowPlayingUpdated -= OnWebSocketNowPlayingUpdated;
+        _webSocket.BassUpdated -= OnWebSocketBassUpdated;
+        _webSocket.PresetsUpdated -= OnWebSocketPresetsUpdated;
+        _webSocket.ConnectionChanged -= OnWebSocketConnectionChanged;
+    }
+
+    private void OnWebSocketConnectionChanged(bool connected)
+    {
+        MainThread.BeginInvokeOnMainThread(() => WebSocketConnected = connected);
+    }
+
+    private void OnWebSocketVolumeUpdated(Models.Volume vol)
+    {
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            // Suppress overwrite if the user just moved the slider locally.
+            if (DateTime.UtcNow - _lastLocalVolumeEdit > LocalEditHoldOff)
+            {
+                VolumeLevel = vol.ActualVolume;
+            }
+            MuteEnabled = vol.MuteEnabled;
+        });
+    }
+
+    private void OnWebSocketNowPlayingUpdated(Models.NowPlaying np)
+    {
+        MainThread.BeginInvokeOnMainThread(() => ApplyNowPlaying(np));
+    }
+
+    private void OnWebSocketBassUpdated(Models.Bass bass)
+    {
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            if (DateTime.UtcNow - _lastLocalBassEdit > LocalEditHoldOff)
+            {
+                BassLevel = bass.ActualBass;
+            }
+        });
+    }
+
+    private void OnWebSocketPresetsUpdated()
+    {
+        // Reload presets from the HTTP API on a background thread.
+        _ = MainThread.InvokeOnMainThreadAsync(() => LoadPresetsAsync());
     }
 
     [RelayCommand]
@@ -174,6 +239,9 @@ public partial class MainViewModel : ObservableObject
             await LoadPresetsAsync();
             await LoadRecentsAsync();
 
+            // Start WebSocket for real-time push updates (non-blocking).
+            _ = EnsureWebSocketConnectedAsync();
+
             StatusLabel = $"Updated {DateTime.Now:HH:mm:ss}";
         }
         catch (Exception ex)
@@ -184,6 +252,20 @@ public partial class MainViewModel : ObservableObject
         finally
         {
             IsBusy = false;
+        }
+    }
+
+    private async Task EnsureWebSocketConnectedAsync()
+    {
+        if (_webSocket.IsConnected)
+            return;
+        try
+        {
+            await _webSocket.ConnectAsync(SettingsService.Host);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "WebSocket connection failed; real-time updates unavailable.");
         }
     }
 
@@ -393,19 +475,28 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task MuteAsync()
     {
-        await SafeAsync(() => _client.MuteAsync(), "Mute");
+        // Optimistic toggle — WebSocket will confirm the actual state.
+        MuteEnabled = !MuteEnabled;
+        await SafeOneShotAsync(() => _client.MuteAsync(), "Mute");
     }
 
     [RelayCommand]
     private async Task VolumeUpAsync()
     {
-        await SafeAsync(() => _client.VolumeUpAsync(), "Volume up");
+        // Optimistic update: bump the displayed value immediately, send
+        // the key command in the background. The WebSocket push will
+        // confirm/correct the value — no spinner needed.
+        VolumeLevel = Math.Min(100, VolumeLevel + 1);
+        _lastLocalVolumeEdit = DateTime.UtcNow;
+        await SafeOneShotAsync(() => _client.VolumeUpAsync(), "Volume up");
     }
 
     [RelayCommand]
     private async Task VolumeDownAsync()
     {
-        await SafeAsync(() => _client.VolumeDownAsync(), "Volume down");
+        VolumeLevel = Math.Max(0, VolumeLevel - 1);
+        _lastLocalVolumeEdit = DateTime.UtcNow;
+        await SafeOneShotAsync(() => _client.VolumeDownAsync(), "Volume down");
     }
 
     // Slider coalescing — rapid drags update the "pending" target and
