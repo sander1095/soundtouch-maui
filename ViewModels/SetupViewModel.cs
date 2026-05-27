@@ -121,10 +121,9 @@ public partial class SetupViewModel : ObservableObject
         {
             var trimmedHost = Host.Trim();
             _client.Configure(trimmedHost, portNum);
-            var info = await _client.GetInfoAsync();
+            await _client.GetInfoAsync();
             SettingsService.Host = trimmedHost;
             SettingsService.Port = portNum;
-            Status = $"Connected to {info.Name} ({info.Type})";
             await Shell.Current.GoToAsync("main");
         }
         catch (Exception ex)
