@@ -19,7 +19,7 @@ deployables only: the speaker, and the app.
 > builds require a Windows host. The XAML layout is identical to MacCatalyst.
 
 The player screen scrolls; below the fold are the **Presets** (6 buttons,
-auto-loaded from the speaker) and **Sources** list. Android example:
+auto-loaded from the speaker). Android example:
 
 <img src="docs/screenshots/android-main-bottom.png" width="280"/>
 
@@ -36,7 +36,6 @@ Mirrors `soundtouch-web` minus WebSockets — refresh is manual via the
   cut/full extremes because the Bose convention runs −9 (cut) → 0 (full),
   not the more familiar −N…+N
 - Six presets, auto-loaded from the speaker
-- Source list — only sources reporting `READY`
 - Refresh button + auto-refresh on appearing
 
 ## Build & run (development)
