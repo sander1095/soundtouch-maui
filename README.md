@@ -18,25 +18,39 @@ deployables only: the speaker, and the app.
 > Windows is a configured target but not pictured — `net10.0-windows10.0.19041.0`
 > builds require a Windows host. The XAML layout is identical to MacCatalyst.
 
-The player screen scrolls; below the fold are the **Presets** (6 buttons,
-auto-loaded from the speaker) and **Sources** list. Android example:
+The player screen scrolls; below the fold are **Recents**, **Presets** (with
+current preset highlight), and **Sources** (with current source highlight).
+Android example:
 
 <img src="docs/screenshots/android-main-bottom.png" width="280"/>
+
+Capture notes (chrome-free/window-only):
+
+- Android: `adb exec-out screencap -p > docs/screenshots/android-*.png`
+- iOS simulator: `xcrun simctl io booted screenshot docs/screenshots/ios-*.png`
+- MacCatalyst: capture then crop to app-window bounds only (no desktop
+  background), e.g. `sips --cropToHeightWidth ...` on macOS
 
 ## Feature set
 
 Mirrors `soundtouch-web` minus WebSockets — refresh is manual via the
 **Refresh** toolbar button (and on-appearing).
 
-- Setup screen — Host + Port, defaults `192.168.178.31:8090`
+- Setup screen — device discovery + one-tap connect, plus manual Host + Port
+  (defaults `192.168.178.31:8090`)
+- Dismissable status/error banners on setup, player, and browse screens
 - Now Playing — source, station, track, artist, album, art
-- Transport — ⏮ ⏯ ⏭ Mute Power
-- Volume slider (0–100)
+- Transport — ⏮ ⏯ ⏭ mute-state toggle + power
+- Volume controls — slider (0–100) plus dedicated `−`/`+` buttons
 - Bass slider — range read live from `/bassCapabilities`; labels show the
   cut/full extremes because the Bose convention runs −9 (cut) → 0 (full),
   not the more familiar −N…+N
-- Six presets, auto-loaded from the speaker
-- Source list — only sources reporting `READY`
+- Recents rail — de-duped recently played items with one-tap replay
+- Six presets, auto-loaded from the speaker, with current-item highlight and
+  save-to-preset flow
+- Source list — only sources reporting `READY`, with current source highlight
+- Browse page (TuneIn + RadioBrowser) with search and hierarchical navigation
+- About page with app/version info, credits, and theme override
 - Refresh button + auto-refresh on appearing
 
 ## Build & run (development)
