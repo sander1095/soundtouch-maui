@@ -68,6 +68,15 @@
                                IsVisible="{Binding Description, Converter={StaticResource StringNotEmptyConverter}}"/>
                         <Label Text="{Binding PlayStatus}" FontSize="11" Opacity="0.5"
                                IsVisible="{Binding PlayStatus, Converter={StaticResource StringNotEmptyConverter}}"/>
+                        <Button Text="Save as preset…"
+                                FontSize="12"
+                                HeightRequest="34"
+                                Margin="0,6,0,0"
+                                HorizontalOptions="Start"
+                                Padding="14,0"
+                                BackgroundColor="{AppThemeBinding Light=#0055AA, Dark=#1B6BD9}"
+                                IsVisible="{Binding CanSavePreset}"
+                                Command="{Binding SaveAsPresetCommand}"/>
                     </VerticalStackLayout>
                 </Grid>
             </Border>

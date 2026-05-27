@@ -132,6 +132,37 @@ public class SoundTouchClient
         await PostXmlAsync("/select", sb.ToString(), ct);
     }
 
+    // Saves the given ContentItem to a preset slot (1..6). Mirrors the
+    // /storePreset endpoint used by soundtouch-web's StorePreset wrapper.
+    // The speaker rejects non-presetable items, so callers should check
+    // ContentItem.IsPresetable before invoking.
+    public async Task StorePresetAsync(int presetId, Models.ContentItem item, CancellationToken ct = default)
+    {
+        if (presetId < 1 || presetId > 6)
+            throw new ArgumentOutOfRangeException(nameof(presetId), "Preset must be 1..6");
+        if (item is null)
+            throw new ArgumentNullException(nameof(item));
+        if (string.IsNullOrWhiteSpace(item.Location))
+            throw new ArgumentException("ContentItem.Location is required to store as preset.");
+
+        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var sb = new System.Text.StringBuilder();
+        sb.Append($"<preset id=\"{presetId}\" createdOn=\"{now}\" updatedOn=\"{now}\">");
+        sb.Append("<ContentItem");
+        if (!string.IsNullOrEmpty(item.Source)) sb.Append($" source=\"{Escape(item.Source)}\"");
+        if (!string.IsNullOrEmpty(item.Type)) sb.Append($" type=\"{Escape(item.Type)}\"");
+        if (!string.IsNullOrEmpty(item.Location)) sb.Append($" location=\"{Escape(item.Location)}\"");
+        if (!string.IsNullOrEmpty(item.SourceAccount)) sb.Append($" sourceAccount=\"{Escape(item.SourceAccount)}\"");
+        sb.Append(" isPresetable=\"true\"");
+        sb.Append('>');
+        if (!string.IsNullOrEmpty(item.ItemName))
+            sb.Append($"<itemName>{Escape(item.ItemName)}</itemName>");
+        if (!string.IsNullOrEmpty(item.ContainerArt))
+            sb.Append($"<containerArt>{Escape(item.ContainerArt)}</containerArt>");
+        sb.Append("</ContentItem></preset>");
+        await PostXmlAsync("/storePreset", sb.ToString(), ct);
+    }
+
     private async Task SendKeyPressReleaseAsync(string keyValue, CancellationToken ct)
     {
         var press = $"<key state=\"press\" sender=\"Gabbo\">{Escape(keyValue)}</key>";

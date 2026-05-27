@@ -73,6 +73,13 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private bool _bassAvailable;
 
+    [ObservableProperty]
+    private bool _canSavePreset;
+
+    // The ContentItem currently being reported by /now_playing. We hold
+    // onto it so "Save as preset" can replay the same item into a slot.
+    private ContentItem? _currentContentItem;
+
     public ObservableCollection<PresetViewItem> Presets { get; } = new();
     public ObservableCollection<SourceViewItem> Sources { get; } = new();
 
@@ -162,6 +169,82 @@ public partial class MainViewModel : ObservableObject
         Description = now.Description ?? string.Empty;
         PlayStatus = now.PlayStatus ?? string.Empty;
         ArtUrl = now.Art?.Url ?? string.Empty;
+
+        _currentContentItem = now.ContentItem;
+        CanSavePreset = !now.IsStandby
+                        && now.ContentItem is not null
+                        && now.ContentItem.IsPresetable
+                        && !string.IsNullOrWhiteSpace(now.ContentItem.Location);
+    }
+
+    [RelayCommand]
+    private async Task SaveAsPresetAsync()
+    {
+        if (_currentContentItem is null || !CanSavePreset)
+            return;
+
+        var page = Application.Current?.Windows[0].Page;
+        if (page is null) return;
+
+        // Build "Preset N — existing-title" labels so the user can see
+        // what each slot currently holds before picking one.
+        var labels = new string[6];
+        for (var i = 0; i < 6; i++)
+        {
+            var existing = Presets.FirstOrDefault(p => p.Id == i + 1);
+            var name = existing is null || existing.IsEmpty
+                ? "(empty)"
+                : existing.Title;
+            labels[i] = $"Preset {i + 1} — {name}";
+        }
+
+        var newName = string.IsNullOrWhiteSpace(_currentContentItem.ItemName)
+            ? Source
+            : _currentContentItem.ItemName;
+
+        var picked = await page.DisplayActionSheetAsync(
+            $"Save \"{newName}\" to which preset?",
+            "Cancel",
+            null,
+            labels);
+
+        if (string.IsNullOrEmpty(picked) || picked == "Cancel")
+            return;
+
+        // Parse the leading "Preset N — ..." back to N.
+        var idx = Array.IndexOf(labels, picked);
+        if (idx < 0) return;
+        var slot = idx + 1;
+
+        // Confirm overwrite when the slot already has content.
+        var existingItem = Presets.FirstOrDefault(p => p.Id == slot);
+        if (existingItem is not null && !existingItem.IsEmpty)
+        {
+            var overwrite = await page.DisplayAlertAsync(
+                $"Overwrite preset {slot}?",
+                $"Replace \"{existingItem.Title}\" with \"{newName}\"?",
+                "Save",
+                "Cancel");
+            if (!overwrite) return;
+        }
+
+        IsBusy = true;
+        ErrorMessage = string.Empty;
+        try
+        {
+            await _client.StorePresetAsync(slot, _currentContentItem);
+            StatusLabel = $"Saved to preset {slot}";
+            await Task.Delay(400);
+            await LoadPresetsAsync();
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Save preset failed: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     private async Task LoadPresetsAsync()
