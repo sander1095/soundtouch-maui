@@ -268,16 +268,26 @@ public partial class MainViewModel : ObservableObject
         try
         {
             var presets = await _client.GetPresetsAsync();
+            var currentLocation = _currentContentItem?.Location;
+            var currentItemName = _currentContentItem?.ItemName;
             Presets.Clear();
             for (var i = 1; i <= 6; i++)
             {
                 var p = presets.PresetList.FirstOrDefault(x => x.Id == i);
+                var presetItem = p?.ContentItem;
                 Presets.Add(new PresetViewItem
                 {
                     Id = i,
-                    Title = p?.ContentItem?.ItemName ?? $"Preset {i}",
-                    IsEmpty = p?.ContentItem == null
-                              || string.IsNullOrEmpty(p.ContentItem.ItemName),
+                    Title = presetItem?.ItemName ?? $"Preset {i}",
+                    IsEmpty = presetItem == null
+                              || string.IsNullOrEmpty(presetItem.ItemName),
+                    IsCurrent = presetItem is not null
+                                && !string.IsNullOrEmpty(presetItem.ItemName)
+                                && (
+                                    (!string.IsNullOrEmpty(currentLocation)
+                                        && string.Equals(presetItem.Location, currentLocation, StringComparison.OrdinalIgnoreCase))
+                                    || (!string.IsNullOrEmpty(currentItemName)
+                                        && string.Equals(presetItem.ItemName, currentItemName, StringComparison.OrdinalIgnoreCase))),
                 });
             }
         }
@@ -484,6 +494,9 @@ public partial class PresetViewItem : ObservableObject
 
     [ObservableProperty]
     private bool _isEmpty;
+
+    [ObservableProperty]
+    private bool _isCurrent;
 }
 
 public partial class SourceViewItem : ObservableObject

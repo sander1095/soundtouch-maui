@@ -183,7 +183,7 @@
                             <DataTemplate x:DataType="vm:PresetViewItem">
                                 <Border StrokeShape="RoundRectangle 8"
                                         Stroke="{AppThemeBinding Light=#E0E0E5, Dark=#333343}"
-                                        BackgroundColor="{AppThemeBinding Light=#F8F8FC, Dark=#1B1B26}"
+                                        BackgroundColor="{Binding IsCurrent, Converter={StaticResource IsCurrentBackgroundConverter}}"
                                         Padding="0"
                                         Margin="4">
                                     <Button Text="{Binding Title}"
@@ -193,6 +193,7 @@
                                             CornerRadius="8"
                                             HeightRequest="60"
                                             FontSize="12"
+                                            FontAttributes="{Binding IsCurrent, Converter={StaticResource HeaderFontAttributesConverter}}"
                                             Padding="6"
                                             Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainViewModel}}, Path=SelectPresetCommand}"
                                             CommandParameter="{Binding}"/>
