@@ -1,0 +1,3 @@
+[submodule "soundtouch"]
+	path = soundtouch
+	url = https://github.com/gesellix/Bose-SoundTouch.git

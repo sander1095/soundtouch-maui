@@ -1,4 +1,7 @@
 using Microsoft.Extensions.Logging;
+using OpenTelemetry;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
 using SoundTouchMaui.Pages;
 using SoundTouchMaui.Services;
 using SoundTouchMaui.ViewModels;
@@ -44,6 +47,28 @@ public static class MauiProgram
         builder.Services.AddSingleton<MainPage>();
         builder.Services.AddSingleton<BrowsePage>();
         builder.Services.AddSingleton<AboutPage>();
+
+        // OpenTelemetry — sends logs, traces and metrics to the Aspire
+        // dashboard (or any OTLP-compatible collector). Configure the
+        // endpoint via OTEL_EXPORTER_OTLP_ENDPOINT env var or in
+        // appsettings, e.g. http://<host-ip>:19197
+        builder.Logging.AddOpenTelemetry(logging =>
+        {
+            logging.IncludeFormattedMessage = true;
+            logging.IncludeScopes = true;
+        });
+
+        builder.Services.AddOpenTelemetry()
+            .WithMetrics(metrics =>
+            {
+                metrics.AddHttpClientInstrumentation()
+                    .AddRuntimeInstrumentation();
+            })
+            .WithTracing(tracing =>
+            {
+                tracing.AddHttpClientInstrumentation();
+            })
+            .UseOtlpExporter();
 
 #if DEBUG
         builder.Logging.AddDebug();

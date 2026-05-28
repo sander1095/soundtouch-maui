@@ -1,3 +1,6 @@
 <Solution>
+  <Project Path="SoundTouchMaui.csproj" />
   <Project Path="SoundTouchMaui.Tests/SoundTouchMaui.Tests.csproj" />
+  <Project Path="SoundTouchMaui.AppHost/SoundTouchMaui.AppHost.csproj" />
+  <Project Path="SoundTouchMaui.ServiceDefaults/SoundTouchMaui.ServiceDefaults.csproj" />
 </Solution>

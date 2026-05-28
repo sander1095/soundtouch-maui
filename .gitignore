@@ -45,3 +45,6 @@ project.lock.json
 *.local.json
 NEXT.md
 DONE.md
+
+# Aspire
+.dcproj.user
