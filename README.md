@@ -50,10 +50,36 @@ adb shell am start -n com.stenbrinke.aftertouchmobile/crc64f469935e2d061b06.Main
 
 For release builds and real-device deployment, see [`RELEASE.md`](RELEASE.md).
 
+## AI-assisted visual workflow (DevFlow)
+
+This repo is wired for [.NET MAUI DevFlow](https://learn.microsoft.com/en-us/dotnet/maui/developer-tools/devflow/?view=net-maui-10.0), so a local AI agent can inspect the live visual tree, take screenshots, and interact with the running app instead of guessing from XAML alone.
+
+```bash
+# Restore the repo-local MAUI CLI tool manifest
+dotnet tool restore
+
+# Start the app in Debug (Mac Catalyst is the easiest local target)
+dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-maccatalyst /p:_RequireCodeSigning=false
+open src/SoundTouch.Maui/bin/Debug/net10.0-maccatalyst/maccatalyst-arm64/SoundTouchMaui.app
+
+# Confirm the running agent is visible
+dotnet maui devflow list
+
+# Start the MCP server used by AI agents
+dotnet maui devflow mcp
+```
+
+- `.mcp.json` already includes the `maui-devflow` MCP server and the Microsoft Learn MCP server.
+- The DevFlow agent is registered only in `DEBUG` builds.
+- The main Setup, Player, and Browse screens expose stable `AutomationId` values for the primary controls so AI agents can interact with the UI reliably.
+- Per the current DevFlow docs, the best-supported local targets are **Mac Catalyst** and **iOS Simulator**. Android and Windows support are still in progress.
+- GitHub Copilot cloud agents can restore the local tool manifest and repository skills, but live DevFlow "eyes" still require a locally running MAUI app or simulator.
+
 ## Project layout
 
 ```
 SoundTouchMaui/
+├── dotnet-tools.json        # Repo-local Microsoft.Maui.Cli tool manifest
 ├── src/
 │   ├── SoundTouch/           # Git submodule for gesellix/Bose-SoundTouch
 │   └── SoundTouch.Maui/
@@ -72,7 +98,7 @@ SoundTouchMaui/
 │       ├── Converters/       # XAML value converters
 │       ├── Platforms/        # iOS, Android, MacCatalyst, Windows configs
 │       └── Resources/        # App icon, splash, fonts, images, raw assets
-├── SoundTouchMaui.Tests/     # Serialization and browse-model tests
+├── tests/SoundTouchMaui.Tests/ # Serialization and browse-model tests
 └── docs/screenshots/         # README screenshots
 ```
 
@@ -84,7 +110,8 @@ SoundTouchMaui/
   `android:usesCleartextTraffic="true"` and a `network_security_config` allowing
   cleartext to all hosts (the speaker only speaks HTTP).
 - **MacCatalyst** (`src/SoundTouch.Maui/Platforms/MacCatalyst/Info.plist`) — same ATS exception as
-  iOS; `Entitlements.plist` already grants `com.apple.security.network.client`.
+  iOS; `Entitlements.plist` grants both `com.apple.security.network.client` and
+  `com.apple.security.network.server` so DevFlow can expose its localhost agent.
 
 ## Why direct-to-speaker
 

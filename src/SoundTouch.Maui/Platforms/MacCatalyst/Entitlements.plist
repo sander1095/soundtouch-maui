@@ -9,6 +9,8 @@
         <!-- When App Sandbox is enabled, this value is required to open outgoing network connections. -->
         <key>com.apple.security.network.client</key>
         <true/>
+        <!-- DevFlow hosts a localhost HTTP endpoint inside the app for UI inspection and MCP workflows. -->
+        <key>com.apple.security.network.server</key>
+        <true/>
     </dict>
 </plist>
-
