@@ -128,7 +128,7 @@ public class SoundTouchClient
         sb.Append($" source=\"{Escape(source)}\"");
         if (!string.IsNullOrEmpty(type)) sb.Append($" type=\"{Escape(type)}\"");
         sb.Append($" location=\"{Escape(location)}\"");
-        if (!string.IsNullOrEmpty(account)) sb.Append($" sourceAccount=\"{Escape(account)}\"");
+        sb.Append($" sourceAccount=\"{Escape(account)}\"");
         sb.Append($" isPresetable=\"{(isPresetable ? "true" : "false")}\"");
         sb.Append('>');
         sb.Append($"<itemName>{Escape(itemName)}</itemName>");

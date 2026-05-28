@@ -14,7 +14,7 @@ public class BrowseService
     public const string HttpClientName = "soundtouch-browse";
     private const string TuneInNavigateRoot = "https://opml.radiotime.com/?render=json";
     private const string TuneInSearchBase = "https://api.radiotime.com/profiles?fulltextsearch=true&version=1.3&query=";
-    private const string RadioBrowserBase = "https://de1.api.radio-browser.info/json";
+    private const string RadioBrowserBase = "https://all.api.radio-browser.info/json";
 
     private readonly HttpClient _http;
     private readonly ILogger<BrowseService> _logger;

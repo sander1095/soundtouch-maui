@@ -41,6 +41,9 @@ public partial class BrowseViewModel : ObservableObject
     [ObservableProperty]
     private bool _canGoBack;
 
+    [ObservableProperty]
+    private string _emptyStateMessage = string.Empty;
+
     public ObservableCollection<BrowseRow> Results { get; } = new();
 
     // Stack of navigate tokens (TuneIn only) so we can pop on "Back"
@@ -70,6 +73,7 @@ public partial class BrowseViewModel : ObservableObject
         {
             Results.Clear();
             CrumbsLabel = "RadioBrowser — enter a search above";
+            EmptyStateMessage = "Search RadioBrowser above to find a station.";
         }
         UpdateCanGoBack();
     }
@@ -83,6 +87,7 @@ public partial class BrowseViewModel : ObservableObject
         Query = string.Empty;
         Results.Clear();
         Status = string.Empty;
+        EmptyStateMessage = string.Empty;
         await LoadInitialAsync();
     }
 
@@ -94,6 +99,7 @@ public partial class BrowseViewModel : ObservableObject
         if (IsBusy) return;
         IsBusy = true;
         Status = string.Empty;
+        EmptyStateMessage = string.Empty;
         try
         {
             if (Source == BrowseSource.TuneIn)
@@ -123,14 +129,24 @@ public partial class BrowseViewModel : ObservableObject
                         Results.Add(row);
                     }
                 });
+
+                if (rows.Count == 0)
+                {
+                    EmptyStateMessage = $"No RadioBrowser stations found for \"{Query}\".";
+                    Status = "No results.";
+                }
             }
 
-            if (Results.Count == 0)
+            if (Source == BrowseSource.TuneIn && Results.Count == 0)
                 Status = "No results.";
         }
         catch (Exception ex)
         {
             Status = $"Search failed: {ex.Message}";
+            if (Source == BrowseSource.RadioBrowser)
+            {
+                EmptyStateMessage = $"RadioBrowser search for \"{Query}\" failed. Check the connection and try again.";
+            }
         }
         finally
         {
@@ -200,9 +216,13 @@ public partial class BrowseViewModel : ObservableObject
             currentActivity =>
             {
                 currentActivity.SetTag("soundtouch.content.title", row.Title);
-                currentActivity.SetTag("soundtouch.content.source", row.Origin == BrowseSource.TuneIn ? "TUNEIN" : "URL");
+            currentActivity.SetTag("soundtouch.content.source", row.Origin == BrowseSource.TuneIn ? "TUNEIN" : "LOCAL_INTERNET_RADIO");
                 currentActivity.SetTag("soundtouch.content.type", row.PlaybackType ?? "stationurl");
                 currentActivity.SetTag("soundtouch.action.origin", row.Origin.ToString());
+            if (row.Origin == BrowseSource.RadioBrowser && row.UsesMappedPlaybackLocation)
+            {
+                currentActivity.SetTag("soundtouch.content.radio_browser.location_type", "stationuuid");
+            }
             });
         try
         {
@@ -219,7 +239,7 @@ public partial class BrowseViewModel : ObservableObject
             else
             {
                 await _speaker.SelectContentItemAsync(
-                    source: "URL",
+                    source: "LOCAL_INTERNET_RADIO",
                     type: "stationurl",
                     location: row.PlaybackHref!,
                     itemName: row.Title,
@@ -254,6 +274,7 @@ public partial class BrowseViewModel : ObservableObject
     {
         IsBusy = true;
         Status = string.Empty;
+        EmptyStateMessage = string.Empty;
         try
         {
             var resp = await _browse.TuneInBrowseAsync(token);
@@ -342,6 +363,9 @@ public partial class BrowseRow : ObservableObject
     [ObservableProperty]
     private bool _isHeader;
 
+    [ObservableProperty]
+    private bool _usesMappedPlaybackLocation;
+
     public bool IsPlayable => !string.IsNullOrEmpty(PlaybackHref);
     public bool IsNavigable => !string.IsNullOrEmpty(NavigateToken);
     public bool IsTappable => IsPlayable || IsNavigable;
@@ -371,8 +395,9 @@ public partial class BrowseRow : ObservableObject
         Title = s.Name,
         Subtitle = s.Subtitle,
         ImageUrl = string.IsNullOrEmpty(s.Favicon) ? null : s.Favicon,
-        PlaybackHref = s.StreamUrl,
+        PlaybackHref = s.PlaybackLocation,
         PlaybackType = "stationurl",
+        UsesMappedPlaybackLocation = !string.IsNullOrWhiteSpace(s.StationUuid),
     };
 
     private static string? ExtractNavigateToken(string? href)

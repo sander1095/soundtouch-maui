@@ -6,6 +6,8 @@ namespace SoundTouchMaui.Models;
 // Only the fields we use are mapped.
 public class RadioBrowserStation
 {
+    private const string RadioBrowserPlaybackBase = "https://all.api.radio-browser.info";
+
     [JsonPropertyName("stationuuid")]
     public string StationUuid { get; set; } = string.Empty;
 
@@ -34,6 +36,11 @@ public class RadioBrowserStation
     public string? Codec { get; set; }
 
     public string StreamUrl => string.IsNullOrEmpty(UrlResolved) ? Url : UrlResolved;
+
+    public string PlaybackLocation =>
+        string.IsNullOrWhiteSpace(StationUuid)
+            ? StreamUrl
+            : $"{RadioBrowserPlaybackBase}/soundtouch/stations/byuuid/{Uri.EscapeDataString(StationUuid)}";
 
     public string Subtitle
     {

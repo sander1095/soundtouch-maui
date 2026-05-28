@@ -9,6 +9,8 @@
 
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
@@ -24,9 +26,13 @@
     <Compile Include="../../src/SoundTouch.Maui/Models/NowPlaying.cs" Link="Models/NowPlaying.cs" />
     <Compile Include="../../src/SoundTouch.Maui/Models/Volume.cs" Link="Models/Volume.cs" />
     <Compile Include="../../src/SoundTouch.Maui/Models/Bass.cs" Link="Models/Bass.cs" />
+    <Compile Include="../../src/SoundTouch.Maui/Models/Keys.cs" Link="Models/Keys.cs" />
     <Compile Include="../../src/SoundTouch.Maui/Models/Presets.cs" Link="Models/Presets.cs" />
     <Compile Include="../../src/SoundTouch.Maui/Models/Sources.cs" Link="Models/Sources.cs" />
+    <Compile Include="../../src/SoundTouch.Maui/Models/Recents.cs" Link="Models/Recents.cs" />
     <Compile Include="../../src/SoundTouch.Maui/Models/BmxNavResponse.cs" Link="Models/BmxNavResponse.cs" />
+    <Compile Include="../../src/SoundTouch.Maui/Models/RadioBrowserStation.cs" Link="Models/RadioBrowserStation.cs" />
+    <Compile Include="../../src/SoundTouch.Maui/Services/SoundTouchClient.cs" Link="Services/SoundTouchClient.cs" />
   </ItemGroup>
 
 </Project>
