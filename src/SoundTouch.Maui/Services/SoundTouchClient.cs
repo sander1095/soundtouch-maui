@@ -66,6 +66,7 @@ public class SoundTouchClient
     public Task NextTrackAsync(CancellationToken ct = default) => SendKeyAsync(Keys.NextTrack, ct);
     public Task PrevTrackAsync(CancellationToken ct = default) => SendKeyAsync(Keys.PrevTrack, ct);
     public Task MuteAsync(CancellationToken ct = default) => SendKeyAsync(Keys.Mute, ct);
+    public Task PowerAsync(CancellationToken ct = default) => SendKeyAsync(Keys.Power, ct);
     public Task VolumeUpAsync(CancellationToken ct = default) => SendKeyAsync(Keys.VolumeUp, ct);
     public Task VolumeDownAsync(CancellationToken ct = default) => SendKeyAsync(Keys.VolumeDown, ct);
 

@@ -155,12 +155,73 @@
                     FlexLayout.Basis="460"
                     MinimumWidthRequest="280"
                     Margin="7">
-                <Button AutomationId="MainPlayPauseButton"
-                        Text="⏯" FontSize="28" Command="{Binding PlayPauseCommand}"
-                        HeightRequest="56" WidthRequest="120"
-                        HorizontalOptions="Center"
-                        Padding="0"
-                        SemanticProperties.Description="Play or pause"/>
+                <VerticalStackLayout Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <Label Grid.Column="0"
+                               Text="Transport"
+                               FontAttributes="Bold"
+                               VerticalOptions="Center"/>
+                        <Label Grid.Column="1"
+                               AutomationId="MainPowerStateLabel"
+                               FontSize="12"
+                               FontAttributes="Bold"
+                               VerticalOptions="Center"
+                               Opacity="0.7">
+                            <Label.Triggers>
+                                <DataTrigger TargetType="Label" Binding="{Binding IsStandby}" Value="True">
+                                    <Setter Property="Text" Value="Standby"/>
+                                    <Setter Property="TextColor" Value="{AppThemeBinding Light=#0055AA, Dark=#8FC4FF}"/>
+                                </DataTrigger>
+                                <DataTrigger TargetType="Label" Binding="{Binding IsStandby}" Value="False">
+                                    <Setter Property="Text" Value="Ready"/>
+                                    <Setter Property="TextColor" Value="{AppThemeBinding Light=#1B7F3B, Dark=#8FE7AA}"/>
+                                </DataTrigger>
+                            </Label.Triggers>
+                        </Label>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <Button Grid.Column="0"
+                                AutomationId="MainPlayPauseButton"
+                                Text="⏯ Play/Pause"
+                                FontSize="17"
+                                FontAttributes="Bold"
+                                Command="{Binding PlayPauseCommand}"
+                                HeightRequest="56"
+                                HorizontalOptions="Fill"
+                                Padding="16,0"
+                                SemanticProperties.Description="Play or pause"/>
+                        <Button Grid.Column="1"
+                                AutomationId="MainPowerButton"
+                                FontSize="16"
+                                FontAttributes="Bold"
+                                Command="{Binding PowerCommand}"
+                                HeightRequest="56"
+                                HorizontalOptions="Fill"
+                                Padding="16,0"
+                                BorderWidth="1"
+                                SemanticProperties.Description="Speaker power"
+                                SemanticProperties.Hint="Toggles standby so you can turn the speaker off and back on">
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button" Binding="{Binding IsStandby}" Value="True">
+                                    <Setter Property="Text" Value="Turn on"/>
+                                    <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#E7F2FF, Dark=#1F3857}"/>
+                                    <Setter Property="TextColor" Value="{AppThemeBinding Light=#0055AA, Dark=#CDE7FF}"/>
+                                    <Setter Property="BorderColor" Value="{AppThemeBinding Light=#9DC4EE, Dark=#4B79A8}"/>
+                                </DataTrigger>
+                                <DataTrigger TargetType="Button" Binding="{Binding IsStandby}" Value="False">
+                                    <Setter Property="Text" Value="Turn off"/>
+                                    <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#FDECEF, Dark=#4A2530}"/>
+                                    <Setter Property="TextColor" Value="{AppThemeBinding Light=#A62042, Dark=#FFCAD5}"/>
+                                    <Setter Property="BorderColor" Value="{AppThemeBinding Light=#F1B8C5, Dark=#8B495C}"/>
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+                    </Grid>
+                    <Label Text="Standby keeps the speaker reachable, so you can wake it back up without leaving the player."
+                           FontSize="11"
+                           Opacity="0.55"
+                           LineBreakMode="WordWrap"/>
+                </VerticalStackLayout>
             </Border>
 
             <!-- Volume -->
