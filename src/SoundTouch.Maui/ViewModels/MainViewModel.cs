@@ -18,7 +18,7 @@ public partial class MainViewModel : ObservableObject
     private readonly ILogger<MainViewModel> _logger;
 
     [ObservableProperty]
-    private string _deviceName = "—";
+    private string _deviceName = string.Empty;
 
     [ObservableProperty]
     private string _deviceType = string.Empty;
