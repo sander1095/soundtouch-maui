@@ -52,6 +52,12 @@ public partial class BrowseViewModel : ObservableObject
     // Stack of navigate tokens (TuneIn only) so we can pop on "Back"
     private readonly Stack<string?> _tuneInPath = new();
 
+    // Capabilities of the current speaker, used to pre-filter incompatible
+    // streams. Populated lazily from /info on first load and cached for the
+    // page lifetime; falls back to conservative defaults.
+    public SpeakerCapabilities SpeakerCapabilities { get; private set; } = SpeakerCapabilities.Default;
+    private bool _capabilitiesLoaded;
+
     private void UpdateCanGoBack() =>
         CanGoBack = Source == BrowseSource.TuneIn && _tuneInPath.Count > 1;
 
@@ -66,6 +72,8 @@ public partial class BrowseViewModel : ObservableObject
     [RelayCommand]
     public async Task LoadInitialAsync()
     {
+        await EnsureSpeakerCapabilitiesAsync();
+
         if (Source == BrowseSource.TuneIn)
         {
             _tuneInPath.Clear();
@@ -79,6 +87,30 @@ public partial class BrowseViewModel : ObservableObject
             EmptyStateMessage = "Search RadioBrowser above to find a station.";
         }
         UpdateCanGoBack();
+    }
+
+    private async Task EnsureSpeakerCapabilitiesAsync()
+    {
+        if (_capabilitiesLoaded) return;
+        try
+        {
+            var info = await _speaker.GetInfoAsync();
+            SpeakerCapabilities = SpeakerCapabilitiesCatalog.For(info.Type);
+            _logger.LogInformation(
+                "Resolved speaker capabilities for {DeviceType}: codecs={SupportedCodecs}, hls={SupportsHls}",
+                info.Type,
+                string.Join(",", SpeakerCapabilities.SupportedCodecs),
+                SpeakerCapabilities.SupportsHls);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not load speaker /info for capability detection; using defaults.");
+            SpeakerCapabilities = SpeakerCapabilities.Default;
+        }
+        finally
+        {
+            _capabilitiesLoaded = true;
+        }
     }
 
     [RelayCommand]
@@ -126,7 +158,7 @@ public partial class BrowseViewModel : ObservableObject
             }
             else
             {
-                var stations = await _browse.RadioBrowserSearchAsync(Query.Trim());
+                var stations = await _browse.RadioBrowserSearchAsync(Query.Trim(), SpeakerCapabilities);
                 var rows = stations.Select(BrowseRow.FromRadioBrowser).ToList();
                 CrumbsLabel = $"RadioBrowser search: {Query} ({stations.Count} results)";
                 await MainThread.InvokeOnMainThreadAsync(() =>
@@ -226,12 +258,12 @@ public partial class BrowseViewModel : ObservableObject
             currentActivity =>
             {
                 currentActivity.SetTag("soundtouch.content.title", row.Title);
-                currentActivity.SetTag("soundtouch.content.source", row.Origin == BrowseSource.TuneIn ? "TUNEIN" : "LOCAL_INTERNET_RADIO");
+                currentActivity.SetTag("soundtouch.content.source", row.Origin == BrowseSource.TuneIn ? "TUNEIN" : "URL");
                 currentActivity.SetTag("soundtouch.content.type", row.PlaybackType ?? "stationurl");
                 currentActivity.SetTag("soundtouch.action.origin", row.Origin.ToString());
-                if (row.Origin == BrowseSource.RadioBrowser && row.UsesMappedPlaybackLocation)
+                if (row.Origin == BrowseSource.RadioBrowser)
                 {
-                    currentActivity.SetTag("soundtouch.content.radio_browser.location_type", "stationuuid");
+                    currentActivity.SetTag("soundtouch.content.radio_browser.is_hls", row.RadioBrowserIsHls);
                 }
             });
         try
@@ -273,13 +305,59 @@ public partial class BrowseViewModel : ObservableObject
             }
             else
             {
+                var radioPreflight = _browse.PreflightRadioBrowserPlayback(row.PlaybackHref!, row.RadioBrowserIsHls, SpeakerCapabilities);
+                activity?.SetTag("soundtouch.content.radio_browser.preflight.reason", radioPreflight.Reason);
+                if (!string.IsNullOrWhiteSpace(radioPreflight.PlaylistType))
+                {
+                    activity?.SetTag("soundtouch.content.radio_browser.preflight.playlist_type", radioPreflight.PlaylistType);
+                }
+                if (!string.IsNullOrWhiteSpace(radioPreflight.ResolvedUrl))
+                {
+                    activity?.SetTag("soundtouch.content.radio_browser.preflight.resolved_url", radioPreflight.ResolvedUrl);
+                }
+
+                if (!radioPreflight.IsPlayable)
+                {
+                    var radioFailure = new InvalidOperationException(radioPreflight.FailureMessage ?? "RadioBrowser playback is unavailable.");
+                    ClientTelemetry.RecordFailure(activity, radioFailure);
+                    _logger.LogWarning(
+                        "Blocked RadioBrowser playback for {ContentTitle}: {Reason} ({ResolvedUrl})",
+                        row.Title,
+                        radioPreflight.Reason,
+                        radioPreflight.ResolvedUrl ?? "n/a");
+                    ShowError(radioPreflight.FailureMessage ?? "RadioBrowser playback is unavailable.");
+                    return;
+                }
+
                 await _speaker.SelectContentItemAsync(
-                    source: "LOCAL_INTERNET_RADIO",
+                    source: "URL",
                     type: "stationurl",
                     location: row.PlaybackHref!,
                     itemName: row.Title,
                     containerArt: row.ImageUrl,
                     isPresetable: true);
+            }
+
+            // Defense-in-depth: the /select request itself returns 200 OK even
+            // when the speaker can't actually play the stream. Watch
+            // /now_playing for a few seconds and surface INVALID_SOURCE so
+            // the user always gets feedback, regardless of which preflight
+            // we may have missed.
+            var outcome = await _speaker.WaitForPlaybackOutcomeAsync();
+            activity?.SetTag("soundtouch.content.playback_outcome", outcome.Kind.ToString());
+            activity?.SetTag("soundtouch.content.playback_source", outcome.Source);
+            activity?.SetTag("soundtouch.content.playback_status", outcome.PlayStatus);
+
+            if (outcome.Kind == PlaybackOutcomeKind.InvalidSource)
+            {
+                var invalidSourceFailure = new InvalidOperationException(
+                    $"The speaker could not play \"{row.Title}\" and reported INVALID_SOURCE.");
+                ClientTelemetry.RecordFailure(activity, invalidSourceFailure);
+                _logger.LogWarning(
+                    "Speaker reported INVALID_SOURCE after /select for {ContentTitle}",
+                    row.Title);
+                ShowError($"The speaker rejected \"{row.Title}\" (INVALID_SOURCE). The stream may be offline or in an unsupported format.");
+                return;
             }
 
             ClientTelemetry.RecordSuccess(activity);
@@ -417,7 +495,7 @@ public partial class BrowseRow : ObservableObject
     private bool _isHeader;
 
     [ObservableProperty]
-    private bool _usesMappedPlaybackLocation;
+    private bool _radioBrowserIsHls;
 
     public bool IsPlayable => !string.IsNullOrEmpty(PlaybackHref);
     public bool IsNavigable => !string.IsNullOrEmpty(NavigateToken);
@@ -457,7 +535,7 @@ public partial class BrowseRow : ObservableObject
         ImageUrl = string.IsNullOrEmpty(s.Favicon) ? null : ArtworkUrlNormalizer.Normalize(s.Favicon),
         PlaybackHref = s.PlaybackLocation,
         PlaybackType = "stationurl",
-        UsesMappedPlaybackLocation = !string.IsNullOrWhiteSpace(s.StationUuid),
+        RadioBrowserIsHls = s.Hls == 1,
     };
 
     private static string? ExtractNavigateToken(string? href)

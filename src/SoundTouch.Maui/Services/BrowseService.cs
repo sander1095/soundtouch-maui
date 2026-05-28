@@ -12,8 +12,8 @@ namespace SoundTouchMaui.Services;
 public class BrowseService
 {
     public const string HttpClientName = "soundtouch-browse";
-    private const string TuneInNavigateRoot = "https://opml.radiotime.com/?render=json";
-    private const string TuneInSearchBase = "https://api.radiotime.com/profiles?fulltextsearch=true&version=1.3&query=";
+    private const string TuneInNavigateRoot = "https://opml.radiotime.com/?render=json&formats=mp3,aac,ogg";
+    private const string TuneInSearchBase = "https://api.radiotime.com/profiles?fulltextsearch=true&version=1.3&formats=mp3,aac,ogg&query=";
     private const string TuneInStreamBase = "https://opml.radiotime.com/Tune.ashx?id={0}&formats={1}&render=json";
     private const string DefaultTuneInStreamFormats = "mp3,aac,ogg";
     private const string RadioBrowserBase = "https://all.api.radio-browser.info/json";
@@ -106,15 +106,113 @@ public class BrowseService
 
     // ---- RadioBrowser ----
 
-    public async Task<List<RadioBrowserStation>> RadioBrowserSearchAsync(string query, int limit = 30, CancellationToken ct = default)
+    public async Task<List<RadioBrowserStation>> RadioBrowserSearchAsync(
+        string query,
+        SpeakerCapabilities? capabilities = null,
+        int limit = 30,
+        CancellationToken ct = default)
     {
-        var url = $"{RadioBrowserBase}/stations/search?name={Uri.EscapeDataString(query)}&limit={limit}&order=clickcount&reverse=true&hidebroken=true";
+        // Ask for more than `limit` because we'll drop incompatible stations
+        // client-side (RadioBrowser doesn't expose an `hls=0` filter).
+        var apiLimit = Math.Max(limit * 2, limit + 10);
+        var url = $"{RadioBrowserBase}/stations/search?name={Uri.EscapeDataString(query)}&limit={apiLimit}&order=clickcount&reverse=true&hidebroken=true";
         var req = new HttpRequestMessage(HttpMethod.Get, url);
         req.Headers.UserAgent.ParseAdd("AfterTouch-MAUI/1.0");
         using var resp = await _http.SendAsync(req, ct);
         resp.EnsureSuccessStatusCode();
-        var stations = await resp.Content.ReadFromJsonAsync<List<RadioBrowserStation>>(JsonOpts, ct);
-        return stations ?? new List<RadioBrowserStation>();
+        var stations = await resp.Content.ReadFromJsonAsync<List<RadioBrowserStation>>(JsonOpts, ct)
+                       ?? new List<RadioBrowserStation>();
+
+        return FilterCompatibleRadioBrowserStations(stations, capabilities ?? SpeakerCapabilities.Default, limit);
+    }
+
+    internal static List<RadioBrowserStation> FilterCompatibleRadioBrowserStations(
+        IEnumerable<RadioBrowserStation> stations,
+        SpeakerCapabilities capabilities,
+        int limit)
+    {
+        var result = new List<RadioBrowserStation>(limit);
+        foreach (var station in stations)
+        {
+            if (!capabilities.SupportsHls && station.Hls == 1)
+            {
+                continue;
+            }
+
+            if (!capabilities.SupportsCodec(station.Codec))
+            {
+                continue;
+            }
+
+            if (!capabilities.SupportsIndirectPlaylists)
+            {
+                var playlistType = GuessPlaylistType(station.StreamUrl);
+                if (!string.IsNullOrEmpty(playlistType))
+                {
+                    continue;
+                }
+            }
+
+            result.Add(station);
+            if (result.Count >= limit)
+            {
+                break;
+            }
+        }
+
+        return result;
+    }
+
+    public RadioBrowserPlaybackPreflightResult PreflightRadioBrowserPlayback(
+        string streamUrl,
+        bool isHls,
+        SpeakerCapabilities? capabilities = null)
+    {
+        var caps = capabilities ?? SpeakerCapabilities.Default;
+
+        if (string.IsNullOrWhiteSpace(streamUrl))
+        {
+            return RadioBrowserPlaybackPreflightResult.Block(
+                "RadioBrowser did not return a playable stream URL for this station.",
+                reason: "no_stream_url");
+        }
+
+        if (!Uri.TryCreate(streamUrl, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            return RadioBrowserPlaybackPreflightResult.Block(
+                "RadioBrowser returned a stream URL the speaker cannot use.",
+                reason: "invalid_stream_url",
+                resolvedUrl: streamUrl);
+        }
+
+        var playlistType = GuessPlaylistType(streamUrl);
+        var hlsByExtension = string.Equals(playlistType, "m3u8", StringComparison.OrdinalIgnoreCase);
+
+        if (!caps.SupportsHls && (isHls || hlsByExtension))
+        {
+            return RadioBrowserPlaybackPreflightResult.Block(
+                "This RadioBrowser station streams over HLS, which this speaker cannot play. Try a different station.",
+                reason: "hls_not_supported",
+                resolvedUrl: streamUrl,
+                playlistType: playlistType);
+        }
+
+        if (!caps.SupportsIndirectPlaylists && !string.IsNullOrWhiteSpace(playlistType))
+        {
+            return RadioBrowserPlaybackPreflightResult.Block(
+                "RadioBrowser points this station at an indirect playlist file that this speaker cannot play reliably. Try a different station.",
+                reason: "indirect_playlist",
+                resolvedUrl: streamUrl,
+                playlistType: playlistType);
+        }
+
+        _logger.LogInformation(
+            "RadioBrowser preflight allowed {StreamUrl} (hls={IsHls})",
+            streamUrl,
+            isHls);
+
+        return RadioBrowserPlaybackPreflightResult.Allow(streamUrl);
     }
 
     public async Task<TuneInPlaybackPreflightResult> PreflightTuneInPlaybackAsync(string playbackHref, CancellationToken ct = default)
@@ -811,3 +909,30 @@ public sealed record TuneInPlaybackPreflightResult(
 }
 
 internal sealed record TuneInStreamCandidate(string Url, bool IsDirect, string? PlaylistType);
+
+public sealed record RadioBrowserPlaybackPreflightResult(
+    bool IsPlayable,
+    string? FailureMessage,
+    string Reason,
+    string? ResolvedUrl = null,
+    string? PlaylistType = null)
+{
+    public static RadioBrowserPlaybackPreflightResult Allow(string? resolvedUrl = null) =>
+        new(
+            IsPlayable: true,
+            FailureMessage: null,
+            Reason: "allowed",
+            ResolvedUrl: resolvedUrl);
+
+    public static RadioBrowserPlaybackPreflightResult Block(
+        string failureMessage,
+        string reason,
+        string? resolvedUrl = null,
+        string? playlistType = null) =>
+        new(
+            IsPlayable: false,
+            FailureMessage: failureMessage,
+            Reason: reason,
+            ResolvedUrl: resolvedUrl,
+            PlaylistType: playlistType);
+}

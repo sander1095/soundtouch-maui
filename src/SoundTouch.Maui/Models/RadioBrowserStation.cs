@@ -6,8 +6,6 @@ namespace SoundTouchMaui.Models;
 // Only the fields we use are mapped.
 public class RadioBrowserStation
 {
-    private const string RadioBrowserPlaybackBase = "https://all.api.radio-browser.info";
-
     [JsonPropertyName("stationuuid")]
     public string StationUuid { get; set; } = string.Empty;
 
@@ -35,12 +33,19 @@ public class RadioBrowserStation
     [JsonPropertyName("codec")]
     public string? Codec { get; set; }
 
+    // RadioBrowser sets hls=1 for HLS (m3u8) streams. The SoundTouch speaker
+    // cannot play HLS over /select, so we use this for the playback preflight.
+    [JsonPropertyName("hls")]
+    public int Hls { get; set; }
+
     public string StreamUrl => string.IsNullOrEmpty(UrlResolved) ? Url : UrlResolved;
 
-    public string PlaybackLocation =>
-        string.IsNullOrWhiteSpace(StationUuid)
-            ? StreamUrl
-            : $"{RadioBrowserPlaybackBase}/soundtouch/stations/byuuid/{Uri.EscapeDataString(StationUuid)}";
+    // The SoundTouch /select endpoint streams whatever URL we give it directly.
+    // The phantom "/soundtouch/stations/byuuid/..." path on radio-browser.info
+    // does not exist on the public API (404) — that path only lived in the
+    // old Go soundtouch-service proxy. Using StreamUrl directly is what
+    // soundtouch-web does and what the speaker actually needs.
+    public string PlaybackLocation => StreamUrl;
 
     public string Subtitle
     {

@@ -5,7 +5,7 @@ namespace SoundTouchMaui.Tests;
 public sealed class RadioBrowserStationTests
 {
     [Fact]
-    public void PlaybackLocation_ShouldPreferSoundTouchStationUuidEndpoint()
+    public void PlaybackLocation_ShouldUseResolvedStreamUrl()
     {
         var station = new RadioBrowserStation
         {
@@ -14,20 +14,21 @@ public sealed class RadioBrowserStationTests
             UrlResolved = "https://stream.example.com/resolved",
         };
 
-        Assert.Equal(
-            "https://all.api.radio-browser.info/soundtouch/stations/byuuid/123-456",
-            station.PlaybackLocation);
+        // The phantom /soundtouch/stations/byuuid/{uuid} path on
+        // all.api.radio-browser.info returns 404 — the speaker needs the
+        // direct stream URL.
+        Assert.Equal("https://stream.example.com/resolved", station.PlaybackLocation);
     }
 
     [Fact]
-    public void PlaybackLocation_ShouldFallBackToResolvedStreamUrl_WhenUuidMissing()
+    public void PlaybackLocation_ShouldFallBackToUrl_WhenResolvedMissing()
     {
         var station = new RadioBrowserStation
         {
+            StationUuid = "123-456",
             Url = "https://stream.example.com/raw",
-            UrlResolved = "https://stream.example.com/resolved",
         };
 
-        Assert.Equal("https://stream.example.com/resolved", station.PlaybackLocation);
+        Assert.Equal("https://stream.example.com/raw", station.PlaybackLocation);
     }
 }

@@ -15,9 +15,9 @@ public sealed class SoundTouchClientXmlTests
         client.Configure("192.0.2.10", 8090);
 
         await client.SelectContentItemAsync(
-            source: "LOCAL_INTERNET_RADIO",
+            source: "URL",
             type: "stationurl",
-            location: "https://all.api.radio-browser.info/soundtouch/stations/byuuid/123-456",
+            location: "https://stream.example.com/live.mp3",
             itemName: "Test Station",
             containerArt: "https://example.com/art.png",
             isPresetable: true);
@@ -25,9 +25,9 @@ public sealed class SoundTouchClientXmlTests
         Assert.NotNull(handler.LastRequest);
         Assert.Equal(HttpMethod.Post, handler.LastRequest!.Method);
         Assert.Equal("http://192.0.2.10:8090/select", handler.LastRequest.RequestUri!.ToString());
-        Assert.Contains("source=\"LOCAL_INTERNET_RADIO\"", handler.LastBody);
+        Assert.Contains("source=\"URL\"", handler.LastBody);
         Assert.Contains("sourceAccount=\"\"", handler.LastBody);
-        Assert.Contains("location=\"https://all.api.radio-browser.info/soundtouch/stations/byuuid/123-456\"", handler.LastBody);
+        Assert.Contains("location=\"https://stream.example.com/live.mp3\"", handler.LastBody);
     }
 
     private sealed class SingleClientFactory(HttpClient client) : IHttpClientFactory
