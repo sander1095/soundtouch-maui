@@ -1,3 +1,4 @@
 [submodule "src/SoundTouch"]
 	path = src/SoundTouch
-	url = https://github.com/gesellix/Bose-SoundTouch.git
+	url = https://github.com/sander1095/Bose-SoundTouch.git
+	branch = feature/aspire-opentelemetry

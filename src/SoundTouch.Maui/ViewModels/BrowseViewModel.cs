@@ -1,10 +1,12 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.ApplicationModel;
 using SoundTouchMaui.Models;
 using SoundTouchMaui.Services;
+using SoundTouchMaui.Telemetry;
 
 namespace SoundTouchMaui.ViewModels;
 
@@ -58,14 +60,6 @@ public partial class BrowseViewModel : ObservableObject
     [RelayCommand]
     public async Task LoadInitialAsync()
     {
-        // Auto-configure BrowseService from the SoundTouchClient's host
-        if (string.IsNullOrEmpty(_browse.SoundTouchServiceBase))
-        {
-            // _speaker.BaseUrl is like "http://speaker.local:8090"; pull out the host.
-            var uri = new Uri(_speaker.BaseUrl);
-            _browse.Configure(uri.Host);
-        }
-
         if (Source == BrowseSource.TuneIn)
         {
             _tuneInPath.Clear();
@@ -200,15 +194,24 @@ public partial class BrowseViewModel : ObservableObject
 
         IsBusy = true;
         Status = string.Empty;
+        using var activity = StartSpeakerAction(
+            "soundtouch.content.play_browse_result",
+            row.Title,
+            currentActivity =>
+            {
+                currentActivity.SetTag("soundtouch.content.title", row.Title);
+                currentActivity.SetTag("soundtouch.content.source", row.Origin == BrowseSource.TuneIn ? "TUNEIN" : "URL");
+                currentActivity.SetTag("soundtouch.content.type", row.PlaybackType ?? "stationurl");
+                currentActivity.SetTag("soundtouch.action.origin", row.Origin.ToString());
+            });
         try
         {
             if (row.Origin == BrowseSource.TuneIn)
             {
-                var location = _browse.ResolveTuneInPlaybackUrl(row.PlaybackHref!);
                 await _speaker.SelectContentItemAsync(
                     source: "TUNEIN",
                     type: row.PlaybackType ?? "stationurl",
-                    location: location,
+                    location: row.PlaybackHref!,
                     itemName: row.Title,
                     containerArt: row.ImageUrl,
                     isPresetable: true);
@@ -223,10 +226,22 @@ public partial class BrowseViewModel : ObservableObject
                     containerArt: row.ImageUrl,
                     isPresetable: true);
             }
+
+            ClientTelemetry.RecordSuccess(activity);
+            _logger.LogInformation(
+                "Speaker action {SpeakerAction} completed for browse result {ContentTitle}",
+                "soundtouch.content.play_browse_result",
+                row.Title);
             Status = $"Sent: {row.Title}";
         }
         catch (Exception ex)
         {
+            ClientTelemetry.RecordFailure(activity, ex);
+            _logger.LogWarning(
+                ex,
+                "Speaker action {SpeakerAction} failed for browse result {ContentTitle}",
+                "soundtouch.content.play_browse_result",
+                row.Title);
             Status = $"Play failed: {ex.Message}";
         }
         finally
@@ -285,6 +300,20 @@ public partial class BrowseViewModel : ObservableObject
 
         return rows;
     }
+
+    private Activity? StartSpeakerAction(
+        string activityName,
+        string label,
+        Action<Activity>? enrich = null)
+    {
+        var activity = ClientTelemetry.StartSpeakerAction(activityName, _speaker.BaseUrl, enrich);
+        _logger.LogInformation(
+            "Speaker action {SpeakerAction} started against {SpeakerBaseUrl}",
+            activityName,
+            _speaker.BaseUrl);
+        activity?.SetTag("soundtouch.action.label", label);
+        return activity;
+    }
 }
 
 public partial class BrowseRow : ObservableObject
@@ -331,9 +360,8 @@ public partial class BrowseRow : ObservableObject
         ImageUrl = item.ImageUrl,
         PlaybackHref = item.PlaybackHref,
         PlaybackType = item.PlaybackType,
-        // The navigate href is a relative path like
-        // /v1/navigate/{base64}; we keep just the trailing token so
-        // BrowseService can stitch the URL back together.
+        // Keep just the trailing token from /v1/navigate/...; BrowseService
+        // knows how to interpret plain, /sub/, and /profiles/ tokens directly.
         NavigateToken = ExtractNavigateToken(item.NavigateHref),
     };
 

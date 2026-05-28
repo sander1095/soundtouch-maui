@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SoundTouchMaui.Pages;
 using SoundTouchMaui.Services;
@@ -17,6 +18,8 @@ public static class MauiProgram
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
                 fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
             });
+
+        builder.AddServiceDefaults();
 
         // Centralised HttpClient configuration. The speaker on the LAN is
         // typically faster than the WAN call out to radio-browser.info, so

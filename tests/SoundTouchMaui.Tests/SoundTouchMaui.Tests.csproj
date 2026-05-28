@@ -19,13 +19,14 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="../src/SoundTouch.Maui/Models/SpeakerInfo.cs" Link="Models/SpeakerInfo.cs" />
-    <Compile Include="../src/SoundTouch.Maui/Models/NowPlaying.cs" Link="Models/NowPlaying.cs" />
-    <Compile Include="../src/SoundTouch.Maui/Models/Volume.cs" Link="Models/Volume.cs" />
-    <Compile Include="../src/SoundTouch.Maui/Models/Bass.cs" Link="Models/Bass.cs" />
-    <Compile Include="../src/SoundTouch.Maui/Models/Presets.cs" Link="Models/Presets.cs" />
-    <Compile Include="../src/SoundTouch.Maui/Models/Sources.cs" Link="Models/Sources.cs" />
-    <Compile Include="../src/SoundTouch.Maui/Models/BmxNavResponse.cs" Link="Models/BmxNavResponse.cs" />
+    <Compile Include="../../src/SoundTouchMaui.ServiceDefaults/ClientTelemetry.cs" Link="Telemetry/ClientTelemetry.cs" />
+    <Compile Include="../../src/SoundTouch.Maui/Models/SpeakerInfo.cs" Link="Models/SpeakerInfo.cs" />
+    <Compile Include="../../src/SoundTouch.Maui/Models/NowPlaying.cs" Link="Models/NowPlaying.cs" />
+    <Compile Include="../../src/SoundTouch.Maui/Models/Volume.cs" Link="Models/Volume.cs" />
+    <Compile Include="../../src/SoundTouch.Maui/Models/Bass.cs" Link="Models/Bass.cs" />
+    <Compile Include="../../src/SoundTouch.Maui/Models/Presets.cs" Link="Models/Presets.cs" />
+    <Compile Include="../../src/SoundTouch.Maui/Models/Sources.cs" Link="Models/Sources.cs" />
+    <Compile Include="../../src/SoundTouch.Maui/Models/BmxNavResponse.cs" Link="Models/BmxNavResponse.cs" />
   </ItemGroup>
 
 </Project>

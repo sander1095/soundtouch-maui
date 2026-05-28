@@ -1,10 +1,12 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.ApplicationModel;
 using SoundTouchMaui.Models;
 using SoundTouchMaui.Services;
+using SoundTouchMaui.Telemetry;
 
 namespace SoundTouchMaui.ViewModels;
 
@@ -250,17 +252,41 @@ public partial class MainViewModel : ObservableObject
             if (!overwrite) return;
         }
 
+        using var activity = StartSpeakerAction(
+            "soundtouch.preset.store",
+            $"Save preset {slot}",
+            currentActivity =>
+            {
+                currentActivity.SetTag("soundtouch.preset.id", slot);
+                currentActivity.SetTag("soundtouch.content.title", newName);
+                if (!string.IsNullOrWhiteSpace(_currentContentItem.Source))
+                {
+                    currentActivity.SetTag("soundtouch.content.source", _currentContentItem.Source);
+                }
+            });
         IsBusy = true;
         ErrorMessage = string.Empty;
         try
         {
             await _client.StorePresetAsync(slot, _currentContentItem);
+            ClientTelemetry.RecordSuccess(activity);
+            _logger.LogInformation(
+                "Speaker action {SpeakerAction} completed for preset {PresetId} with content {ContentTitle}",
+                "soundtouch.preset.store",
+                slot,
+                newName);
             StatusLabel = $"Saved to preset {slot}";
             await Task.Delay(400);
             await LoadPresetsAsync();
         }
         catch (Exception ex)
         {
+            ClientTelemetry.RecordFailure(activity, ex);
+            _logger.LogWarning(
+                ex,
+                "Speaker action {SpeakerAction} failed for preset {PresetId}",
+                "soundtouch.preset.store",
+                slot);
             ErrorMessage = $"Save preset failed: {ex.Message}";
         }
         finally
@@ -360,20 +386,30 @@ public partial class MainViewModel : ObservableObject
             "Play",
             "Cancel");
         if (!confirm) return;
-        await SafeAsync(() => _client.SelectContentItemAsync(
-            source: recent.Source ?? "URL",
-            type: recent.Type ?? "stationurl",
-            location: recent.Location,
-            itemName: recent.Title,
-            sourceAccount: recent.SourceAccount,
-            containerArt: recent.ContainerArt,
-            isPresetable: true), recent.Title);
+        await SafeAsync(
+            () => _client.SelectContentItemAsync(
+                source: recent.Source ?? "URL",
+                type: recent.Type ?? "stationurl",
+                location: recent.Location,
+                itemName: recent.Title,
+                sourceAccount: recent.SourceAccount,
+                containerArt: recent.ContainerArt,
+                isPresetable: true),
+            recent.Title,
+            "soundtouch.content.play_recent",
+            activity =>
+            {
+                activity.SetTag("soundtouch.content.title", recent.Title);
+                activity.SetTag("soundtouch.content.source", recent.Source ?? "URL");
+                activity.SetTag("soundtouch.content.type", recent.Type ?? "stationurl");
+                activity.SetTag("soundtouch.action.origin", "recent");
+            });
     }
 
     [RelayCommand]
     private async Task PlayPauseAsync()
     {
-        await SafeAsync(() => _client.PlayPauseAsync(), "Play/Pause");
+        await SafeAsync(() => _client.PlayPauseAsync(), "Play/Pause", "soundtouch.transport.play_pause");
     }
 
 
@@ -381,13 +417,13 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task VolumeUpAsync()
     {
-        await SafeAsync(() => _client.VolumeUpAsync(), "Volume up");
+        await SafeAsync(() => _client.VolumeUpAsync(), "Volume up", "soundtouch.volume.increment");
     }
 
     [RelayCommand]
     private async Task VolumeDownAsync()
     {
-        await SafeAsync(() => _client.VolumeDownAsync(), "Volume down");
+        await SafeAsync(() => _client.VolumeDownAsync(), "Volume down", "soundtouch.volume.decrement");
     }
 
     // Slider coalescing — rapid drags update the "pending" target and
@@ -416,7 +452,11 @@ public partial class MainViewModel : ObservableObject
             while (_pendingVolume is int target)
             {
                 _pendingVolume = null;
-                await SafeOneShotAsync(() => _client.SetVolumeAsync(target), $"Volume {target}");
+                await SafeOneShotAsync(
+                    () => _client.SetVolumeAsync(target),
+                    $"Volume {target}",
+                    "soundtouch.volume.set",
+                    activity => activity.SetTag("soundtouch.volume.level", target));
             }
         }
         finally
@@ -444,7 +484,11 @@ public partial class MainViewModel : ObservableObject
             while (_pendingBass is int target)
             {
                 _pendingBass = null;
-                await SafeOneShotAsync(() => _client.SetBassAsync(target), $"Bass {target}");
+                await SafeOneShotAsync(
+                    () => _client.SetBassAsync(target),
+                    $"Bass {target}",
+                    "soundtouch.audio.bass.set",
+                    activity => activity.SetTag("soundtouch.audio.bass.level", target));
             }
         }
         finally
@@ -460,7 +504,11 @@ public partial class MainViewModel : ObservableObject
             return;
         if (preset.IsEmpty)
             return;
-        await SafeAsync(() => _client.SelectPresetAsync(preset.Id), $"Preset {preset.Id}");
+        await SafeAsync(
+            () => _client.SelectPresetAsync(preset.Id),
+            $"Preset {preset.Id}",
+            "soundtouch.preset.select",
+            activity => activity.SetTag("soundtouch.preset.id", preset.Id));
     }
 
     [RelayCommand]
@@ -481,15 +529,25 @@ public partial class MainViewModel : ObservableObject
         ErrorMessage = string.Empty;
     }
 
-    private async Task SafeAsync(Func<Task> action, string label)
+    private async Task SafeAsync(
+        Func<Task> action,
+        string label,
+        string activityName,
+        Action<Activity>? enrich = null)
     {
         if (IsBusy)
             return;
+        using var activity = StartSpeakerAction(activityName, label, enrich);
         IsBusy = true;
         ErrorMessage = string.Empty;
         try
         {
             await action();
+            ClientTelemetry.RecordSuccess(activity);
+            _logger.LogInformation(
+                "Speaker action {SpeakerAction} completed against {SpeakerBaseUrl}",
+                activityName,
+                _client.BaseUrl);
             StatusLabel = $"{label} sent";
             await Task.Delay(400);
             await RefreshAsync();
@@ -497,6 +555,12 @@ public partial class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            ClientTelemetry.RecordFailure(activity, ex);
+            _logger.LogWarning(
+                ex,
+                "Speaker action {SpeakerAction} failed against {SpeakerBaseUrl}",
+                activityName,
+                _client.BaseUrl);
             ErrorMessage = $"{label} failed: {ex.Message}";
         }
         finally
@@ -505,18 +569,48 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-    private async Task SafeOneShotAsync(Func<Task> action, string label)
+    private async Task SafeOneShotAsync(
+        Func<Task> action,
+        string label,
+        string activityName,
+        Action<Activity>? enrich = null)
     {
+        using var activity = StartSpeakerAction(activityName, label, enrich);
         ErrorMessage = string.Empty;
         try
         {
             await action();
+            ClientTelemetry.RecordSuccess(activity);
+            _logger.LogInformation(
+                "Speaker action {SpeakerAction} completed against {SpeakerBaseUrl}",
+                activityName,
+                _client.BaseUrl);
             StatusLabel = $"{label} sent";
         }
         catch (Exception ex)
         {
+            ClientTelemetry.RecordFailure(activity, ex);
+            _logger.LogWarning(
+                ex,
+                "Speaker action {SpeakerAction} failed against {SpeakerBaseUrl}",
+                activityName,
+                _client.BaseUrl);
             ErrorMessage = $"{label} failed: {ex.Message}";
         }
+    }
+
+    private Activity? StartSpeakerAction(
+        string activityName,
+        string label,
+        Action<Activity>? enrich = null)
+    {
+        var activity = ClientTelemetry.StartSpeakerAction(activityName, _client.BaseUrl, enrich);
+        _logger.LogInformation(
+            "Speaker action {SpeakerAction} started against {SpeakerBaseUrl}",
+            activityName,
+            _client.BaseUrl);
+        activity?.SetTag("soundtouch.action.label", label);
+        return activity;
     }
 }
 
