@@ -13,6 +13,7 @@ namespace SoundTouchMaui.ViewModels;
 public partial class MainViewModel : ObservableObject
 {
     private readonly SoundTouchClient _client;
+    private readonly SoundTouchWebSocket _webSocket;
     private readonly IDialogService _dialogs;
     private readonly ILogger<MainViewModel> _logger;
 
@@ -80,6 +81,12 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private bool _canSavePreset;
 
+    [ObservableProperty]
+    private bool _webSocketConnected;
+
+    [ObservableProperty]
+    private string _liveStatusLabel = "Live updates idle";
+
     // The ContentItem currently being reported by /now_playing. We hold
     // onto it so "Save as preset" can replay the same item into a slot.
     private ContentItem? _currentContentItem;
@@ -95,11 +102,70 @@ public partial class MainViewModel : ObservableObject
     public ObservableCollection<PresetViewItem> Presets { get; } = new();
     public ObservableCollection<RecentViewItem> Recents { get; } = new();
 
-    public MainViewModel(SoundTouchClient client, IDialogService dialogs, ILogger<MainViewModel> logger)
+    public MainViewModel(SoundTouchClient client, SoundTouchWebSocket webSocket, IDialogService dialogs, ILogger<MainViewModel> logger)
     {
         _client = client;
+        _webSocket = webSocket;
         _dialogs = dialogs;
         _logger = logger;
+
+        // Subscribe to real-time WebSocket push updates from the speaker.
+        _webSocket.VolumeUpdated += OnWebSocketVolumeUpdated;
+        _webSocket.NowPlayingUpdated += OnWebSocketNowPlayingUpdated;
+        _webSocket.BassUpdated += OnWebSocketBassUpdated;
+        _webSocket.PresetsUpdated += OnWebSocketPresetsUpdated;
+        _webSocket.RecentsUpdated += OnWebSocketRecentsUpdated;
+        _webSocket.ConnectionChanged += OnWebSocketConnectionChanged;
+    }
+
+    private void OnWebSocketConnectionChanged(bool connected)
+    {
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            WebSocketConnected = connected;
+            LiveStatusLabel = connected
+                ? "Live updates connected"
+                : "Reconnecting live updates...";
+        });
+    }
+
+    private void OnWebSocketVolumeUpdated(Models.Volume vol)
+    {
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            // Suppress overwrite if the user just moved the slider locally.
+            if (DateTime.UtcNow - _lastLocalVolumeEdit > LocalEditHoldOff)
+            {
+                VolumeLevel = vol.ActualVolume;
+            }
+        });
+    }
+
+    private void OnWebSocketNowPlayingUpdated(Models.NowPlaying np)
+    {
+        MainThread.BeginInvokeOnMainThread(() => ApplyNowPlaying(np));
+    }
+
+    private void OnWebSocketBassUpdated(Models.Bass bass)
+    {
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            if (DateTime.UtcNow - _lastLocalBassEdit > LocalEditHoldOff)
+            {
+                BassLevel = bass.ActualBass;
+            }
+        });
+    }
+
+    private void OnWebSocketPresetsUpdated()
+    {
+        // Reload presets from the HTTP API on a background thread.
+        _ = MainThread.InvokeOnMainThreadAsync(() => LoadPresetsAsync());
+    }
+
+    private void OnWebSocketRecentsUpdated()
+    {
+        _ = MainThread.InvokeOnMainThreadAsync(() => LoadRecentsAsync());
     }
 
     [RelayCommand]
@@ -174,6 +240,17 @@ public partial class MainViewModel : ObservableObject
             await LoadPresetsAsync();
             await LoadRecentsAsync();
 
+            if (!string.IsNullOrWhiteSpace(SettingsService.Host))
+            {
+                if (!_webSocket.IsConnected || !string.Equals(_webSocket.Host, SettingsService.Host, StringComparison.OrdinalIgnoreCase))
+                {
+                    LiveStatusLabel = "Connecting live updates...";
+                }
+
+                // Start WebSocket for real-time push updates (non-blocking).
+                _ = EnsureWebSocketConnectedAsync();
+            }
+
             StatusLabel = $"Updated {DateTime.Now:HH:mm:ss}";
         }
         catch (Exception ex)
@@ -187,6 +264,26 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
+    private async Task EnsureWebSocketConnectedAsync()
+    {
+        var host = SettingsService.Host;
+        if (string.IsNullOrWhiteSpace(host))
+            return;
+
+        if (_webSocket.IsConnected && string.Equals(_webSocket.Host, host, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        try
+        {
+            await _webSocket.ConnectAsync(host);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "WebSocket connection failed; real-time updates unavailable.");
+            await MainThread.InvokeOnMainThreadAsync(() => LiveStatusLabel = "Live updates unavailable");
+        }
+    }
+
     private void ApplyNowPlaying(NowPlaying now)
     {
         Source = now.Source ?? string.Empty;
@@ -197,7 +294,7 @@ public partial class MainViewModel : ObservableObject
         StationName = now.StationName ?? string.Empty;
         Description = now.Description ?? string.Empty;
         PlayStatus = now.PlayStatus ?? string.Empty;
-        ArtUrl = now.Art?.Url ?? string.Empty;
+        ArtUrl = ArtworkUrlNormalizer.Normalize(now.Art?.Url);
 
         _currentContentItem = now.ContentItem;
         CanSavePreset = !now.IsStandby
@@ -343,7 +440,6 @@ public partial class MainViewModel : ObservableObject
         try
         {
             var recents = await _client.GetRecentsAsync();
-            Recents.Clear();
             // The speaker emits a fresh <recent/> per playback session,
             // including back-to-back duplicates when a stream rebuffers.
             // Dedupe by ContentItem.Location so the panel shows distinct
@@ -354,21 +450,31 @@ public partial class MainViewModel : ObservableObject
                             && !string.IsNullOrWhiteSpace(r.ContentItem.ItemName))
                 .OrderByDescending(r => r.UtcTime)
                 .ToList();
+            var recentItems = new List<RecentViewItem>(capacity: Math.Min(ordered.Count, 12));
             foreach (var r in ordered)
             {
                 var key = r.ContentItem!.Location ?? r.ContentItem.ItemName;
                 if (!seen.Add(key)) continue;
-                Recents.Add(new RecentViewItem
+                recentItems.Add(new RecentViewItem
                 {
                     Title = r.ContentItem.ItemName,
                     Source = r.ContentItem.Source,
                     Location = r.ContentItem.Location,
                     Type = r.ContentItem.Type,
                     SourceAccount = r.ContentItem.SourceAccount,
-                    ContainerArt = r.ContentItem.ContainerArt,
+                    ContainerArt = ArtworkUrlNormalizer.Normalize(r.ContentItem.ContainerArt),
                 });
-                if (Recents.Count >= 12) break;
+                if (recentItems.Count >= 12) break;
             }
+
+            await MainThread.InvokeOnMainThreadAsync(() =>
+            {
+                Recents.Clear();
+                foreach (var item in recentItems)
+                {
+                    Recents.Add(item);
+                }
+            });
         }
         catch (Exception ex)
         {
@@ -412,18 +518,23 @@ public partial class MainViewModel : ObservableObject
         await SafeAsync(() => _client.PlayPauseAsync(), "Play/Pause", "soundtouch.transport.play_pause");
     }
 
-
-
     [RelayCommand]
     private async Task VolumeUpAsync()
     {
-        await SafeAsync(() => _client.VolumeUpAsync(), "Volume up", "soundtouch.volume.increment");
+        // Optimistic update: bump the displayed value immediately, send
+        // the key command in the background. The WebSocket push will
+        // confirm/correct the value — no spinner needed.
+        VolumeLevel = Math.Min(100, VolumeLevel + 1);
+        _lastLocalVolumeEdit = DateTime.UtcNow;
+        await SafeOneShotAsync(() => _client.VolumeUpAsync(), "Volume up", "soundtouch.volume.increment");
     }
 
     [RelayCommand]
     private async Task VolumeDownAsync()
     {
-        await SafeAsync(() => _client.VolumeDownAsync(), "Volume down", "soundtouch.volume.decrement");
+        VolumeLevel = Math.Max(0, VolumeLevel - 1);
+        _lastLocalVolumeEdit = DateTime.UtcNow;
+        await SafeOneShotAsync(() => _client.VolumeDownAsync(), "Volume down", "soundtouch.volume.decrement");
     }
 
     // Slider coalescing — rapid drags update the "pending" target and
@@ -550,6 +661,7 @@ public partial class MainViewModel : ObservableObject
                 _client.BaseUrl);
             StatusLabel = $"{label} sent";
             await Task.Delay(400);
+            IsBusy = false;
             await RefreshAsync();
             return;
         }

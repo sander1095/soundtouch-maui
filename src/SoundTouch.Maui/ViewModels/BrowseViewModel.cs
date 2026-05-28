@@ -357,7 +357,7 @@ public partial class BrowseRow : ObservableObject
         Origin = BrowseSource.TuneIn,
         Title = item.Name,
         Subtitle = item.Subtitle ?? string.Empty,
-        ImageUrl = item.ImageUrl,
+        ImageUrl = ArtworkUrlNormalizer.Normalize(item.ImageUrl),
         PlaybackHref = item.PlaybackHref,
         PlaybackType = item.PlaybackType,
         // Keep just the trailing token from /v1/navigate/...; BrowseService
@@ -370,7 +370,7 @@ public partial class BrowseRow : ObservableObject
         Origin = BrowseSource.RadioBrowser,
         Title = s.Name,
         Subtitle = s.Subtitle,
-        ImageUrl = string.IsNullOrEmpty(s.Favicon) ? null : s.Favicon,
+        ImageUrl = string.IsNullOrEmpty(s.Favicon) ? null : ArtworkUrlNormalizer.Normalize(s.Favicon),
         PlaybackHref = s.StreamUrl,
         PlaybackType = "stationurl",
     };
