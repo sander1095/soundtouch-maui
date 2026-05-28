@@ -24,7 +24,7 @@ dotnet workload list
 ## A note about the application identifier
 
 The bundle/app id is `com.stenbrinke.aftertouchmobile`. If you fork this
-repo and want your own identifier, edit `SoundTouchMaui.csproj`:
+repo and want your own identifier, edit `src/SoundTouch.Maui/SoundTouchMaui.csproj`:
 
 ```xml
 <ApplicationId>com.yourdomain.aftertouch</ApplicationId>
@@ -45,7 +45,7 @@ You'll also need to bump versions on every release:
 
 ```bash
 # Standalone APK (sideload-friendly)
-dotnet publish -f net10.0-android -c Release \
+dotnet publish src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-android -c Release \
   -p:AndroidPackageFormat=apk \
   -p:AndroidKeyStore=true \
   -p:AndroidSigningKeyStore=$HOME/.android/release.keystore \
@@ -54,7 +54,7 @@ dotnet publish -f net10.0-android -c Release \
   -p:AndroidSigningStorePass=env:KEYSTORE_PASS
 
 # Google Play AAB
-dotnet publish -f net10.0-android -c Release \
+dotnet publish src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-android -c Release \
   -p:AndroidPackageFormat=aab \
   -p:AndroidKeyStore=true \
   -p:AndroidSigningKeyStore=$HOME/.android/release.keystore \
@@ -72,7 +72,7 @@ keytool -genkeypair -v \
   -keyalg RSA -keysize 2048 -validity 10000
 ```
 
-Output lands under `bin/Release/net10.0-android/publish/` —
+Output lands under `src/SoundTouch.Maui/bin/Release/net10.0-android/publish/` —
 look for `*-Signed.apk` (or `.aab` for Play Store upload).
 
 ### Install on a real Android device
@@ -116,19 +116,19 @@ profile. Easiest path:
 4. Build:
 
    ```bash
-   dotnet publish -f net10.0-ios -c Release \
+   dotnet publish src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-ios -c Release \
      -p:RuntimeIdentifier=ios-arm64 \
      -p:CodesignKey="Apple Development: Your Name (TEAMID)" \
      -p:CodesignProvision="Your Provisioning Profile Name"
    ```
 
-The signed `.ipa` lands under `bin/Release/net10.0-ios/ios-arm64/publish/`.
+The signed `.ipa` lands under `src/SoundTouch.Maui/bin/Release/net10.0-ios/ios-arm64/publish/`.
 
 ### Install on the device
 
 ```bash
 # Requires ideviceinstaller (brew install libimobiledevice ideviceinstaller)
-ideviceinstaller -i bin/Release/net10.0-ios/ios-arm64/publish/SoundTouchMaui.ipa
+ideviceinstaller -i src/SoundTouch.Maui/bin/Release/net10.0-ios/ios-arm64/publish/SoundTouchMaui.ipa
 ```
 
 Or use Xcode's **Window → Devices and Simulators** to drag the `.ipa`
@@ -150,7 +150,7 @@ also requires `ITSAppUsesNonExemptEncryption` in `Info.plist` (set it to
 
 iOS 14+ shows a one-time "Allow on local network?" prompt the first time
 the app issues a request to a RFC1918 address. The
-`NSLocalNetworkUsageDescription` string in `Platforms/iOS/Info.plist`
+`NSLocalNetworkUsageDescription` string in `src/SoundTouch.Maui/Platforms/iOS/Info.plist`
 is what the user reads.
 
 ---
@@ -160,12 +160,12 @@ is what the user reads.
 ### Personal use (developer-signed)
 
 ```bash
-dotnet publish -f net10.0-maccatalyst -c Release \
+dotnet publish src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-maccatalyst -c Release \
   -p:CreatePackage=false \
   -p:RuntimeIdentifiers=maccatalyst-x64\;maccatalyst-arm64 \
   -p:CodesignKey="Apple Development: Your Name (TEAMID)"
 
-open bin/Release/net10.0-maccatalyst/maccatalyst-arm64/publish/SoundTouchMaui.app
+open src/SoundTouch.Maui/bin/Release/net10.0-maccatalyst/maccatalyst-arm64/publish/SoundTouchMaui.app
 ```
 
 Unsigned MacCatalyst builds will launch but Sequoia's local-network
@@ -178,18 +178,18 @@ You'll want to **notarize** the app so macOS Gatekeeper accepts it:
 
 ```bash
 # 1. Archive
-dotnet publish -f net10.0-maccatalyst -c Release \
+dotnet publish src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-maccatalyst -c Release \
   -p:CreatePackage=true \
   -p:EnablePackageSigning=true \
   -p:CodesignKey="Developer ID Application: Your Name (TEAMID)" \
   -p:CodesignProvision="..."
 
 # 2. Notarize the .pkg (or .app archive)
-xcrun notarytool submit bin/Release/.../SoundTouchMaui.pkg \
+xcrun notarytool submit src/SoundTouch.Maui/bin/Release/.../SoundTouchMaui.pkg \
   --apple-id you@example.com --team-id TEAMID --password @keychain:NOTARYTOOL --wait
 
 # 3. Staple
-xcrun stapler staple bin/Release/.../SoundTouchMaui.pkg
+xcrun stapler staple src/SoundTouch.Maui/bin/Release/.../SoundTouchMaui.pkg
 ```
 
 ### Mac App Store
@@ -210,7 +210,7 @@ not buildable from macOS / Linux).
 ### Unpackaged (self-contained `.exe`)
 
 ```powershell
-dotnet publish -f net10.0-windows10.0.19041.0 -c Release `
+dotnet publish src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-windows10.0.19041.0 -c Release `
   -p:RuntimeIdentifier=win10-x64 `
   -p:PublishSingleFile=true `
   -p:SelfContained=true `
@@ -218,13 +218,13 @@ dotnet publish -f net10.0-windows10.0.19041.0 -c Release `
 ```
 
 Yields a `SoundTouchMaui.exe` plus runtime dependencies under
-`bin\Release\net10.0-windows10.0.19041.0\win10-x64\publish\`.
+`src\SoundTouch.Maui\bin\Release\net10.0-windows10.0.19041.0\win10-x64\publish\`.
 Copy the folder to the target machine — no install step required.
 
 ### MSIX (Microsoft Store)
 
 ```powershell
-dotnet publish -f net10.0-windows10.0.19041.0 -c Release `
+dotnet publish src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-windows10.0.19041.0 -c Release `
   -p:GenerateAppxPackageOnBuild=true `
   -p:WindowsPackageType=MSIX `
   -p:AppxBundlePlatforms="x64|arm64"
@@ -238,7 +238,7 @@ Partner Center.
 
 ## Release checklist
 
-- [ ] Bump `ApplicationDisplayVersion` and `ApplicationVersion` in `SoundTouchMaui.csproj`.
+- [ ] Bump `ApplicationDisplayVersion` and `ApplicationVersion` in `src/SoundTouch.Maui/SoundTouchMaui.csproj`.
 - [ ] Update [`README.md`](README.md) screenshots if the UI changed.
 - [ ] Confirm `dotnet build` for every target framework succeeds.
 - [ ] Smoke-test against a real speaker on each platform you ship.

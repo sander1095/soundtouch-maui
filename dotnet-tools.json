@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "microsoft.maui.cli": {
+      "version": "0.1.0-preview.10.26274.3",
+      "commands": [
+        "maui"
+      ],
+      "rollForward": false
+    }
+  }
+}

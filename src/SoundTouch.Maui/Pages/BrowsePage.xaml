@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SoundTouchMaui.ViewModels"
+             x:Class="SoundTouchMaui.Pages.BrowsePage"
+             x:DataType="vm:BrowseViewModel"
+             AutomationId="BrowsePage"
+             Title="Browse Radio"
+             BackgroundColor="{AppThemeBinding Light=#F4F4F8, Dark=#15151A}">
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+        <!-- Source toggle -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,*" Padding="12,12,12,0" ColumnSpacing="8">
+            <Button Grid.Column="0" AutomationId="BrowseTuneInButton" Text="TuneIn"
+                    CommandParameter="TuneIn"
+                    Command="{Binding SwitchSourceCommand}"
+                    HeightRequest="40"
+                    FontSize="13"/>
+            <Button Grid.Column="1" AutomationId="BrowseRadioBrowserButton" Text="RadioBrowser"
+                    CommandParameter="RadioBrowser"
+                    Command="{Binding SwitchSourceCommand}"
+                    HeightRequest="40"
+                    FontSize="13"/>
+        </Grid>
+
+        <!-- Search + back -->
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Padding="12,8,12,0" ColumnSpacing="6">
+            <Button Grid.Column="0" AutomationId="BrowseBackButton" Text="‹"
+                    Command="{Binding BackCommand}"
+                    IsEnabled="{Binding CanGoBack}"
+                    WidthRequest="44" HeightRequest="40"
+                    Padding="0"
+                    FontSize="26"
+                    BackgroundColor="Transparent"
+                    BorderWidth="0"
+                    TextColor="{AppThemeBinding Light=#0055AA, Dark=#5AA0FF}"
+                    SemanticProperties.Description="Back"
+                    SemanticProperties.Hint="Go back one level in TuneIn browsing"/>
+            <Entry Grid.Column="1"
+                   AutomationId="BrowseSearchEntry"
+                   Placeholder="Search…"
+                   Text="{Binding Query}"
+                   ReturnType="Search"
+                   ReturnCommand="{Binding SearchCommand}"
+                   ClearButtonVisibility="WhileEditing"/>
+            <Button Grid.Column="2" AutomationId="BrowseSearchButton" Text="Search"
+                    Command="{Binding SearchCommand}"
+                    HeightRequest="40"
+                    FontSize="13"/>
+        </Grid>
+
+        <Border Grid.Row="2"
+                StrokeShape="RoundRectangle 12"
+                Stroke="Transparent"
+                BackgroundColor="{AppThemeBinding Light=White, Dark=#222230}"
+                Margin="12,12,12,8"
+                Padding="0">
+            <Grid RowDefinitions="Auto,*">
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Padding="12,10">
+                    <Label Grid.Column="0"
+                           Text="{Binding CrumbsLabel}"
+                           FontAttributes="Bold"
+                           FontSize="13"/>
+                    <ActivityIndicator Grid.Column="1"
+                                       IsRunning="{Binding IsBusy}"
+                                       IsVisible="{Binding IsBusy}"
+                                       HeightRequest="16" WidthRequest="16"/>
+                </Grid>
+                <CollectionView Grid.Row="1"
+                                AutomationId="BrowseResultsList"
+                                ItemsSource="{Binding Results}"
+                                SelectionMode="None">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:BrowseRow">
+                            <Grid Padding="12,10" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                <Image Grid.Column="0"
+                                       Source="{Binding ImageUrl}"
+                                       WidthRequest="36" HeightRequest="36"
+                                       Aspect="AspectFill"
+                                       IsVisible="{Binding ImageUrl, Converter={StaticResource StringNotEmptyConverter}}"/>
+                                <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                    <Label Text="{Binding Title}"
+                                           FontAttributes="{Binding IsHeader, Converter={StaticResource HeaderFontAttributesConverter}}"
+                                           FontSize="14"/>
+                                    <Label Text="{Binding Subtitle}"
+                                           FontSize="11"
+                                           Opacity="0.65"
+                                           IsVisible="{Binding Subtitle, Converter={StaticResource StringNotEmptyConverter}}"/>
+                                </VerticalStackLayout>
+                                <Label Grid.Column="2"
+                                       Text="▶"
+                                       FontSize="14"
+                                       VerticalOptions="Center"
+                                       IsVisible="{Binding IsPlayable}"/>
+                                <Label Grid.Column="2"
+                                       Text="›"
+                                       FontSize="22"
+                                       Opacity="0.5"
+                                       VerticalOptions="Center"
+                                       IsVisible="{Binding IsNavigable}"/>
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:BrowseViewModel}}, Path=RowTappedCommand}"
+                                        CommandParameter="{Binding}"/>
+                                </Grid.GestureRecognizers>
+                            </Grid>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </Grid>
+        </Border>
+
+        <!-- Status footer with dismiss -->
+        <Border Grid.Row="3"
+                StrokeShape="RoundRectangle 8"
+                Stroke="Transparent"
+                BackgroundColor="{AppThemeBinding Light=#FBE9E9, Dark=#3A1F1F}"
+                Padding="12,8"
+                Margin="12,0,12,12"
+                IsVisible="{Binding Status, Converter={StaticResource StringNotEmptyConverter}}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Label Grid.Column="0"
+                       Text="{Binding Status}"
+                       FontSize="12"
+                       VerticalOptions="Center"
+                       TextColor="{AppThemeBinding Light=#B33, Dark=#F88}"/>
+                <Button Grid.Column="1"
+                        AutomationId="BrowseDismissStatusButton"
+                        Text="✕"
+                        Command="{Binding DismissStatusCommand}"
+                        WidthRequest="34" HeightRequest="34"
+                        Padding="0"
+                        FontSize="16"
+                        BackgroundColor="Transparent"
+                        TextColor="{AppThemeBinding Light=#B33, Dark=#F88}"
+                        BorderWidth="0"/>
+            </Grid>
+        </Border>
+    </Grid>
+</ContentPage>

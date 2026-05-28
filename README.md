@@ -24,72 +24,103 @@ instantly. A manual **Refresh** toolbar button is still available for a full
 state reload if needed.
 
 - Setup screen — Device discovery with manual host/port entry fallback
-- Now Playing (real-time via WebSocket)
-- Transport — ⏮ ⏯ ⏭ Mute
-- Volume slider (0–100) — updates instantly via WebSocket push
-- Volume +/− buttons — optimistic update, confirmed by WebSocket
+- Now Playing — live updates via WebSocket
+- Transport — ⏯ Play/Pause
+- Volume slider (0–100) plus +/− buttons — optimistic local feedback, confirmed by WebSocket
 - Bass slider — range read live from `/bassCapabilities`; labels show the
   cut/full extremes because the Bose convention runs −9 (cut) → 0 (full).
-- Six presets, auto-loaded from the speaker (auto-refresh on WebSocket preset event)
+- Six presets plus recently played stations — auto-refresh on WebSocket update events
+- Header status shows whether live updates are connected or reconnecting
 - Refresh button + auto-refresh on appearing
 
 ## Build & run (development)
 
 ```bash
 # MacCatalyst
-dotnet build -f net10.0-maccatalyst /p:_RequireCodeSigning=false
-open bin/Debug/net10.0-maccatalyst/maccatalyst-arm64/SoundTouchMaui.app
+dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-maccatalyst /p:_RequireCodeSigning=false
+open src/SoundTouch.Maui/bin/Debug/net10.0-maccatalyst/maccatalyst-arm64/SoundTouchMaui.app
 
 # iOS simulator
-dotnet build -f net10.0-ios -p:RuntimeIdentifier=iossimulator-arm64
-xcrun simctl install booted bin/Debug/net10.0-ios/iossimulator-arm64/SoundTouchMaui.app
+dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-ios -p:RuntimeIdentifier=iossimulator-arm64
+xcrun simctl install booted src/SoundTouch.Maui/bin/Debug/net10.0-ios/iossimulator-arm64/SoundTouchMaui.app
 xcrun simctl launch booted com.stenbrinke.aftertouchmobile
 
 # Android (sideload — EmbedAssembliesIntoApk=true bypasses Fast Deploy)
-dotnet build -f net10.0-android -p:EmbedAssembliesIntoApk=true
-adb install -r bin/Debug/net10.0-android/com.stenbrinke.aftertouchmobile-Signed.apk
+dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-android -p:EmbedAssembliesIntoApk=true
+adb install -r src/SoundTouch.Maui/bin/Debug/net10.0-android/com.stenbrinke.aftertouchmobile-Signed.apk
 adb shell am start -n com.stenbrinke.aftertouchmobile/crc64f469935e2d061b06.MainActivity
 ```
 
 For release builds and real-device deployment, see [`RELEASE.md`](RELEASE.md).
 
+## AI-assisted visual workflow (DevFlow)
+
+This repo is wired for [.NET MAUI DevFlow](https://learn.microsoft.com/en-us/dotnet/maui/developer-tools/devflow/?view=net-maui-10.0), so a local AI agent can inspect the live visual tree, take screenshots, and interact with the running app instead of guessing from XAML alone.
+
+```bash
+# Restore the repo-local MAUI CLI tool manifest
+dotnet tool restore
+
+# Start the app in Debug (Mac Catalyst is the easiest local target)
+dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-maccatalyst /p:_RequireCodeSigning=false
+open src/SoundTouch.Maui/bin/Debug/net10.0-maccatalyst/maccatalyst-arm64/SoundTouchMaui.app
+
+# Confirm the running agent is visible
+dotnet maui devflow list
+
+# Start the MCP server used by AI agents
+dotnet maui devflow mcp
+```
+
+- `.mcp.json` already includes the `maui-devflow` MCP server and the Microsoft Learn MCP server.
+- The DevFlow agent is registered only in `DEBUG` builds.
+- The main Setup, Player, and Browse screens expose stable `AutomationId` values for the primary controls so AI agents can interact with the UI reliably.
+- Per the current DevFlow docs, the best-supported local targets are **Mac Catalyst** and **iOS Simulator**. Android and Windows support are still in progress.
+- GitHub Copilot cloud agents can restore the local tool manifest and repository skills, but live DevFlow "eyes" still require a locally running MAUI app or simulator.
+
 ## Project layout
 
 ```
 SoundTouchMaui/
-├── App.xaml(.cs)             # App bootstrap, theme restore, desktop window sizing
-├── AppShell.xaml(.cs)        # Shell root + routes for setup, player, browse, about
-├── MauiProgram.cs            # DI registrations, HttpClient setup, logging
-├── Pages/                    # Setup, Main, Browse, About XAML + code-behind
-├── ViewModels/               # MVVM state/commands for each page
-├── Services/
-│   ├── SoundTouchClient.cs   # HTTP + XML wrapper for the speaker's :8090 API
-│   ├── SoundTouchWebSocket.cs# WebSocket client for real-time push from :8080 (gabbo)
-│   ├── BrowseService.cs      # TuneIn + RadioBrowser browsing/search
-│   ├── DiscoveryService.cs   # mDNS speaker discovery on the local network
-│   ├── SettingsService.cs    # Preferences-backed host, port, theme persistence
-│   └── IDialogService.cs     # Platform dialog abstraction used by view models
-├── Models/                   # XmlSerializer DTOs for speaker XML + browse models
-├── Converters/               # XAML value converters
-├── Platforms/                # iOS, Android, MacCatalyst, Windows configs
-├── Resources/                # App icon, splash, fonts, images, raw assets
-├── SoundTouchMaui.Tests/     # Serialization and browse-model tests
+├── dotnet-tools.json        # Repo-local Microsoft.Maui.Cli tool manifest
+├── src/
+│   ├── SoundTouch/           # Git submodule for gesellix/Bose-SoundTouch
+│   └── SoundTouch.Maui/
+│       ├── App.xaml(.cs)     # App bootstrap, theme restore, desktop window sizing
+│       ├── AppShell.xaml(.cs)# Shell root + routes for setup, player, browse, about
+│       ├── MauiProgram.cs    # DI registrations, HttpClient setup, logging
+│       ├── Pages/            # Setup, Main, Browse, About XAML + code-behind
+│       ├── ViewModels/       # MVVM state/commands for each page
+│       ├── Services/
+│       │   ├── SoundTouchClient.cs # HTTP + XML wrapper for the speaker's :8090 API
+│       │   ├── SoundTouchWebSocket.cs # WebSocket client for speaker push updates on :8080
+│       │   ├── BrowseService.cs    # TuneIn + RadioBrowser browsing/search
+│       │   ├── DiscoveryService.cs # mDNS speaker discovery on the local network
+│       │   ├── SettingsService.cs  # Preferences-backed host, port, theme persistence
+│       │   └── IDialogService.cs   # Platform dialog abstraction used by view models
+│       ├── Models/           # XmlSerializer DTOs for speaker XML + browse models
+│       ├── Converters/       # XAML value converters
+│       ├── Platforms/        # iOS, Android, MacCatalyst, Windows configs
+│       └── Resources/        # App icon, splash, fonts, images, raw assets
+├── tests/SoundTouchMaui.Tests/ # Serialization and browse-model tests
 └── docs/screenshots/         # README screenshots
 ```
 
 ## Platform configuration
 
-- **iOS** (`Platforms/iOS/Info.plist`) — `NSAppTransportSecurity.NSAllowsArbitraryLoads=true`
+- **iOS** (`src/SoundTouch.Maui/Platforms/iOS/Info.plist`) — `NSAppTransportSecurity.NSAllowsArbitraryLoads=true`
   plus `NSLocalNetworkUsageDescription` for the iOS 14+ local-network privacy prompt.
-- **Android** (`Platforms/Android/AndroidManifest.xml`) —
+- **Android** (`src/SoundTouch.Maui/Platforms/Android/AndroidManifest.xml`) —
   `android:usesCleartextTraffic="true"` and a `network_security_config` allowing
   cleartext to all hosts (the speaker only speaks HTTP).
-- **MacCatalyst** (`Platforms/MacCatalyst/Info.plist`) — same ATS exception as
-  iOS; `Entitlements.plist` already grants `com.apple.security.network.client`.
+- **MacCatalyst** (`src/SoundTouch.Maui/Platforms/MacCatalyst/Info.plist`) — same ATS exception as
+  iOS; `Entitlements.plist` grants both `com.apple.security.network.client` and
+  `com.apple.security.network.server` so DevFlow can expose its localhost agent.
 
 ## Why direct-to-speaker
 
-The upstream Bose-SoundTouch repo also ships `soundtouch-web` (a Go web UI) and
+The upstream Bose-SoundTouch repo, vendored here as the `src/SoundTouch`
+submodule, also ships `soundtouch-web` (a Go web UI) and
 `soundtouch-service` (a cloud emulator). Neither is required by this app — the
 SoundTouch firmware natively exposes the same XML API on `:8090` that those Go
 tools use internally, plus a WebSocket endpoint on `:8080` (subprotocol `gabbo`)
