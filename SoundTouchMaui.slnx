@@ -1,5 +1,8 @@
 <Solution>
-  <Folder Name="/src/" />
+  <Folder Name="/src/">
+    <Project Path="src/SoundTouchMaui.AppHost/SoundTouchMaui.AppHost.csproj" />
+    <Project Path="src/SoundTouchMaui.ServiceDefaults/SoundTouchMaui.ServiceDefaults.csproj" />
+  </Folder>
   <Folder Name="/src/SoundTouch.Maui/">
     <Project Path="src/SoundTouch.Maui/SoundTouchMaui.csproj" />
   </Folder>
