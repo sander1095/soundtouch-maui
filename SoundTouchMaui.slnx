@@ -1,3 +1,9 @@
 <Solution>
-  <Project Path="SoundTouchMaui.Tests/SoundTouchMaui.Tests.csproj" />
+  <Folder Name="/src/" />
+  <Folder Name="/src/SoundTouch.Maui/">
+    <Project Path="src/SoundTouch.Maui/SoundTouchMaui.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SoundTouchMaui.Tests/SoundTouchMaui.Tests.csproj" />
+  </Folder>
 </Solution>

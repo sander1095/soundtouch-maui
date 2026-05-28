@@ -34,17 +34,17 @@ Mirrors `soundtouch-web` minus WebSockets — refresh is manual via the
 
 ```bash
 # MacCatalyst
-dotnet build -f net10.0-maccatalyst /p:_RequireCodeSigning=false
-open bin/Debug/net10.0-maccatalyst/maccatalyst-arm64/SoundTouchMaui.app
+dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-maccatalyst /p:_RequireCodeSigning=false
+open src/SoundTouch.Maui/bin/Debug/net10.0-maccatalyst/maccatalyst-arm64/SoundTouchMaui.app
 
 # iOS simulator
-dotnet build -f net10.0-ios -p:RuntimeIdentifier=iossimulator-arm64
-xcrun simctl install booted bin/Debug/net10.0-ios/iossimulator-arm64/SoundTouchMaui.app
+dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-ios -p:RuntimeIdentifier=iossimulator-arm64
+xcrun simctl install booted src/SoundTouch.Maui/bin/Debug/net10.0-ios/iossimulator-arm64/SoundTouchMaui.app
 xcrun simctl launch booted com.stenbrinke.aftertouchmobile
 
 # Android (sideload — EmbedAssembliesIntoApk=true bypasses Fast Deploy)
-dotnet build -f net10.0-android -p:EmbedAssembliesIntoApk=true
-adb install -r bin/Debug/net10.0-android/com.stenbrinke.aftertouchmobile-Signed.apk
+dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-android -p:EmbedAssembliesIntoApk=true
+adb install -r src/SoundTouch.Maui/bin/Debug/net10.0-android/com.stenbrinke.aftertouchmobile-Signed.apk
 adb shell am start -n com.stenbrinke.aftertouchmobile/crc64f469935e2d061b06.MainActivity
 ```
 
@@ -54,38 +54,42 @@ For release builds and real-device deployment, see [`RELEASE.md`](RELEASE.md).
 
 ```
 SoundTouchMaui/
-├── App.xaml(.cs)             # App bootstrap, theme restore, desktop window sizing
-├── AppShell.xaml(.cs)        # Shell root + routes for setup, player, browse, about
-├── MauiProgram.cs            # DI registrations, HttpClient setup, logging
-├── Pages/                    # Setup, Main, Browse, About XAML + code-behind
-├── ViewModels/               # MVVM state/commands for each page
-├── Services/
-│   ├── SoundTouchClient.cs   # HTTP + XML wrapper for the speaker's :8090 API
-│   ├── BrowseService.cs      # TuneIn + RadioBrowser browsing/search
-│   ├── DiscoveryService.cs   # mDNS speaker discovery on the local network
-│   ├── SettingsService.cs    # Preferences-backed host, port, theme persistence
-│   └── IDialogService.cs     # Platform dialog abstraction used by view models
-├── Models/                   # XmlSerializer DTOs for speaker XML + browse models
-├── Converters/               # XAML value converters
-├── Platforms/                # iOS, Android, MacCatalyst, Windows configs
-├── Resources/                # App icon, splash, fonts, images, raw assets
+├── src/
+│   ├── SoundTouch/           # Git submodule for gesellix/Bose-SoundTouch
+│   └── SoundTouch.Maui/
+│       ├── App.xaml(.cs)     # App bootstrap, theme restore, desktop window sizing
+│       ├── AppShell.xaml(.cs)# Shell root + routes for setup, player, browse, about
+│       ├── MauiProgram.cs    # DI registrations, HttpClient setup, logging
+│       ├── Pages/            # Setup, Main, Browse, About XAML + code-behind
+│       ├── ViewModels/       # MVVM state/commands for each page
+│       ├── Services/
+│       │   ├── SoundTouchClient.cs # HTTP + XML wrapper for the speaker's :8090 API
+│       │   ├── BrowseService.cs    # TuneIn + RadioBrowser browsing/search
+│       │   ├── DiscoveryService.cs # mDNS speaker discovery on the local network
+│       │   ├── SettingsService.cs  # Preferences-backed host, port, theme persistence
+│       │   └── IDialogService.cs   # Platform dialog abstraction used by view models
+│       ├── Models/           # XmlSerializer DTOs for speaker XML + browse models
+│       ├── Converters/       # XAML value converters
+│       ├── Platforms/        # iOS, Android, MacCatalyst, Windows configs
+│       └── Resources/        # App icon, splash, fonts, images, raw assets
 ├── SoundTouchMaui.Tests/     # Serialization and browse-model tests
 └── docs/screenshots/         # README screenshots
 ```
 
 ## Platform configuration
 
-- **iOS** (`Platforms/iOS/Info.plist`) — `NSAppTransportSecurity.NSAllowsArbitraryLoads=true`
+- **iOS** (`src/SoundTouch.Maui/Platforms/iOS/Info.plist`) — `NSAppTransportSecurity.NSAllowsArbitraryLoads=true`
   plus `NSLocalNetworkUsageDescription` for the iOS 14+ local-network privacy prompt.
-- **Android** (`Platforms/Android/AndroidManifest.xml`) —
+- **Android** (`src/SoundTouch.Maui/Platforms/Android/AndroidManifest.xml`) —
   `android:usesCleartextTraffic="true"` and a `network_security_config` allowing
   cleartext to all hosts (the speaker only speaks HTTP).
-- **MacCatalyst** (`Platforms/MacCatalyst/Info.plist`) — same ATS exception as
+- **MacCatalyst** (`src/SoundTouch.Maui/Platforms/MacCatalyst/Info.plist`) — same ATS exception as
   iOS; `Entitlements.plist` already grants `com.apple.security.network.client`.
 
 ## Why direct-to-speaker
 
-The upstream Bose-SoundTouch repo also ships `soundtouch-web` (a Go web UI) and
+The upstream Bose-SoundTouch repo, vendored here as the `src/SoundTouch`
+submodule, also ships `soundtouch-web` (a Go web UI) and
 `soundtouch-service` (a cloud emulator). Neither is required by this app — the
 SoundTouch firmware natively exposes the same XML API on `:8090` that those Go
 tools use internally. Keeping the app a single deployable that hits `:8090`
