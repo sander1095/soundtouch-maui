@@ -4,27 +4,32 @@
              xmlns:vm="clr-namespace:SoundTouchMaui.ViewModels"
              x:Class="SoundTouchMaui.Pages.MainPage"
              x:DataType="vm:MainViewModel"
+             AutomationId="MainPage"
              Title="AfterTouch"
              BackgroundColor="{AppThemeBinding Light=#F4F4F8, Dark=#15151A}">
 
     <ContentPage.ToolbarItems>
         <ToolbarItem Text="Browse"
-                     Command="{Binding GoToBrowseCommand}"
-                     SemanticProperties.Description="Browse radio"
-                     SemanticProperties.Hint="Open TuneIn and RadioBrowser"/>
+                    AutomationId="MainBrowseToolbarItem"
+                    Command="{Binding GoToBrowseCommand}"
+                    SemanticProperties.Description="Browse radio"
+                    SemanticProperties.Hint="Open TuneIn and RadioBrowser"/>
         <ToolbarItem Text="↻"
-                     Command="{Binding RefreshCommand}"
-                     SemanticProperties.Description="Refresh"
-                     SemanticProperties.Hint="Reload current state from the speaker"/>
+                    AutomationId="MainRefreshToolbarItem"
+                    Command="{Binding RefreshCommand}"
+                    SemanticProperties.Description="Refresh"
+                    SemanticProperties.Hint="Reload current state from the speaker"/>
         <ToolbarItem Text="ⓘ"
-                     Command="{Binding GoToAboutCommand}"
-                     SemanticProperties.Description="About"
-                     SemanticProperties.Hint="App version and credits"/>
+                    AutomationId="MainAboutToolbarItem"
+                    Command="{Binding GoToAboutCommand}"
+                    SemanticProperties.Description="About"
+                    SemanticProperties.Hint="App version and credits"/>
     </ContentPage.ToolbarItems>
 
     <RefreshView IsRefreshing="{Binding IsBusy, Mode=OneWay}"
+                 AutomationId="MainRefreshView"
                  Command="{Binding RefreshCommand}">
-    <ScrollView>
+    <ScrollView AutomationId="MainScrollView">
         <!-- FlexLayout with Wrap="Wrap" gives a responsive 1-or-2-column
              layout: phones see a single column, MacCatalyst / iPad
              landscape / Windows wide windows lay cards out side-by-side.
@@ -80,6 +85,7 @@
                            VerticalOptions="Center"
                            TextColor="{AppThemeBinding Light=#B33, Dark=#F88}"/>
                     <Button Grid.Column="1"
+                            AutomationId="MainDismissErrorButton"
                             Text="✕"
                             Command="{Binding DismissErrorCommand}"
                             WidthRequest="34" HeightRequest="34"
@@ -121,7 +127,8 @@
                                IsVisible="{Binding Description, Converter={StaticResource StringNotEmptyConverter}}"/>
                         <Label Text="{Binding PlayStatus}" FontSize="11" Opacity="0.5"
                                IsVisible="{Binding PlayStatus, Converter={StaticResource StringNotEmptyConverter}}"/>
-                        <Button Text="Save as preset…"
+                        <Button AutomationId="MainSavePresetButton"
+                                Text="Save as preset…"
                                 FontSize="12"
                                 HeightRequest="34"
                                 Margin="0,6,0,0"
@@ -144,7 +151,8 @@
                     FlexLayout.Basis="460"
                     MinimumWidthRequest="280"
                     Margin="7">
-                <Button Text="⏯" FontSize="28" Command="{Binding PlayPauseCommand}"
+                <Button AutomationId="MainPlayPauseButton"
+                        Text="⏯" FontSize="28" Command="{Binding PlayPauseCommand}"
                         HeightRequest="56" WidthRequest="120"
                         HorizontalOptions="Center"
                         Padding="0"
@@ -166,6 +174,7 @@
                     </Grid>
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
                         <Button Grid.Column="0"
+                                AutomationId="MainVolumeDownButton"
                                 Text="−"
                                 Command="{Binding VolumeDownCommand}"
                                 WidthRequest="40" HeightRequest="40"
@@ -176,6 +185,7 @@
                                 BorderWidth="0"
                                 SemanticProperties.Description="Volume down"/>
                         <Slider Grid.Column="1"
+                                AutomationId="MainVolumeSlider"
                                 Minimum="0" Maximum="100"
                                 Value="{Binding VolumeLevel}"
                                 x:Name="VolumeSlider"
@@ -183,6 +193,7 @@
                                 SemanticProperties.Description="Volume"
                                 SemanticProperties.Hint="Speaker volume, 0 to 100"/>
                         <Button Grid.Column="2"
+                                AutomationId="MainVolumeUpButton"
                                 Text="+"
                                 Command="{Binding VolumeUpCommand}"
                                 WidthRequest="40" HeightRequest="40"
@@ -211,7 +222,8 @@
                         <Label Grid.Column="0" Text="Bass" FontAttributes="Bold"/>
                         <Label Grid.Column="1" Text="{Binding BassLevel, StringFormat='{0}'}" FontAttributes="Bold"/>
                     </Grid>
-                    <Slider Minimum="{Binding BassMin}" Maximum="{Binding BassMax}"
+                    <Slider AutomationId="MainBassSlider"
+                            Minimum="{Binding BassMin}" Maximum="{Binding BassMax}"
                             Value="{Binding BassLevel}"
                             x:Name="BassSlider"
                             DragCompleted="OnBassDragCompleted"
@@ -245,7 +257,8 @@
                     IsVisible="{Binding Recents.Count, Converter={StaticResource StringNotEmptyConverter}}">
                 <VerticalStackLayout Spacing="10">
                     <Label Text="Recently played" FontAttributes="Bold"/>
-                    <CollectionView ItemsSource="{Binding Recents}"
+                    <CollectionView AutomationId="MainRecentsList"
+                                    ItemsSource="{Binding Recents}"
                                     SelectionMode="None"
                                     HeightRequest="64">
                         <CollectionView.ItemsLayout>
@@ -286,7 +299,8 @@
                     Margin="7">
                 <VerticalStackLayout Spacing="10">
                     <Label Text="Presets" FontAttributes="Bold"/>
-                    <CollectionView ItemsSource="{Binding Presets}"
+                    <CollectionView AutomationId="MainPresetsList"
+                                    ItemsSource="{Binding Presets}"
                                     ItemsLayout="VerticalGrid, 3"
                                     SelectionMode="None">
                         <CollectionView.ItemTemplate>

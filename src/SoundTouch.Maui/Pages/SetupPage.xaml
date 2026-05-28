@@ -5,10 +5,11 @@
              xmlns:svc="clr-namespace:SoundTouchMaui.Services"
              x:Class="SoundTouchMaui.Pages.SetupPage"
              x:DataType="vm:SetupViewModel"
+             AutomationId="SetupPage"
              Title="Connect to AfterTouch"
              BackgroundColor="{AppThemeBinding Light=#F4F4F8, Dark=#15151A}">
 
-    <ScrollView>
+    <ScrollView AutomationId="SetupScrollView">
         <VerticalStackLayout Padding="24,40" Spacing="18" MaximumWidthRequest="520" HorizontalOptions="Center">
 
             <Label Text="AfterTouch Remote"
@@ -32,6 +33,7 @@
                     <Grid ColumnDefinitions="*,Auto">
                         <Label Grid.Column="0" Text="Speakers on this network" FontAttributes="Bold"/>
                         <Button Grid.Column="1"
+                                AutomationId="SetupScanButton"
                                 Text="Scan"
                                 Command="{Binding ScanCommand}"
                                 IsEnabled="{Binding IsScanning, Converter={StaticResource InvertedBoolConverter}}"
@@ -41,7 +43,8 @@
                                 SemanticProperties.Description="Scan for speakers"/>
                     </Grid>
 
-                    <ActivityIndicator IsRunning="{Binding IsScanning}"
+                    <ActivityIndicator AutomationId="SetupScanningIndicator"
+                                       IsRunning="{Binding IsScanning}"
                                        IsVisible="{Binding IsScanning}"
                                        HorizontalOptions="Start"
                                        HeightRequest="18"/>
@@ -50,7 +53,8 @@
                            FontSize="12"
                            Opacity="0.7"/>
 
-                    <CollectionView ItemsSource="{Binding DiscoveredDevices}"
+                    <CollectionView AutomationId="SetupDiscoveredDevicesList"
+                                    ItemsSource="{Binding DiscoveredDevices}"
                                     SelectionMode="None"
                                     EmptyView="{x:Null}">
                         <CollectionView.ItemTemplate>
@@ -78,7 +82,8 @@
             </Border>
 
             <!-- Manual connect toggle + form -->
-            <Button Text="Manual connect"
+            <Button AutomationId="SetupManualToggleButton"
+                    Text="Manual connect"
                     Command="{Binding ToggleManualCommand}"
                     BackgroundColor="Transparent"
                     TextColor="{AppThemeBinding Light=#0055AA, Dark=#5AA0FF}"
@@ -95,14 +100,16 @@
                 <VerticalStackLayout Spacing="14">
 
                     <Label Text="Host" FontAttributes="Bold"/>
-                    <Entry Text="{Binding Host}"
+                    <Entry AutomationId="SetupHostEntry"
+                           Text="{Binding Host}"
                            Placeholder="Speaker IP or hostname"
                            Keyboard="Url"
                            ClearButtonVisibility="WhileEditing"
                            SemanticProperties.Description="Speaker host or IP"/>
 
                     <Label Text="Port" FontAttributes="Bold"/>
-                    <Entry Text="{Binding Port}"
+                    <Entry AutomationId="SetupPortEntry"
+                           Text="{Binding Port}"
                            Placeholder="Speaker control port"
                            Keyboard="Numeric"
                            ClearButtonVisibility="WhileEditing"
@@ -112,7 +119,8 @@
                            FontSize="12"
                            Opacity="0.6"/>
 
-                    <Button Text="Connect"
+                    <Button AutomationId="SetupConnectButton"
+                            Text="Connect"
                             Command="{Binding ConnectCommand}"
                             IsEnabled="{Binding CanConnect}"
                             HeightRequest="48"
@@ -120,7 +128,8 @@
                 </VerticalStackLayout>
             </Border>
 
-            <ActivityIndicator IsRunning="{Binding IsBusy}"
+            <ActivityIndicator AutomationId="SetupBusyIndicator"
+                               IsRunning="{Binding IsBusy}"
                                IsVisible="{Binding IsBusy}"
                                HorizontalOptions="Center"/>
 
@@ -137,6 +146,7 @@
                            HorizontalTextAlignment="Start"
                            TextColor="{AppThemeBinding Light=#B33, Dark=#F88}"/>
                     <Button Grid.Column="1"
+                            AutomationId="SetupDismissStatusButton"
                             Text="✕"
                             Command="{Binding DismissStatusCommand}"
                             WidthRequest="34" HeightRequest="34"

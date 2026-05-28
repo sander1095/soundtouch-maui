@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Maui.DevFlow.Agent;
 using SoundTouchMaui.Pages;
 using SoundTouchMaui.Services;
 using SoundTouchMaui.ViewModels;
@@ -49,6 +50,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<AboutPage>();
 
 #if DEBUG
+        builder.AddMauiDevFlowAgent();
         builder.Logging.AddDebug();
 #endif
 
