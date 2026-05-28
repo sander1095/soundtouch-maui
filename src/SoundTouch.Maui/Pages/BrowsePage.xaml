@@ -67,7 +67,6 @@
                                        IsVisible="{Binding IsBusy}"
                                        HeightRequest="16" WidthRequest="16"/>
                 </Grid>
-<<<<<<< HEAD
                 <Grid Grid.Row="1">
                     <CollectionView AutomationId="BrowseResultsList"
                                     ItemsSource="{Binding Results}"
