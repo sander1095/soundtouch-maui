@@ -31,12 +31,21 @@ public partial class SetupViewModel : ObservableObject
     private bool _isScanning;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ManualToggleLabel))]
     private bool _showManualEntry;
 
     [ObservableProperty]
     private string _scanMessage = "Looking for SoundTouch speakers…";
 
     public ObservableCollection<DiscoveredDevice> DiscoveredDevices { get; } = new();
+
+    public bool HasDiscoveredDevices => DiscoveredDevices.Count > 0;
+
+    public bool ShowEmptyDiscoveryState => !IsScanning && !HasDiscoveredDevices;
+
+    public string ManualToggleLabel => ShowManualEntry ? "Hide manual fields" : "Manual connect";
+    public string EmptyDiscoveryTitle => "No speakers found yet";
+    public string EmptyDiscoveryMessage => "Tap Scan network again or use Manual connect if you already know the speaker IP.";
 
     public bool CanConnect =>
         !IsBusy
@@ -50,6 +59,12 @@ public partial class SetupViewModel : ObservableObject
         _client = client;
         _discovery = discovery;
         _logger = logger;
+
+        DiscoveredDevices.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(HasDiscoveredDevices));
+            OnPropertyChanged(nameof(ShowEmptyDiscoveryState));
+        };
     }
 
     [RelayCommand]
@@ -140,5 +155,10 @@ public partial class SetupViewModel : ObservableObject
     private void DismissStatus()
     {
         Status = string.Empty;
+    }
+
+    partial void OnIsScanningChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowEmptyDiscoveryState));
     }
 }

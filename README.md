@@ -25,7 +25,7 @@ state reload if needed.
 
 - Setup screen — Device discovery with manual host/port entry fallback
 - Now Playing — live updates via WebSocket
-- Transport — ⏯ Play/Pause
+- Transport — ⏯ Play/Pause plus speaker standby on/off
 - Volume slider (0–100) plus +/− buttons — optimistic local feedback, confirmed by WebSocket
 - Bass slider — range read live from `/bassCapabilities`; labels show the
   cut/full extremes because the Bose convention runs −9 (cut) → 0 (full).
