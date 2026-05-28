@@ -53,34 +53,6 @@
                     Padding="18"
                     IsVisible="{Binding ShowManualEntry}">
                 <VerticalStackLayout Spacing="14">
-                    <Border StrokeShape="RoundRectangle 10"
-                            Stroke="{AppThemeBinding Light=#D7E4F4, Dark=#33445B}"
-                            BackgroundColor="{AppThemeBinding Light=#EEF5FD, Dark=#1C2737}"
-                            Padding="12"
-                            IsVisible="{Binding SupportsSimulatorManualFallback}">
-                        <VerticalStackLayout Spacing="8">
-                            <Label Text="Simulator fallback"
-                                   FontAttributes="Bold"
-                                   TextColor="{AppThemeBinding Light=#0C4F8A, Dark=#B9DAFF}"/>
-                            <Label Text="{Binding ManualAssistMessage}"
-                                   FontSize="12"
-                                   Opacity="0.85"
-                                   TextColor="{AppThemeBinding Light=#24527A, Dark=#D4E7FF}"/>
-                            <Button AutomationId="SetupUseSimulatorFallbackButton"
-                                    Text="Use 192.168.178.31"
-                                    Command="{Binding UseSimulatorFallbackCommand}"
-                                    HeightRequest="40"
-                                    FontSize="12"
-                                    HorizontalOptions="Start"
-                                    Padding="12,0"
-                                    BackgroundColor="{AppThemeBinding Light=#DCECFB, Dark=#29425E}"
-                                    TextColor="{AppThemeBinding Light=#0C4F8A, Dark=#D4E7FF}"
-                                    BorderColor="{AppThemeBinding Light=#A7CAE8, Dark=#567CA4}"
-                                    BorderWidth="1"
-                                    SemanticProperties.Description="Use simulator fallback speaker address"/>
-                        </VerticalStackLayout>
-                    </Border>
-
                     <Label Text="Host" FontAttributes="Bold"/>
                     <Entry AutomationId="SetupHostEntry"
                            Text="{Binding Host}"
@@ -97,7 +69,7 @@
                            ClearButtonVisibility="WhileEditing"
                            SemanticProperties.Description="Speaker control port"/>
 
-                    <Label Text="{Binding ManualAssistMessage}"
+                    <Label Text="Discovery fills these in automatically when a speaker is found."
                            FontSize="12"
                            Opacity="0.6"/>
 

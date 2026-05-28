@@ -2,16 +2,12 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
-using Microsoft.Maui.Devices;
 using SoundTouchMaui.Services;
 
 namespace SoundTouchMaui.ViewModels;
 
 public partial class SetupViewModel : ObservableObject
 {
-    private const string IosSimulatorFallbackHost = "192.168.178.31";
-    private const int DefaultSpeakerPort = 8090;
-
     private readonly SoundTouchClient _client;
     private readonly DiscoveryService _discovery;
     private readonly ILogger<SetupViewModel> _logger;
@@ -43,27 +39,13 @@ public partial class SetupViewModel : ObservableObject
 
     public ObservableCollection<DiscoveredDevice> DiscoveredDevices { get; } = new();
 
-    public bool SupportsSimulatorManualFallback =>
-        DeviceInfo.Current.Platform == DevicePlatform.iOS
-        && DeviceInfo.Current.DeviceType == DeviceType.Virtual;
-
     public bool HasDiscoveredDevices => DiscoveredDevices.Count > 0;
 
     public bool ShowEmptyDiscoveryState => !IsScanning && !HasDiscoveredDevices;
 
     public string ManualToggleLabel => ShowManualEntry ? "Hide manual fields" : "Manual connect";
-
-    public string ManualAssistMessage => SupportsSimulatorManualFallback
-        ? $"iPhone Simulator often misses SoundTouch discovery. We prefilled {IosSimulatorFallbackHost}:{DefaultSpeakerPort} so you can connect directly."
-        : "Discovery fills these in automatically when a speaker is found.";
-
-    public string EmptyDiscoveryTitle => SupportsSimulatorManualFallback
-        ? "Simulator discovery is limited"
-        : "No speakers found yet";
-
-    public string EmptyDiscoveryMessage => SupportsSimulatorManualFallback
-        ? $"Use the manual fields above to connect directly to {IosSimulatorFallbackHost}:{DefaultSpeakerPort}."
-        : "Tap Scan network again or use Manual connect if you already know the speaker IP.";
+    public string EmptyDiscoveryTitle => "No speakers found yet";
+    public string EmptyDiscoveryMessage => "Tap Scan network again or use Manual connect if you already know the speaker IP.";
 
     public bool CanConnect =>
         !IsBusy
@@ -83,12 +65,6 @@ public partial class SetupViewModel : ObservableObject
             OnPropertyChanged(nameof(HasDiscoveredDevices));
             OnPropertyChanged(nameof(ShowEmptyDiscoveryState));
         };
-
-        if (SupportsSimulatorManualFallback && !SettingsService.HasSavedConnection)
-        {
-            ApplySimulatorFallbackFields();
-            ScanMessage = $"iPhone Simulator may not find speakers automatically. Use {IosSimulatorFallbackHost}:{DefaultSpeakerPort} below.";
-        }
     }
 
     [RelayCommand]
@@ -107,26 +83,12 @@ public partial class SetupViewModel : ObservableObject
             }
             ScanMessage = DiscoveredDevices.Count > 0
                 ? $"Found {DiscoveredDevices.Count} speaker{(DiscoveredDevices.Count == 1 ? "" : "s")}."
-                : SupportsSimulatorManualFallback
-                    ? $"No speakers found in iPhone Simulator discovery. Use manual connect to {IosSimulatorFallbackHost}:{DefaultSpeakerPort}."
-                    : "No speakers found on this network. Try Manual connect.";
-
-            if (DiscoveredDevices.Count == 0 && SupportsSimulatorManualFallback)
-            {
-                ApplySimulatorFallbackFields();
-            }
+                : "No speakers found on this network. Try Manual connect.";
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "mDNS scan failed.");
-            ScanMessage = SupportsSimulatorManualFallback
-                ? $"Scan failed in iPhone Simulator. Use manual connect to {IosSimulatorFallbackHost}:{DefaultSpeakerPort}."
-                : "Scan failed. Try Manual connect.";
-
-            if (SupportsSimulatorManualFallback)
-            {
-                ApplySimulatorFallbackFields();
-            }
+            ScanMessage = "Scan failed. Try Manual connect.";
         }
         finally
         {
@@ -147,14 +109,6 @@ public partial class SetupViewModel : ObservableObject
     private void ToggleManual()
     {
         ShowManualEntry = !ShowManualEntry;
-    }
-
-    [RelayCommand]
-    private void UseSimulatorFallback()
-    {
-        ApplySimulatorFallbackFields(force: true);
-        Status = string.Empty;
-        ScanMessage = $"Using manual iPhone Simulator fallback at {IosSimulatorFallbackHost}:{DefaultSpeakerPort}.";
     }
 
     [RelayCommand]
@@ -206,23 +160,5 @@ public partial class SetupViewModel : ObservableObject
     partial void OnIsScanningChanged(bool value)
     {
         OnPropertyChanged(nameof(ShowEmptyDiscoveryState));
-    }
-
-    private void ApplySimulatorFallbackFields(bool force = false)
-    {
-        if (!SupportsSimulatorManualFallback)
-            return;
-
-        if (force || string.IsNullOrWhiteSpace(Host))
-        {
-            Host = IosSimulatorFallbackHost;
-        }
-
-        if (force || !int.TryParse(Port, out var parsedPort) || parsedPort != DefaultSpeakerPort)
-        {
-            Port = DefaultSpeakerPort.ToString();
-        }
-
-        ShowManualEntry = true;
     }
 }
