@@ -519,6 +519,52 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private async Task PowerAsync()
+    {
+        var wasStandby = IsStandby;
+        if (IsBusy)
+            return;
+        using var activity = StartSpeakerAction(
+            wasStandby ? "soundtouch.transport.power_on" : "soundtouch.transport.power_off",
+            wasStandby ? "Turn on" : "Turn off",
+            currentActivity => currentActivity.SetTag("soundtouch.speaker.previous_standby", wasStandby));
+
+        IsBusy = true;
+        ErrorMessage = string.Empty;
+
+        try
+        {
+            await _client.PowerAsync();
+            IsStandby = !wasStandby;
+            ClientTelemetry.RecordSuccess(activity);
+            _logger.LogInformation(
+                "Speaker action {SpeakerAction} completed against {SpeakerBaseUrl}",
+                wasStandby ? "soundtouch.transport.power_on" : "soundtouch.transport.power_off",
+                _client.BaseUrl);
+            StatusLabel = IsStandby ? "Standby requested" : "Wake requested";
+            await Task.Delay(IsStandby ? 1200 : 800);
+            IsBusy = false;
+            await RefreshAsync();
+            return;
+        }
+        catch (Exception ex)
+        {
+            IsStandby = wasStandby;
+            ClientTelemetry.RecordFailure(activity, ex);
+            _logger.LogWarning(
+                ex,
+                "Speaker action {SpeakerAction} failed against {SpeakerBaseUrl}",
+                wasStandby ? "soundtouch.transport.power_on" : "soundtouch.transport.power_off",
+                _client.BaseUrl);
+            ErrorMessage = $"{(wasStandby ? "Turn on" : "Turn off")} failed: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand]
     private async Task VolumeUpAsync()
     {
         // Optimistic update: bump the displayed value immediately, send

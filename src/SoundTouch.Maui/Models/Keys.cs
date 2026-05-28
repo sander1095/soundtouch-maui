@@ -9,6 +9,7 @@ public static class Keys
     public const string NextTrack = "NEXT_TRACK";
     public const string PrevTrack = "PREV_TRACK";
     public const string Mute = "MUTE";
+    public const string Power = "POWER";
     public const string VolumeUp = "VOLUME_UP";
     public const string VolumeDown = "VOLUME_DOWN";
     public const string Preset1 = "PRESET_1";
