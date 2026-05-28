@@ -18,16 +18,19 @@ deployables only: the speaker, and the app.
 
 ## Feature set
 
-Mirrors `soundtouch-web` minus WebSockets — refresh is manual via the
-**Refresh** toolbar button (and on-appearing).
+Real-time speaker sync via **WebSocket** (port 8080, `gabbo` subprotocol) —
+the speaker pushes volume, now-playing, bass, and preset changes to the app
+instantly. A manual **Refresh** toolbar button is still available for a full
+state reload if needed.
 
 - Setup screen — Device discovery with manual host/port entry fallback
-- Now Playing 
+- Now Playing — live updates via WebSocket
 - Transport — ⏯ Play/Pause
-- Volume slider (0–100)
+- Volume slider (0–100) plus +/− buttons — optimistic local feedback, confirmed by WebSocket
 - Bass slider — range read live from `/bassCapabilities`; labels show the
   cut/full extremes because the Bose convention runs −9 (cut) → 0 (full).
-- Six presets, auto-loaded from the speaker
+- Six presets plus recently played stations — auto-refresh on WebSocket update events
+- Header status shows whether live updates are connected or reconnecting
 - Refresh button + auto-refresh on appearing
 
 ## Build & run (development)
@@ -90,6 +93,7 @@ SoundTouchMaui/
 │       ├── ViewModels/       # MVVM state/commands for each page
 │       ├── Services/
 │       │   ├── SoundTouchClient.cs # HTTP + XML wrapper for the speaker's :8090 API
+│       │   ├── SoundTouchWebSocket.cs # WebSocket client for speaker push updates on :8080
 │       │   ├── BrowseService.cs    # TuneIn + RadioBrowser browsing/search
 │       │   ├── DiscoveryService.cs # mDNS speaker discovery on the local network
 │       │   ├── SettingsService.cs  # Preferences-backed host, port, theme persistence
@@ -119,8 +123,9 @@ The upstream Bose-SoundTouch repo, vendored here as the `src/SoundTouch`
 submodule, also ships `soundtouch-web` (a Go web UI) and
 `soundtouch-service` (a cloud emulator). Neither is required by this app — the
 SoundTouch firmware natively exposes the same XML API on `:8090` that those Go
-tools use internally. Keeping the app a single deployable that hits `:8090`
-matches the constraint of only two moving parts (speaker + app).
+tools use internally, plus a WebSocket endpoint on `:8080` (subprotocol `gabbo`)
+that pushes state changes in real-time. Keeping the app a single deployable that
+hits `:8090` + `:8080` matches the constraint of only two moving parts (speaker + app).
 
 ## Credits
 

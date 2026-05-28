@@ -30,8 +30,10 @@
     <Compile Include="../../src/SoundTouch.Maui/Models/Presets.cs" Link="Models/Presets.cs" />
     <Compile Include="../../src/SoundTouch.Maui/Models/Sources.cs" Link="Models/Sources.cs" />
     <Compile Include="../../src/SoundTouch.Maui/Models/Recents.cs" Link="Models/Recents.cs" />
+    <Compile Include="../../src/SoundTouch.Maui/Models/WebSocketModels.cs" Link="Models/WebSocketModels.cs" />
     <Compile Include="../../src/SoundTouch.Maui/Models/BmxNavResponse.cs" Link="Models/BmxNavResponse.cs" />
     <Compile Include="../../src/SoundTouch.Maui/Models/RadioBrowserStation.cs" Link="Models/RadioBrowserStation.cs" />
+    <Compile Include="../../src/SoundTouch.Maui/Services/ArtworkUrlNormalizer.cs" Link="Services/ArtworkUrlNormalizer.cs" />
     <Compile Include="../../src/SoundTouch.Maui/Services/SoundTouchClient.cs" Link="Services/SoundTouchClient.cs" />
   </ItemGroup>
 
