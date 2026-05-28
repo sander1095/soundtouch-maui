@@ -33,6 +33,9 @@ public partial class BrowseViewModel : ObservableObject
     private string _status = string.Empty;
 
     [ObservableProperty]
+    private string _errorMessage = string.Empty;
+
+    [ObservableProperty]
     private bool _isBusy;
 
     [ObservableProperty]
@@ -86,7 +89,7 @@ public partial class BrowseViewModel : ObservableObject
         Source = src;
         Query = string.Empty;
         Results.Clear();
-        Status = string.Empty;
+        ClearFeedback();
         EmptyStateMessage = string.Empty;
         await LoadInitialAsync();
     }
@@ -98,7 +101,7 @@ public partial class BrowseViewModel : ObservableObject
             return;
         if (IsBusy) return;
         IsBusy = true;
-        Status = string.Empty;
+        ClearFeedback();
         EmptyStateMessage = string.Empty;
         try
         {
@@ -115,6 +118,11 @@ public partial class BrowseViewModel : ObservableObject
                         Results.Add(row);
                     }
                 });
+
+                if (rows.Count == 0)
+                {
+                    EmptyStateMessage = $"No TuneIn stations found for \"{Query}\".";
+                }
             }
             else
             {
@@ -133,16 +141,12 @@ public partial class BrowseViewModel : ObservableObject
                 if (rows.Count == 0)
                 {
                     EmptyStateMessage = $"No RadioBrowser stations found for \"{Query}\".";
-                    Status = "No results.";
                 }
             }
-
-            if (Source == BrowseSource.TuneIn && Results.Count == 0)
-                Status = "No results.";
         }
         catch (Exception ex)
         {
-            Status = $"Search failed: {ex.Message}";
+            ShowError($"Search failed: {ex.Message}");
             if (Source == BrowseSource.RadioBrowser)
             {
                 EmptyStateMessage = $"RadioBrowser search for \"{Query}\" failed. Check the connection and try again.";
@@ -158,6 +162,12 @@ public partial class BrowseViewModel : ObservableObject
     private void DismissStatus()
     {
         Status = string.Empty;
+    }
+
+    [RelayCommand]
+    private void DismissError()
+    {
+        ErrorMessage = string.Empty;
     }
 
     [RelayCommand]
@@ -195,7 +205,7 @@ public partial class BrowseViewModel : ObservableObject
 
         if (!row.IsPlayable)
         {
-            Status = "This item isn't playable.";
+            ShowError("This item isn't playable.");
             return;
         }
 
@@ -209,25 +219,50 @@ public partial class BrowseViewModel : ObservableObject
         if (!confirm) return;
 
         IsBusy = true;
-        Status = string.Empty;
+        ClearFeedback();
         using var activity = StartSpeakerAction(
             "soundtouch.content.play_browse_result",
             row.Title,
             currentActivity =>
             {
                 currentActivity.SetTag("soundtouch.content.title", row.Title);
-            currentActivity.SetTag("soundtouch.content.source", row.Origin == BrowseSource.TuneIn ? "TUNEIN" : "LOCAL_INTERNET_RADIO");
+                currentActivity.SetTag("soundtouch.content.source", row.Origin == BrowseSource.TuneIn ? "TUNEIN" : "LOCAL_INTERNET_RADIO");
                 currentActivity.SetTag("soundtouch.content.type", row.PlaybackType ?? "stationurl");
                 currentActivity.SetTag("soundtouch.action.origin", row.Origin.ToString());
-            if (row.Origin == BrowseSource.RadioBrowser && row.UsesMappedPlaybackLocation)
-            {
-                currentActivity.SetTag("soundtouch.content.radio_browser.location_type", "stationuuid");
-            }
+                if (row.Origin == BrowseSource.RadioBrowser && row.UsesMappedPlaybackLocation)
+                {
+                    currentActivity.SetTag("soundtouch.content.radio_browser.location_type", "stationuuid");
+                }
             });
         try
         {
             if (row.Origin == BrowseSource.TuneIn)
             {
+                var preflight = await _browse.PreflightTuneInPlaybackAsync(row.PlaybackHref!);
+                activity?.SetTag("soundtouch.content.tunein.preflight.reason", preflight.Reason);
+                activity?.SetTag("soundtouch.content.tunein.preflight.is_direct", preflight.IsDirect);
+                if (!string.IsNullOrWhiteSpace(preflight.PlaylistType))
+                {
+                    activity?.SetTag("soundtouch.content.tunein.preflight.playlist_type", preflight.PlaylistType);
+                }
+                if (!string.IsNullOrWhiteSpace(preflight.ResolvedUrl))
+                {
+                    activity?.SetTag("soundtouch.content.tunein.preflight.resolved_url", preflight.ResolvedUrl);
+                }
+
+                if (!preflight.IsPlayable)
+                {
+                    var preflightFailure = new InvalidOperationException(preflight.FailureMessage ?? "TuneIn playback is unavailable.");
+                    ClientTelemetry.RecordFailure(activity, preflightFailure);
+                    _logger.LogWarning(
+                        "Blocked TuneIn playback for {ContentTitle}: {Reason} ({ResolvedUrl})",
+                        row.Title,
+                        preflight.Reason,
+                        preflight.ResolvedUrl ?? "n/a");
+                    ShowError(preflight.FailureMessage ?? "TuneIn playback is unavailable.");
+                    return;
+                }
+
                 await _speaker.SelectContentItemAsync(
                     source: "TUNEIN",
                     type: row.PlaybackType ?? "stationurl",
@@ -252,7 +287,7 @@ public partial class BrowseViewModel : ObservableObject
                 "Speaker action {SpeakerAction} completed for browse result {ContentTitle}",
                 "soundtouch.content.play_browse_result",
                 row.Title);
-            Status = $"Sent: {row.Title}";
+            ShowStatus($"Sent: {row.Title}");
         }
         catch (Exception ex)
         {
@@ -262,7 +297,7 @@ public partial class BrowseViewModel : ObservableObject
                 "Speaker action {SpeakerAction} failed for browse result {ContentTitle}",
                 "soundtouch.content.play_browse_result",
                 row.Title);
-            Status = $"Play failed: {ex.Message}";
+            ShowError($"Play failed: {ex.Message}");
         }
         finally
         {
@@ -273,7 +308,7 @@ public partial class BrowseViewModel : ObservableObject
     private async Task LoadTuneInAsync(string? token)
     {
         IsBusy = true;
-        Status = string.Empty;
+        ClearFeedback();
         EmptyStateMessage = string.Empty;
         try
         {
@@ -291,7 +326,7 @@ public partial class BrowseViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Status = $"Load failed: {ex.Message}";
+            ShowError($"Load failed: {ex.Message}");
         }
         finally
         {
@@ -335,6 +370,24 @@ public partial class BrowseViewModel : ObservableObject
         activity?.SetTag("soundtouch.action.label", label);
         return activity;
     }
+
+    private void ClearFeedback()
+    {
+        Status = string.Empty;
+        ErrorMessage = string.Empty;
+    }
+
+    private void ShowError(string message)
+    {
+        ErrorMessage = message;
+        Status = string.Empty;
+    }
+
+    private void ShowStatus(string message)
+    {
+        Status = message;
+        ErrorMessage = string.Empty;
+    }
 }
 
 public partial class BrowseRow : ObservableObject
@@ -369,6 +422,13 @@ public partial class BrowseRow : ObservableObject
     public bool IsPlayable => !string.IsNullOrEmpty(PlaybackHref);
     public bool IsNavigable => !string.IsNullOrEmpty(NavigateToken);
     public bool IsTappable => IsPlayable || IsNavigable;
+    public bool HasActionButton => !IsHeader && (IsPlayable || IsNavigable);
+    public string ActionButtonText => IsPlayable ? "Play" : IsNavigable ? "Open" : string.Empty;
+    public string ActionButtonDescription => IsPlayable
+        ? $"Play {Title}"
+        : IsNavigable
+            ? $"Open {Title}"
+            : string.Empty;
 
     public static BrowseRow Header(string text) => new()
     {

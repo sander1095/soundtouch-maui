@@ -14,6 +14,8 @@ public class BrowseService
     public const string HttpClientName = "soundtouch-browse";
     private const string TuneInNavigateRoot = "https://opml.radiotime.com/?render=json";
     private const string TuneInSearchBase = "https://api.radiotime.com/profiles?fulltextsearch=true&version=1.3&query=";
+    private const string TuneInStreamBase = "https://opml.radiotime.com/Tune.ashx?id={0}&formats={1}&render=json";
+    private const string DefaultTuneInStreamFormats = "mp3,aac,ogg";
     private const string RadioBrowserBase = "https://all.api.radio-browser.info/json";
 
     private readonly HttpClient _http;
@@ -113,6 +115,76 @@ public class BrowseService
         resp.EnsureSuccessStatusCode();
         var stations = await resp.Content.ReadFromJsonAsync<List<RadioBrowserStation>>(JsonOpts, ct);
         return stations ?? new List<RadioBrowserStation>();
+    }
+
+    public async Task<TuneInPlaybackPreflightResult> PreflightTuneInPlaybackAsync(string playbackHref, CancellationToken ct = default)
+    {
+        var guideId = ExtractTuneInGuideId(playbackHref);
+        if (string.IsNullOrEmpty(guideId))
+        {
+            return TuneInPlaybackPreflightResult.Allow();
+        }
+
+        try
+        {
+            var probeUrl = string.Format(
+                TuneInStreamBase,
+                Uri.EscapeDataString(guideId),
+                Uri.EscapeDataString(DefaultTuneInStreamFormats));
+
+            using var request = CreateRequest(probeUrl);
+            using var response = await _http.SendAsync(request, ct);
+            response.EnsureSuccessStatusCode();
+
+            var body = await response.Content.ReadAsStringAsync(ct);
+            var candidates = ParseTuneInStreamCandidates(body);
+            if (candidates.Count == 0)
+            {
+                return TuneInPlaybackPreflightResult.Block(
+                    "TuneIn did not return a playable stream for this station.",
+                    reason: "no_streams");
+            }
+
+            var candidate = candidates[0];
+            _logger.LogInformation(
+                "TuneIn preflight resolved {PlaybackHref} to {ResolvedUrl} (direct={IsDirect}, playlist={PlaylistType})",
+                playbackHref,
+                candidate.Url,
+                candidate.IsDirect,
+                candidate.PlaylistType);
+
+            if (IsTuneInCompatibilityPlaceholder(candidate.Url))
+            {
+                return TuneInPlaybackPreflightResult.Block(
+                    "TuneIn says this station is not compatible with the stream formats this speaker can play.",
+                    reason: "not_compatible",
+                    resolvedUrl: candidate.Url,
+                    isDirect: candidate.IsDirect,
+                    playlistType: candidate.PlaylistType);
+            }
+
+            if (!candidate.IsDirect || !string.IsNullOrWhiteSpace(candidate.PlaylistType))
+            {
+                return TuneInPlaybackPreflightResult.Block(
+                    "TuneIn resolved this station to an indirect playlist stream that this speaker cannot play reliably yet. Try another station.",
+                    reason: "indirect_playlist",
+                    resolvedUrl: candidate.Url,
+                    isDirect: candidate.IsDirect,
+                    playlistType: candidate.PlaylistType);
+            }
+
+            return TuneInPlaybackPreflightResult.Allow(
+                resolvedUrl: candidate.Url,
+                isDirect: candidate.IsDirect,
+                playlistType: candidate.PlaylistType);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or JsonException)
+        {
+            _logger.LogWarning(ex, "TuneIn playback preflight failed for {PlaybackHref}", playbackHref);
+            return TuneInPlaybackPreflightResult.Block(
+                "TuneIn could not verify this station right now. Try again in a moment.",
+                reason: "preflight_failed");
+        }
     }
 
     // ---- internals ----
@@ -513,6 +585,79 @@ public class BrowseService
         return [];
     }
 
+    private static List<TuneInStreamCandidate> ParseTuneInStreamCandidates(string body)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            return [];
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            var payload = GetArray(document.RootElement, "body");
+            if (payload.Count > 0)
+            {
+                var candidates = new List<TuneInStreamCandidate>(payload.Count);
+                foreach (var item in payload)
+                {
+                    var url = GetString(item, "url");
+                    if (string.IsNullOrWhiteSpace(url))
+                    {
+                        continue;
+                    }
+
+                    candidates.Add(new TuneInStreamCandidate(
+                        Url: url,
+                        IsDirect: GetBool(item, "is_direct"),
+                        PlaylistType: GetString(item, "playlist_type")));
+                }
+
+                if (candidates.Count > 0)
+                {
+                    return candidates;
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            // TuneIn sometimes returns plain-text bodies rather than JSON.
+        }
+
+        var lines = body.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var plainCandidates = new List<TuneInStreamCandidate>(lines.Length);
+        foreach (var line in lines)
+        {
+            if (line.StartsWith("#", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            plainCandidates.Add(new TuneInStreamCandidate(
+                Url: line,
+                IsDirect: false,
+                PlaylistType: GuessPlaylistType(line)));
+        }
+
+        return plainCandidates;
+    }
+
+    private static bool GetBool(JsonElement element, params string[] names)
+    {
+        if (!TryGetProperty(element, out var value, names))
+        {
+            return false;
+        }
+
+        return value.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            JsonValueKind.String => bool.TryParse(value.GetString(), out var parsed) && parsed,
+            _ => false,
+        };
+    }
+
     private static string EnsureTuneInJsonUri(string url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
@@ -587,4 +732,82 @@ public class BrowseService
             .Replace('+', '-')
             .Replace('/', '_');
     }
+
+    private static string? ExtractTuneInGuideId(string playbackHref)
+    {
+        if (string.IsNullOrWhiteSpace(playbackHref))
+        {
+            return null;
+        }
+
+        var path = playbackHref.Split('?', 2)[0];
+        var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        return segments.Length == 0 ? null : segments[^1];
+    }
+
+    private static bool IsTuneInCompatibilityPlaceholder(string url) =>
+        url.Contains("notcompatible.", StringComparison.OrdinalIgnoreCase);
+
+    private static string? GuessPlaylistType(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+        {
+            return null;
+        }
+
+        var path = uri.AbsolutePath;
+        if (path.EndsWith(".pls", StringComparison.OrdinalIgnoreCase))
+        {
+            return "pls";
+        }
+
+        if (path.EndsWith(".m3u", StringComparison.OrdinalIgnoreCase))
+        {
+            return "m3u";
+        }
+
+        if (path.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase))
+        {
+            return "m3u8";
+        }
+
+        return null;
+    }
 }
+
+public sealed record TuneInPlaybackPreflightResult(
+    bool IsPlayable,
+    string? FailureMessage,
+    string Reason,
+    string? ResolvedUrl = null,
+    bool IsDirect = false,
+    string? PlaylistType = null)
+{
+    public static TuneInPlaybackPreflightResult Allow(
+        string? resolvedUrl = null,
+        bool isDirect = false,
+        string? playlistType = null) =>
+        new(
+            IsPlayable: true,
+            FailureMessage: null,
+            Reason: "allowed",
+            ResolvedUrl: resolvedUrl,
+            IsDirect: isDirect,
+            PlaylistType: playlistType);
+
+    public static TuneInPlaybackPreflightResult Block(
+        string failureMessage,
+        string reason,
+        string? resolvedUrl = null,
+        bool isDirect = false,
+        string? playlistType = null) =>
+        new(
+            IsPlayable: false,
+            FailureMessage: failureMessage,
+            Reason: reason,
+            ResolvedUrl: resolvedUrl,
+            IsDirect: isDirect,
+            PlaylistType: playlistType);
+}
+
+internal sealed record TuneInStreamCandidate(string Url, bool IsDirect, string? PlaylistType);
