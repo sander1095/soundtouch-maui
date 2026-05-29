@@ -32,6 +32,12 @@ public partial class BrowseViewModel : ObservableObject
     [ObservableProperty]
     private string _status = string.Empty;
 
+    // True when Status represents a failure (red banner). False for
+    // informational/success messages (blue banner). Defaults to true so
+    // callers that don't set it explicitly still get the error styling.
+    [ObservableProperty]
+    private bool _isStatusError = true;
+
     [ObservableProperty]
     private bool _isBusy;
 
@@ -72,6 +78,18 @@ public partial class BrowseViewModel : ObservableObject
             CrumbsLabel = "RadioBrowser — enter a search above";
         }
         UpdateCanGoBack();
+    }
+
+    private void SetError(string message)
+    {
+        IsStatusError = true;
+        Status = message;
+    }
+
+    private void SetInfo(string message)
+    {
+        IsStatusError = false;
+        Status = message;
     }
 
     [RelayCommand]
@@ -126,11 +144,11 @@ public partial class BrowseViewModel : ObservableObject
             }
 
             if (Results.Count == 0)
-                Status = "No results.";
+                SetInfo("No results.");
         }
         catch (Exception ex)
         {
-            Status = $"Search failed: {ex.Message}";
+            SetError($"Search failed: {ex.Message}");
         }
         finally
         {
@@ -179,7 +197,7 @@ public partial class BrowseViewModel : ObservableObject
 
         if (!row.IsPlayable)
         {
-            Status = "This item isn't playable.";
+            SetError("This item isn't playable.");
             return;
         }
 
@@ -232,7 +250,7 @@ public partial class BrowseViewModel : ObservableObject
                 "Speaker action {SpeakerAction} completed for browse result {ContentTitle}",
                 "soundtouch.content.play_browse_result",
                 row.Title);
-            Status = $"Sent: {row.Title}";
+            SetInfo($"Sent: {row.Title}");
         }
         catch (Exception ex)
         {
@@ -242,7 +260,7 @@ public partial class BrowseViewModel : ObservableObject
                 "Speaker action {SpeakerAction} failed for browse result {ContentTitle}",
                 "soundtouch.content.play_browse_result",
                 row.Title);
-            Status = $"Play failed: {ex.Message}";
+            SetError($"Play failed: {ex.Message}");
         }
         finally
         {
@@ -270,7 +288,7 @@ public partial class BrowseViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Status = $"Load failed: {ex.Message}";
+            SetError($"Load failed: {ex.Message}");
         }
         finally
         {

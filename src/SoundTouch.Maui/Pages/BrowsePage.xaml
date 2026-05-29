@@ -310,26 +310,51 @@
                 </Grid>
             </Border>
 
-            <!-- Status footer -->
+            <!-- Status footer — red for errors, blue for informational ("Sent:", "No results.") -->
             <Border Grid.Row="3"
                     StrokeShape="RoundRectangle 12"
                     StrokeThickness="1"
-                    Stroke="{AppThemeBinding Light=#F1B4B4, Dark=#5A2A2A}"
-                    BackgroundColor="{AppThemeBinding Light=#FDECEC, Dark=#3A1F1F}"
                     Padding="14,10"
                     IsVisible="{Binding Status, Converter={StaticResource StringNotEmptyConverter}}">
+                <Border.Triggers>
+                    <DataTrigger TargetType="Border" Binding="{Binding IsStatusError}" Value="True">
+                        <Setter Property="Stroke" Value="{AppThemeBinding Light=#F1B4B4, Dark=#5A2A2A}"/>
+                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#FDECEC, Dark=#3A1F1F}"/>
+                    </DataTrigger>
+                    <DataTrigger TargetType="Border" Binding="{Binding IsStatusError}" Value="False">
+                        <Setter Property="Stroke" Value="{AppThemeBinding Light=#BFD7F5, Dark=#27466E}"/>
+                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#E7F1FD, Dark=#15263C}"/>
+                    </DataTrigger>
+                </Border.Triggers>
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                     <Label Grid.Column="0"
-                           Text="⚠"
                            FontSize="14"
-                           VerticalOptions="Center"
-                           TextColor="{AppThemeBinding Light=#A12029, Dark=#F88}"/>
+                           VerticalOptions="Center">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label" Binding="{Binding IsStatusError}" Value="True">
+                                <Setter Property="Text" Value="⚠"/>
+                                <Setter Property="TextColor" Value="{AppThemeBinding Light=#A12029, Dark=#F88}"/>
+                            </DataTrigger>
+                            <DataTrigger TargetType="Label" Binding="{Binding IsStatusError}" Value="False">
+                                <Setter Property="Text" Value="✓"/>
+                                <Setter Property="TextColor" Value="{AppThemeBinding Light=#0055AA, Dark=#8AB8FF}"/>
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
                     <Label Grid.Column="1"
                            Text="{Binding Status}"
                            FontSize="12"
                            LineBreakMode="WordWrap"
-                           VerticalOptions="Center"
-                           TextColor="{AppThemeBinding Light=#7A1B22, Dark=#F88}"/>
+                           VerticalOptions="Center">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label" Binding="{Binding IsStatusError}" Value="True">
+                                <Setter Property="TextColor" Value="{AppThemeBinding Light=#7A1B22, Dark=#F88}"/>
+                            </DataTrigger>
+                            <DataTrigger TargetType="Label" Binding="{Binding IsStatusError}" Value="False">
+                                <Setter Property="TextColor" Value="{AppThemeBinding Light=#0F4C8A, Dark=#CDE3FF}"/>
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
                     <Button Grid.Column="2"
                             AutomationId="BrowseDismissStatusButton"
                             Text="✕"
@@ -339,8 +364,16 @@
                             FontSize="14"
                             CornerRadius="17"
                             BackgroundColor="Transparent"
-                            TextColor="{AppThemeBinding Light=#A12029, Dark=#F88}"
-                            BorderWidth="0"/>
+                            BorderWidth="0">
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button" Binding="{Binding IsStatusError}" Value="True">
+                                <Setter Property="TextColor" Value="{AppThemeBinding Light=#A12029, Dark=#F88}"/>
+                            </DataTrigger>
+                            <DataTrigger TargetType="Button" Binding="{Binding IsStatusError}" Value="False">
+                                <Setter Property="TextColor" Value="{AppThemeBinding Light=#0055AA, Dark=#8AB8FF}"/>
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
                 </Grid>
             </Border>
 
