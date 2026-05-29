@@ -259,7 +259,7 @@
                 </Border>
 
                 <!-- NOW PLAYING (hero) -->
-                <Border x:Name="NowPlayingCard" Style="{StaticResource Card}">
+                <Border x:Name="NowPlayingCard" Style="{StaticResource Card}" VerticalOptions="Fill">
                     <VerticalStackLayout Spacing="14">
                         <Label Text="NOW PLAYING" Style="{StaticResource SectionEyebrow}"/>
 
@@ -372,7 +372,7 @@
                 </Border>
 
                 <!-- PLAYER controls (Transport + Volume + Bass combined) -->
-                <Border x:Name="PlayerCard" Style="{StaticResource Card}">
+                <Border x:Name="PlayerCard" Style="{StaticResource Card}" VerticalOptions="Fill">
                     <VerticalStackLayout Spacing="18">
 
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
