@@ -14,6 +14,12 @@ var deployedDeviceOtlpEndpoint = builder.AddParameter(
 // which our HTTP exporters can't talk to.
 const string goOtlpEndpoint = "http://localhost:21213";
 
+// SoundTouch speaker emulator — provides a fake speaker on localhost so the
+// MAUI app can be developed and tested without a real Bose SoundTouch device.
+var emulator = builder.AddProject<Projects.SoundTouchMaui_Emulator>("soundtouch-emulator")
+    .WithHttpEndpoint(port: 8090, name: "http-api")
+    .WithHttpEndpoint(port: 8080, name: "websocket");
+
 var soundtouchService = builder.AddGolangApp(
         name: "soundtouch-service",
         workingDirectory: "../SoundTouch",

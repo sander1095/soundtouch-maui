@@ -18,6 +18,7 @@
                       ReferenceOutputAssembly="false"
                       SkipGetTargetFrameworkProperties="true"
                       IsAspireProjectResource="false" />
+    <ProjectReference Include="..\SoundTouchMaui.Emulator\SoundTouchMaui.Emulator.csproj" />
   </ItemGroup>
 
 </Project>
