@@ -39,13 +39,14 @@ public partial class App : Application
 
 #if MACCATALYST || WINDOWS
         // Desktop targets open at a width that triggers the two-column
-        // adaptive layout (the MainPage breakpoint is 820px wide). Users
-        // can shrink the window down to phone width afterwards; the
-        // saved NSWindow frame is what controls subsequent launches.
+        // adaptive layout (the MainPage breakpoint is 820px wide) and a
+        // height tuned so every card on the player fits without scroll.
+        // Users can shrink the window down to phone width afterwards;
+        // the saved NSWindow frame is what controls subsequent launches.
         window.Width = 1180;
-        window.Height = 860;
+        window.Height = 640;
         window.MinimumWidth = 380;
-        window.MinimumHeight = 640;
+        window.MinimumHeight = 560;
 #endif
 
         // Push straight to the main player when the user already entered the
