@@ -93,12 +93,4 @@ public partial class MainPage : ContentPage
             await _vm.SetVolumeAsync((int)Math.Round(slider.Value));
         }
     }
-
-    private async void OnBassDragCompleted(object? sender, EventArgs e)
-    {
-        if (sender is Slider slider)
-        {
-            await _vm.SetBassAsync((int)Math.Round(slider.Value));
-        }
-    }
 }

@@ -65,19 +65,6 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private int _volumeLevel;
 
-
-    [ObservableProperty]
-    private int _bassLevel;
-
-    [ObservableProperty]
-    private int _bassMin = -9;
-
-    [ObservableProperty]
-    private int _bassMax = 0;
-
-    [ObservableProperty]
-    private bool _bassAvailable;
-
     [ObservableProperty]
     private bool _canSavePreset;
 
@@ -91,12 +78,11 @@ public partial class MainViewModel : ObservableObject
     // onto it so "Save as preset" can replay the same item into a slot.
     private ContentItem? _currentContentItem;
 
-    // Timestamps of the last local slider edit. While a refresh is in
-    // flight, we suppress overwriting Volume/Bass from the speaker for
-    // ~1.2s so the knob doesn't jump back to the previous server value
-    // while the user is still dragging.
+    // Timestamp of the last local volume slider edit. While a refresh
+    // is in flight we suppress overwriting VolumeLevel from the speaker
+    // for ~1.2s so the knob doesn't jump back to the previous server
+    // value while the user is still dragging.
     private DateTime _lastLocalVolumeEdit = DateTime.MinValue;
-    private DateTime _lastLocalBassEdit = DateTime.MinValue;
     private static readonly TimeSpan LocalEditHoldOff = TimeSpan.FromMilliseconds(1200);
 
     public ObservableCollection<PresetViewItem> Presets { get; } = new();
@@ -111,7 +97,6 @@ public partial class MainViewModel : ObservableObject
         // Subscribe to real-time WebSocket push updates from the speaker.
         _webSocket.VolumeUpdated += OnWebSocketVolumeUpdated;
         _webSocket.NowPlayingUpdated += OnWebSocketNowPlayingUpdated;
-        _webSocket.BassUpdated += OnWebSocketBassUpdated;
         _webSocket.PresetsUpdated += OnWebSocketPresetsUpdated;
         _webSocket.ConnectionChanged += OnWebSocketConnectionChanged;
     }
@@ -142,17 +127,6 @@ public partial class MainViewModel : ObservableObject
     private void OnWebSocketNowPlayingUpdated(Models.NowPlaying np)
     {
         MainThread.BeginInvokeOnMainThread(() => ApplyNowPlaying(np));
-    }
-
-    private void OnWebSocketBassUpdated(Models.Bass bass)
-    {
-        MainThread.BeginInvokeOnMainThread(() =>
-        {
-            if (DateTime.UtcNow - _lastLocalBassEdit > LocalEditHoldOff)
-            {
-                BassLevel = bass.ActualBass;
-            }
-        });
     }
 
     private void OnWebSocketPresetsUpdated()
@@ -197,37 +171,6 @@ public partial class MainViewModel : ObservableObject
             if (DateTime.UtcNow - _lastLocalVolumeEdit > LocalEditHoldOff)
             {
                 VolumeLevel = vol.ActualVolume;
-            }
-
-
-            try
-            {
-                var caps = await _client.GetBassCapabilitiesAsync();
-                BassAvailable = caps.BassAvailable;
-                BassMin = caps.BassMin;
-                BassMax = caps.BassMax;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Bass capabilities probe failed; hiding bass control.");
-                BassAvailable = false;
-            }
-
-            if (BassAvailable)
-            {
-                try
-                {
-                    var bass = await _client.GetBassAsync();
-                    if (DateTime.UtcNow - _lastLocalBassEdit > LocalEditHoldOff)
-                    {
-                        BassLevel = bass.ActualBass;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Bass level read failed; hiding bass control.");
-                    BassAvailable = false;
-                }
             }
 
             await LoadPresetsAsync();
@@ -510,8 +453,6 @@ public partial class MainViewModel : ObservableObject
     // slider, but still always lands on the value they finally chose.
     private int? _pendingVolume;
     private bool _volumeSendInFlight;
-    private int? _pendingBass;
-    private bool _bassSendInFlight;
 
     public Task SetVolumeAsync(int level)
     {
@@ -540,38 +481,6 @@ public partial class MainViewModel : ObservableObject
         finally
         {
             _volumeSendInFlight = false;
-        }
-    }
-
-    public Task SetBassAsync(int level)
-    {
-        if (!BassAvailable)
-            return Task.CompletedTask;
-        BassLevel = level;
-        _lastLocalBassEdit = DateTime.UtcNow;
-        _pendingBass = level;
-        return DrainBassAsync();
-    }
-
-    private async Task DrainBassAsync()
-    {
-        if (_bassSendInFlight) return;
-        _bassSendInFlight = true;
-        try
-        {
-            while (_pendingBass is int target)
-            {
-                _pendingBass = null;
-                await SafeOneShotAsync(
-                    () => _client.SetBassAsync(target),
-                    $"Bass {target}",
-                    "soundtouch.audio.bass.set",
-                    activity => activity.SetTag("soundtouch.audio.bass.level", target));
-            }
-        }
-        finally
-        {
-            _bassSendInFlight = false;
         }
     }
 

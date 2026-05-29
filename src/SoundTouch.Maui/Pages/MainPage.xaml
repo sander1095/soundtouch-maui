@@ -461,40 +461,6 @@
                             </Grid>
                         </VerticalStackLayout>
 
-                        <!-- Bass row (only if speaker exposes bass capability) -->
-                        <VerticalStackLayout Spacing="8" IsVisible="{Binding BassAvailable}">
-                            <BoxView HeightRequest="1" Opacity="0.15"
-                                     BackgroundColor="{AppThemeBinding Light=#6B7280, Dark=#8A93AA}"/>
-                            <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
-                                <Label Grid.Column="0" Text="Bass" Style="{StaticResource SectionTitle}"/>
-                                <Label Grid.Column="1"
-                                       Text="{Binding BassLevel, StringFormat='{0}'}"
-                                       FontSize="18"
-                                       FontAttributes="Bold"
-                                       TextColor="{AppThemeBinding Light=#0055AA, Dark=#8AB8FF}"/>
-                            </Grid>
-                            <Slider AutomationId="MainBassSlider"
-                                    Minimum="{Binding BassMin}" Maximum="{Binding BassMax}"
-                                    Value="{Binding BassLevel}"
-                                    x:Name="BassSlider"
-                                    DragCompleted="OnBassDragCompleted"
-                                    SemanticProperties.Description="Bass"
-                                    SemanticProperties.Hint="Bass level, lower values cut bass"/>
-                            <Grid ColumnDefinitions="*,*">
-                                <Label Grid.Column="0"
-                                       Text="{Binding BassMin, StringFormat='{0} · cut'}"
-                                       FontSize="11"
-                                       Opacity="0.6"/>
-                                <Label Grid.Column="1"
-                                       Text="{Binding BassMax, StringFormat='full · {0}'}"
-                                       FontSize="11"
-                                       Opacity="0.6"
-                                       HorizontalTextAlignment="End"/>
-                            </Grid>
-                            <Label Text="Bose runs bass from cut (left) to full (right). 0 is the speaker default."
-                                   Style="{StaticResource MutedHint}"/>
-                        </VerticalStackLayout>
-
                     </VerticalStackLayout>
                 </Border>
 
