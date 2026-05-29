@@ -1,0 +1,126 @@
+name: UI Tests
+
+on:
+  push:
+    branches: [main, tests]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore unit tests
+        run: dotnet restore tests/SoundTouchMaui.Tests/SoundTouchMaui.Tests.csproj
+
+      - name: Build unit tests
+        run: dotnet build tests/SoundTouchMaui.Tests/SoundTouchMaui.Tests.csproj -c Release --no-restore
+
+      - name: Run unit tests
+        run: dotnet test tests/SoundTouchMaui.Tests/SoundTouchMaui.Tests.csproj -c Release --no-build
+
+  ui-tests:
+    runs-on: macos-15
+    needs: unit-tests
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install MAUI workload
+        run: dotnet workload install maui
+
+      - name: Build emulator
+        run: dotnet build src/SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.csproj -c Release
+
+      - name: Build Mac Catalyst app
+        run: dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-maccatalyst -c Debug /p:_RequireCodeSigning=false
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Appium and mac2 driver
+        run: |
+          npm install -g appium
+          appium driver install mac2
+
+      - name: Grant accessibility permissions
+        run: |
+          sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version) VALUES ('kTCCServiceAccessibility', '/usr/local/bin/node', 1, 2, 0, 1);"
+
+      - name: Start Appium server
+        run: |
+          appium --log appium.log > /dev/null 2>&1 &
+          echo $! > appium.pid
+
+      - name: Wait for Appium server
+        run: |
+          for attempt in {1..30}; do
+            if curl --silent --fail http://127.0.0.1:4723/status > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Appium server did not become ready" >&2
+          cat appium.log || true
+          exit 1
+
+      - name: Start emulator
+        run: |
+          dotnet run --project src/SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.csproj -c Release -- --http-port 18090 --ws-port 18080 > emulator.log 2>&1 &
+          echo $! > emulator.pid
+
+      - name: Wait for emulator
+        run: |
+          for attempt in {1..60}; do
+            if curl --silent --fail http://127.0.0.1:18090/info > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Emulator did not become ready" >&2
+          cat emulator.log || true
+          exit 1
+
+      - name: Run UI tests
+        run: dotnet test tests/SoundTouchMaui.UITests/SoundTouchMaui.UITests.csproj --results-directory artifacts/ui-tests --logger "trx;LogFileName=ui-test-results.trx"
+
+      - name: Upload UI test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-results
+          path: artifacts/ui-tests/**/*.trx
+          if-no-files-found: warn
+
+      - name: Upload Appium log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appium-log
+          path: appium.log
+          if-no-files-found: warn

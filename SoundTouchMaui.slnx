@@ -9,5 +9,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/SoundTouchMaui.Tests/SoundTouchMaui.Tests.csproj" />
+    <Project Path="tests/SoundTouchMaui.UITests/SoundTouchMaui.UITests.csproj" />
   </Folder>
 </Solution>
