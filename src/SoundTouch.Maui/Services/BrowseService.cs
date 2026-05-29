@@ -163,58 +163,6 @@ public class BrowseService
         return result;
     }
 
-    public RadioBrowserPlaybackPreflightResult PreflightRadioBrowserPlayback(
-        string streamUrl,
-        bool isHls,
-        SpeakerCapabilities? capabilities = null)
-    {
-        var caps = capabilities ?? SpeakerCapabilities.Default;
-
-        if (string.IsNullOrWhiteSpace(streamUrl))
-        {
-            return RadioBrowserPlaybackPreflightResult.Block(
-                "RadioBrowser did not return a playable stream URL for this station.",
-                reason: "no_stream_url");
-        }
-
-        if (!Uri.TryCreate(streamUrl, UriKind.Absolute, out var uri) ||
-            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-        {
-            return RadioBrowserPlaybackPreflightResult.Block(
-                "RadioBrowser returned a stream URL the speaker cannot use.",
-                reason: "invalid_stream_url",
-                resolvedUrl: streamUrl);
-        }
-
-        var playlistType = GuessPlaylistType(streamUrl);
-        var hlsByExtension = string.Equals(playlistType, "m3u8", StringComparison.OrdinalIgnoreCase);
-
-        if (!caps.SupportsHls && (isHls || hlsByExtension))
-        {
-            return RadioBrowserPlaybackPreflightResult.Block(
-                "This RadioBrowser station streams over HLS, which this speaker cannot play. Try a different station.",
-                reason: "hls_not_supported",
-                resolvedUrl: streamUrl,
-                playlistType: playlistType);
-        }
-
-        if (!caps.SupportsIndirectPlaylists && !string.IsNullOrWhiteSpace(playlistType))
-        {
-            return RadioBrowserPlaybackPreflightResult.Block(
-                "RadioBrowser points this station at an indirect playlist file that this speaker cannot play reliably. Try a different station.",
-                reason: "indirect_playlist",
-                resolvedUrl: streamUrl,
-                playlistType: playlistType);
-        }
-
-        _logger.LogInformation(
-            "RadioBrowser preflight allowed {StreamUrl} (hls={IsHls})",
-            streamUrl,
-            isHls);
-
-        return RadioBrowserPlaybackPreflightResult.Allow(streamUrl);
-    }
-
     public async Task<TuneInPlaybackPreflightResult> PreflightTuneInPlaybackAsync(string playbackHref, CancellationToken ct = default)
     {
         var guideId = ExtractTuneInGuideId(playbackHref);
@@ -909,30 +857,3 @@ public sealed record TuneInPlaybackPreflightResult(
 }
 
 internal sealed record TuneInStreamCandidate(string Url, bool IsDirect, string? PlaylistType);
-
-public sealed record RadioBrowserPlaybackPreflightResult(
-    bool IsPlayable,
-    string? FailureMessage,
-    string Reason,
-    string? ResolvedUrl = null,
-    string? PlaylistType = null)
-{
-    public static RadioBrowserPlaybackPreflightResult Allow(string? resolvedUrl = null) =>
-        new(
-            IsPlayable: true,
-            FailureMessage: null,
-            Reason: "allowed",
-            ResolvedUrl: resolvedUrl);
-
-    public static RadioBrowserPlaybackPreflightResult Block(
-        string failureMessage,
-        string reason,
-        string? resolvedUrl = null,
-        string? playlistType = null) =>
-        new(
-            IsPlayable: false,
-            FailureMessage: failureMessage,
-            Reason: reason,
-            ResolvedUrl: resolvedUrl,
-            PlaylistType: playlistType);
-}

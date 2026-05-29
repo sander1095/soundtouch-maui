@@ -21,7 +21,12 @@ public partial class BrowseViewModel : ObservableObject
     private readonly BrowseService _browse;
     private readonly SoundTouchClient _speaker;
     private readonly IDialogService _dialogs;
+    private readonly SpeakerStateTracker _stateTracker;
+    private readonly SpeakerRecovery _recovery;
     private readonly ILogger<BrowseViewModel> _logger;
+
+    [ObservableProperty]
+    private bool _invalidSourceDetected;
 
     [ObservableProperty]
     private BrowseSource _source = BrowseSource.TuneIn;
@@ -61,12 +66,55 @@ public partial class BrowseViewModel : ObservableObject
     private void UpdateCanGoBack() =>
         CanGoBack = Source == BrowseSource.TuneIn && _tuneInPath.Count > 1;
 
-    public BrowseViewModel(BrowseService browse, SoundTouchClient speaker, IDialogService dialogs, ILogger<BrowseViewModel> logger)
+    public BrowseViewModel(BrowseService browse, SoundTouchClient speaker, IDialogService dialogs,
+        SpeakerStateTracker stateTracker, SpeakerRecovery recovery, ILogger<BrowseViewModel> logger)
     {
         _browse = browse;
         _speaker = speaker;
         _dialogs = dialogs;
+        _stateTracker = stateTracker;
+        _recovery = recovery;
         _logger = logger;
+
+        _stateTracker.InvalidSourceChanged += OnInvalidSourceChanged;
+        InvalidSourceDetected = _stateTracker.IsInvalidSource;
+    }
+
+    private void OnInvalidSourceChanged(bool isInvalid)
+    {
+        MainThread.BeginInvokeOnMainThread(() => InvalidSourceDetected = isInvalid);
+    }
+
+    [RelayCommand]
+    private async Task FixSpeakerAsync()
+    {
+        using var activity = ClientTelemetry.ActivitySource.StartActivity(
+            "soundtouch.ui.fix_button_pressed",
+            ActivityKind.Internal);
+        activity?.SetTag("soundtouch.ui.page", "browse");
+
+        try
+        {
+            var outcome = await _recovery.RecoverAsync();
+            activity?.SetTag("soundtouch.recover.action", outcome.Action.ToString());
+            _logger.LogInformation(
+                "Fix speaker action completed: {Action} ({Detail})",
+                outcome.Action,
+                outcome.Detail ?? "(none)");
+            ShowStatus(outcome.Action switch
+            {
+                SpeakerRecoveryAction.RestoredSnapshot => "Speaker restored.",
+                SpeakerRecoveryAction.UsedPreset1 => "Speaker recovered via Preset 1.",
+                SpeakerRecoveryAction.ForcedStandby => "Speaker turned off.",
+                _ => "Recovery attempted.",
+            });
+        }
+        catch (Exception ex)
+        {
+            ClientTelemetry.RecordFailure(activity, ex);
+            _logger.LogWarning(ex, "Fix speaker action threw.");
+            ShowError($"Fix failed: {ex.Message}");
+        }
     }
 
     [RelayCommand]
@@ -258,7 +306,7 @@ public partial class BrowseViewModel : ObservableObject
             currentActivity =>
             {
                 currentActivity.SetTag("soundtouch.content.title", row.Title);
-                currentActivity.SetTag("soundtouch.content.source", row.Origin == BrowseSource.TuneIn ? "TUNEIN" : "URL");
+                currentActivity.SetTag("soundtouch.content.source", row.Origin == BrowseSource.TuneIn ? "TUNEIN" : "LOCAL_INTERNET_RADIO");
                 currentActivity.SetTag("soundtouch.content.type", row.PlaybackType ?? "stationurl");
                 currentActivity.SetTag("soundtouch.action.origin", row.Origin.ToString());
                 if (row.Origin == BrowseSource.RadioBrowser)
@@ -305,32 +353,11 @@ public partial class BrowseViewModel : ObservableObject
             }
             else
             {
-                var radioPreflight = _browse.PreflightRadioBrowserPlayback(row.PlaybackHref!, row.RadioBrowserIsHls, SpeakerCapabilities);
-                activity?.SetTag("soundtouch.content.radio_browser.preflight.reason", radioPreflight.Reason);
-                if (!string.IsNullOrWhiteSpace(radioPreflight.PlaylistType))
-                {
-                    activity?.SetTag("soundtouch.content.radio_browser.preflight.playlist_type", radioPreflight.PlaylistType);
-                }
-                if (!string.IsNullOrWhiteSpace(radioPreflight.ResolvedUrl))
-                {
-                    activity?.SetTag("soundtouch.content.radio_browser.preflight.resolved_url", radioPreflight.ResolvedUrl);
-                }
-
-                if (!radioPreflight.IsPlayable)
-                {
-                    var radioFailure = new InvalidOperationException(radioPreflight.FailureMessage ?? "RadioBrowser playback is unavailable.");
-                    ClientTelemetry.RecordFailure(activity, radioFailure);
-                    _logger.LogWarning(
-                        "Blocked RadioBrowser playback for {ContentTitle}: {Reason} ({ResolvedUrl})",
-                        row.Title,
-                        radioPreflight.Reason,
-                        radioPreflight.ResolvedUrl ?? "n/a");
-                    ShowError(radioPreflight.FailureMessage ?? "RadioBrowser playback is unavailable.");
-                    return;
-                }
+                activity?.SetTag("soundtouch.content.radio_browser.proxy_location", row.PlaybackHref);
+                activity?.SetTag("soundtouch.content.radio_browser.is_hls", row.RadioBrowserIsHls);
 
                 await _speaker.SelectContentItemAsync(
-                    source: "URL",
+                    source: "LOCAL_INTERNET_RADIO",
                     type: "stationurl",
                     location: row.PlaybackHref!,
                     itemName: row.Title,

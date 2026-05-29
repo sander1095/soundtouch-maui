@@ -37,6 +37,9 @@
     <Compile Include="../../src/SoundTouch.Maui/Services/BrowseService.cs" Link="Services/BrowseService.cs" />
     <Compile Include="../../src/SoundTouch.Maui/Services/ArtworkUrlNormalizer.cs" Link="Services/ArtworkUrlNormalizer.cs" />
     <Compile Include="../../src/SoundTouch.Maui/Services/SoundTouchClient.cs" Link="Services/SoundTouchClient.cs" />
+    <Compile Include="../../src/SoundTouch.Maui/Services/SpeakerStateTracker.cs" Link="Services/SpeakerStateTracker.cs" />
+    <Compile Include="../../src/SoundTouch.Maui/Services/SpeakerRecovery.cs" Link="Services/SpeakerRecovery.cs" />
+    <Compile Include="../../src/SoundTouch.Maui/Services/SoundTouchWebSocket.cs" Link="Services/SoundTouchWebSocket.cs" />
   </ItemGroup>
 
 </Project>
