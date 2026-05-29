@@ -89,7 +89,7 @@
                   Padding="20,20,20,32"
                   RowSpacing="14"
                   ColumnSpacing="14"
-                  RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
                   HorizontalOptions="Center"
                   MaximumWidthRequest="1200">
 
@@ -229,7 +229,8 @@
                 </Border>
 
                 <!-- INVALID_SOURCE recovery banner -->
-                <Border StrokeShape="RoundRectangle 12"
+                <Border x:Name="FixBannerCard"
+                        StrokeShape="RoundRectangle 12"
                         StrokeThickness="1"
                         Stroke="{AppThemeBinding Light=#F1B4B4, Dark=#5A2A2A}"
                         BackgroundColor="{AppThemeBinding Light=#FDECEC, Dark=#3A1F1F}"

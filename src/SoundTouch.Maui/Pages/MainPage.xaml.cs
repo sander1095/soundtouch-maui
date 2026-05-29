@@ -55,13 +55,15 @@ public partial class MainPage : ContentPage
 
             // Row 0: header (full width)
             // Row 1: error banner (full width)
-            // Row 2: now playing | player
-            // Row 3: presets (full width)
+            // Row 2: fix banner (full width)
+            // Row 3: now playing | player
+            // Row 4: presets (full width)
             PositionCard(HeaderCard, row: 0, column: 0, columnSpan: 2);
             PositionCard(ErrorCard, row: 1, column: 0, columnSpan: 2);
-            PositionCard(NowPlayingCard, row: 2, column: 0, columnSpan: 1);
-            PositionCard(PlayerCard, row: 2, column: 1, columnSpan: 1);
-            PositionCard(PresetsCard, row: 3, column: 0, columnSpan: 2);
+            PositionCard(FixBannerCard, row: 2, column: 0, columnSpan: 2);
+            PositionCard(NowPlayingCard, row: 3, column: 0, columnSpan: 1);
+            PositionCard(PlayerCard, row: 3, column: 1, columnSpan: 1);
+            PositionCard(PresetsCard, row: 4, column: 0, columnSpan: 2);
         }
         else
         {
@@ -73,9 +75,10 @@ public partial class MainPage : ContentPage
 
             PositionCard(HeaderCard, row: 0, column: 0, columnSpan: 1);
             PositionCard(ErrorCard, row: 1, column: 0, columnSpan: 1);
-            PositionCard(NowPlayingCard, row: 2, column: 0, columnSpan: 1);
-            PositionCard(PlayerCard, row: 3, column: 0, columnSpan: 1);
-            PositionCard(PresetsCard, row: 4, column: 0, columnSpan: 1);
+            PositionCard(FixBannerCard, row: 2, column: 0, columnSpan: 1);
+            PositionCard(NowPlayingCard, row: 3, column: 0, columnSpan: 1);
+            PositionCard(PlayerCard, row: 4, column: 0, columnSpan: 1);
+            PositionCard(PresetsCard, row: 5, column: 0, columnSpan: 1);
         }
     }
 
