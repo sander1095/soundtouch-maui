@@ -228,6 +228,36 @@
                     </Grid>
                 </Border>
 
+                <!-- INVALID_SOURCE recovery banner -->
+                <Border StrokeShape="RoundRectangle 12"
+                        StrokeThickness="1"
+                        Stroke="{AppThemeBinding Light=#F1B4B4, Dark=#5A2A2A}"
+                        BackgroundColor="{AppThemeBinding Light=#FDECEC, Dark=#3A1F1F}"
+                        Padding="14,10"
+                        IsVisible="{Binding InvalidSourceDetected}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <Label Grid.Column="0"
+                               Text="Speaker is stuck (INVALID_SOURCE)."
+                               FontSize="13"
+                               VerticalOptions="Center"
+                               TextColor="{AppThemeBinding Light=#7A1B22, Dark=#F88}"/>
+                        <Button Grid.Column="1"
+                                AutomationId="MainFixSpeakerButton"
+                                Text="Fix"
+                                Command="{Binding FixSpeakerCommand}"
+                                HeightRequest="36"
+                                Padding="14,0"
+                                FontSize="12"
+                                FontAttributes="Bold"
+                                CornerRadius="18"
+                                BackgroundColor="{AppThemeBinding Light=#A12029, Dark=#F88}"
+                                TextColor="{AppThemeBinding Light=White, Dark=#1A1A1A}"
+                                BorderWidth="0"
+                                VerticalOptions="Center"
+                                SemanticProperties.Description="Recover the speaker from INVALID_SOURCE"/>
+                    </Grid>
+                </Border>
+
                 <!-- NOW PLAYING (hero) -->
                 <Border x:Name="NowPlayingCard" Style="{StaticResource Card}">
                     <VerticalStackLayout Spacing="14">

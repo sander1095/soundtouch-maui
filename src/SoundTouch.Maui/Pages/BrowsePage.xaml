@@ -118,7 +118,7 @@
         <!-- MAIN: search + results. -->
         <Grid x:Name="MainPane"
               Grid.Row="0" Grid.Column="1"
-              RowDefinitions="Auto,Auto,*,Auto"
+              RowDefinitions="Auto,Auto,Auto,Auto,*,Auto"
               RowSpacing="14">
 
             <!-- Compact source toggle (visible only on narrow widths) -->
@@ -214,8 +214,100 @@
                 </Grid>
             </Border>
 
-            <!-- Results -->
+            <!-- Error banner — dismissible, with Fix button when INVALID_SOURCE -->
             <Border Grid.Row="2"
+                    StrokeShape="RoundRectangle 12"
+                    StrokeThickness="1"
+                    Stroke="{AppThemeBinding Light=#F1B4B4, Dark=#5A2A2A}"
+                    BackgroundColor="{AppThemeBinding Light=#FDECEC, Dark=#3A1F1F}"
+                    Padding="14,10"
+                    IsVisible="{Binding ErrorMessage, Converter={StaticResource StringNotEmptyConverter}}">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                    <Label Grid.Column="0"
+                           Text="⚠"
+                           FontSize="14"
+                           VerticalOptions="Center"
+                           TextColor="{AppThemeBinding Light=#A12029, Dark=#F88}"/>
+                    <Label Grid.Column="1"
+                           Text="{Binding ErrorMessage}"
+                           FontSize="12"
+                           LineBreakMode="WordWrap"
+                           VerticalOptions="Center"
+                           TextColor="{AppThemeBinding Light=#7A1B22, Dark=#F88}"/>
+                    <Button Grid.Column="2"
+                            AutomationId="BrowseFixSpeakerButton"
+                            Text="Fix"
+                            Command="{Binding FixSpeakerCommand}"
+                            IsVisible="{Binding InvalidSourceDetected}"
+                            HeightRequest="34"
+                            Padding="12,0"
+                            FontSize="12"
+                            FontAttributes="Bold"
+                            CornerRadius="17"
+                            BackgroundColor="{AppThemeBinding Light=#A12029, Dark=#F88}"
+                            TextColor="{AppThemeBinding Light=White, Dark=#1A1A1A}"
+                            BorderWidth="0"
+                            VerticalOptions="Center"
+                            SemanticProperties.Description="Recover the speaker from INVALID_SOURCE"/>
+                    <Button Grid.Column="3"
+                            AutomationId="BrowseDismissErrorButton"
+                            Text="✕"
+                            Command="{Binding DismissErrorCommand}"
+                            WidthRequest="34" HeightRequest="34"
+                            Padding="0"
+                            FontSize="14"
+                            CornerRadius="17"
+                            BackgroundColor="Transparent"
+                            TextColor="{AppThemeBinding Light=#A12029, Dark=#F88}"
+                            BorderWidth="0"
+                            VerticalOptions="Center"/>
+                </Grid>
+            </Border>
+
+            <!-- Standalone INVALID_SOURCE Fix banner (no active error, but speaker is stuck) -->
+            <Border Grid.Row="3"
+                    StrokeShape="RoundRectangle 12"
+                    StrokeThickness="1"
+                    Stroke="{AppThemeBinding Light=#F1B4B4, Dark=#5A2A2A}"
+                    BackgroundColor="{AppThemeBinding Light=#FDECEC, Dark=#3A1F1F}"
+                    Padding="14,10">
+                <Border.Triggers>
+                    <DataTrigger TargetType="Border"
+                                 Binding="{Binding ErrorMessage, Converter={StaticResource StringNotEmptyConverter}}"
+                                 Value="True">
+                        <Setter Property="IsVisible" Value="False"/>
+                    </DataTrigger>
+                    <DataTrigger TargetType="Border"
+                                 Binding="{Binding InvalidSourceDetected}"
+                                 Value="False">
+                        <Setter Property="IsVisible" Value="False"/>
+                    </DataTrigger>
+                </Border.Triggers>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <Label Grid.Column="0"
+                           Text="Speaker is stuck (INVALID_SOURCE)."
+                           FontSize="12"
+                           VerticalOptions="Center"
+                           TextColor="{AppThemeBinding Light=#7A1B22, Dark=#F88}"/>
+                    <Button Grid.Column="1"
+                            AutomationId="BrowseFixSpeakerStandaloneButton"
+                            Text="Fix"
+                            Command="{Binding FixSpeakerCommand}"
+                            HeightRequest="34"
+                            Padding="12,0"
+                            FontSize="12"
+                            FontAttributes="Bold"
+                            CornerRadius="17"
+                            BackgroundColor="{AppThemeBinding Light=#A12029, Dark=#F88}"
+                            TextColor="{AppThemeBinding Light=White, Dark=#1A1A1A}"
+                            BorderWidth="0"
+                            VerticalOptions="Center"
+                            SemanticProperties.Description="Recover the speaker from INVALID_SOURCE"/>
+                </Grid>
+            </Border>
+
+            <!-- Results -->
+            <Border Grid.Row="4"
                     Style="{StaticResource Card}"
                     Padding="0">
                 <Grid RowDefinitions="Auto,*">
@@ -255,11 +347,19 @@
                                        FontSize="15"
                                        FontAttributes="Bold"
                                        HorizontalOptions="Center"/>
-                                <Label Text="Pick a source, then drill in or search."
+                                <Label Text="{Binding EmptyStateMessage}"
                                        FontSize="12"
                                        Opacity="0.6"
                                        HorizontalTextAlignment="Center"
-                                       HorizontalOptions="Center"/>
+                                       HorizontalOptions="Center">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label"
+                                                     Binding="{Binding EmptyStateMessage, Converter={StaticResource StringNotEmptyConverter}}"
+                                                     Value="False">
+                                            <Setter Property="Text" Value="Pick a source, then drill in or search."/>
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
                             </VerticalStackLayout>
                         </CollectionView.EmptyView>
                         <CollectionView.ItemTemplate>
@@ -310,51 +410,26 @@
                 </Grid>
             </Border>
 
-            <!-- Status footer — red for errors, blue for informational ("Sent:", "No results.") -->
-            <Border Grid.Row="3"
+            <!-- Status footer — blue informational banner ("Sent: …") -->
+            <Border Grid.Row="5"
                     StrokeShape="RoundRectangle 12"
                     StrokeThickness="1"
+                    Stroke="{AppThemeBinding Light=#BFD7F5, Dark=#27466E}"
+                    BackgroundColor="{AppThemeBinding Light=#E7F1FD, Dark=#15263C}"
                     Padding="14,10"
                     IsVisible="{Binding Status, Converter={StaticResource StringNotEmptyConverter}}">
-                <Border.Triggers>
-                    <DataTrigger TargetType="Border" Binding="{Binding IsStatusError}" Value="True">
-                        <Setter Property="Stroke" Value="{AppThemeBinding Light=#F1B4B4, Dark=#5A2A2A}"/>
-                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#FDECEC, Dark=#3A1F1F}"/>
-                    </DataTrigger>
-                    <DataTrigger TargetType="Border" Binding="{Binding IsStatusError}" Value="False">
-                        <Setter Property="Stroke" Value="{AppThemeBinding Light=#BFD7F5, Dark=#27466E}"/>
-                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#E7F1FD, Dark=#15263C}"/>
-                    </DataTrigger>
-                </Border.Triggers>
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                     <Label Grid.Column="0"
+                           Text="✓"
                            FontSize="14"
-                           VerticalOptions="Center">
-                        <Label.Triggers>
-                            <DataTrigger TargetType="Label" Binding="{Binding IsStatusError}" Value="True">
-                                <Setter Property="Text" Value="⚠"/>
-                                <Setter Property="TextColor" Value="{AppThemeBinding Light=#A12029, Dark=#F88}"/>
-                            </DataTrigger>
-                            <DataTrigger TargetType="Label" Binding="{Binding IsStatusError}" Value="False">
-                                <Setter Property="Text" Value="✓"/>
-                                <Setter Property="TextColor" Value="{AppThemeBinding Light=#0055AA, Dark=#8AB8FF}"/>
-                            </DataTrigger>
-                        </Label.Triggers>
-                    </Label>
+                           VerticalOptions="Center"
+                           TextColor="{AppThemeBinding Light=#0055AA, Dark=#8AB8FF}"/>
                     <Label Grid.Column="1"
                            Text="{Binding Status}"
                            FontSize="12"
                            LineBreakMode="WordWrap"
-                           VerticalOptions="Center">
-                        <Label.Triggers>
-                            <DataTrigger TargetType="Label" Binding="{Binding IsStatusError}" Value="True">
-                                <Setter Property="TextColor" Value="{AppThemeBinding Light=#7A1B22, Dark=#F88}"/>
-                            </DataTrigger>
-                            <DataTrigger TargetType="Label" Binding="{Binding IsStatusError}" Value="False">
-                                <Setter Property="TextColor" Value="{AppThemeBinding Light=#0F4C8A, Dark=#CDE3FF}"/>
-                            </DataTrigger>
-                        </Label.Triggers>
-                    </Label>
+                           VerticalOptions="Center"
+                           TextColor="{AppThemeBinding Light=#0F4C8A, Dark=#CDE3FF}"/>
                     <Button Grid.Column="2"
                             AutomationId="BrowseDismissStatusButton"
                             Text="✕"
@@ -364,16 +439,8 @@
                             FontSize="14"
                             CornerRadius="17"
                             BackgroundColor="Transparent"
-                            BorderWidth="0">
-                        <Button.Triggers>
-                            <DataTrigger TargetType="Button" Binding="{Binding IsStatusError}" Value="True">
-                                <Setter Property="TextColor" Value="{AppThemeBinding Light=#A12029, Dark=#F88}"/>
-                            </DataTrigger>
-                            <DataTrigger TargetType="Button" Binding="{Binding IsStatusError}" Value="False">
-                                <Setter Property="TextColor" Value="{AppThemeBinding Light=#0055AA, Dark=#8AB8FF}"/>
-                            </DataTrigger>
-                        </Button.Triggers>
-                    </Button>
+                            TextColor="{AppThemeBinding Light=#0055AA, Dark=#8AB8FF}"
+                            BorderWidth="0"/>
                 </Grid>
             </Border>
 

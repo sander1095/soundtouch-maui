@@ -33,8 +33,13 @@
     <Compile Include="../../src/SoundTouch.Maui/Models/WebSocketModels.cs" Link="Models/WebSocketModels.cs" />
     <Compile Include="../../src/SoundTouch.Maui/Models/BmxNavResponse.cs" Link="Models/BmxNavResponse.cs" />
     <Compile Include="../../src/SoundTouch.Maui/Models/RadioBrowserStation.cs" Link="Models/RadioBrowserStation.cs" />
+    <Compile Include="../../src/SoundTouch.Maui/Models/SpeakerCapabilities.cs" Link="Models/SpeakerCapabilities.cs" />
+    <Compile Include="../../src/SoundTouch.Maui/Services/BrowseService.cs" Link="Services/BrowseService.cs" />
     <Compile Include="../../src/SoundTouch.Maui/Services/ArtworkUrlNormalizer.cs" Link="Services/ArtworkUrlNormalizer.cs" />
     <Compile Include="../../src/SoundTouch.Maui/Services/SoundTouchClient.cs" Link="Services/SoundTouchClient.cs" />
+    <Compile Include="../../src/SoundTouch.Maui/Services/SpeakerStateTracker.cs" Link="Services/SpeakerStateTracker.cs" />
+    <Compile Include="../../src/SoundTouch.Maui/Services/SpeakerRecovery.cs" Link="Services/SpeakerRecovery.cs" />
+    <Compile Include="../../src/SoundTouch.Maui/Services/SoundTouchWebSocket.cs" Link="Services/SoundTouchWebSocket.cs" />
   </ItemGroup>
 
 </Project>

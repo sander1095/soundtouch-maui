@@ -129,7 +129,7 @@ public class SoundTouchClient
         sb.Append($" source=\"{Escape(source)}\"");
         if (!string.IsNullOrEmpty(type)) sb.Append($" type=\"{Escape(type)}\"");
         sb.Append($" location=\"{Escape(location)}\"");
-        if (!string.IsNullOrEmpty(account)) sb.Append($" sourceAccount=\"{Escape(account)}\"");
+        sb.Append($" sourceAccount=\"{Escape(account)}\"");
         sb.Append($" isPresetable=\"{(isPresetable ? "true" : "false")}\"");
         sb.Append('>');
         sb.Append($"<itemName>{Escape(itemName)}</itemName>");
@@ -137,6 +137,51 @@ public class SoundTouchClient
             sb.Append($"<containerArt>{Escape(art)}</containerArt>");
         sb.Append("</ContentItem>");
         await PostXmlAsync("/select", sb.ToString(), ct);
+    }
+
+    // Polls /now_playing for a few seconds after a /select to verify the
+    // speaker actually accepted the stream rather than silently drifting
+    // into INVALID_SOURCE. Preflights catch most known-bad inputs; this is
+    // the defense-in-depth that always gives the user feedback when the
+    // speaker rejected what we sent.
+    public async Task<PlaybackOutcome> WaitForPlaybackOutcomeAsync(
+        TimeSpan? timeout = null,
+        CancellationToken ct = default)
+    {
+        var deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(5));
+        var poll = TimeSpan.FromMilliseconds(500);
+        NowPlaying? last = null;
+
+        while (DateTime.UtcNow < deadline)
+        {
+            try
+            {
+                last = await GetNowPlayingAsync(ct);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                _logger.LogDebug(ex, "Speaker /now_playing poll failed during playback verification.");
+                await Task.Delay(poll, ct);
+                continue;
+            }
+
+            var source = last.Source ?? string.Empty;
+
+            if (string.Equals(source, "INVALID_SOURCE", StringComparison.OrdinalIgnoreCase))
+            {
+                return new PlaybackOutcome(PlaybackOutcomeKind.InvalidSource, source, last.PlayStatus);
+            }
+
+            if (string.Equals(last.PlayStatus, "PLAY_STATE", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(last.PlayStatus, "BUFFERING_STATE", StringComparison.OrdinalIgnoreCase))
+            {
+                return new PlaybackOutcome(PlaybackOutcomeKind.Accepted, source, last.PlayStatus);
+            }
+
+            await Task.Delay(poll, ct);
+        }
+
+        return new PlaybackOutcome(PlaybackOutcomeKind.Timeout, last?.Source ?? string.Empty, last?.PlayStatus ?? string.Empty);
     }
 
     // Saves the given ContentItem to a preset slot (1..6). Mirrors the
@@ -214,3 +259,12 @@ public class SoundTouchClient
         s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")
          .Replace("\"", "&quot;").Replace("'", "&apos;");
 }
+
+public enum PlaybackOutcomeKind
+{
+    Accepted,
+    InvalidSource,
+    Timeout,
+}
+
+public sealed record PlaybackOutcome(PlaybackOutcomeKind Kind, string Source, string PlayStatus);
