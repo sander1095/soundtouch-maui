@@ -237,16 +237,24 @@
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="18"
                               IsVisible="{Binding IsStandby, Converter={StaticResource InvertedBoolConverter}}">
 
-                            <!-- Artwork — only when we have a real URL -->
+                            <!-- Artwork — real cover when available, radio emoji fallback otherwise -->
                             <Border Grid.Column="0"
                                     StrokeShape="RoundRectangle 12"
                                     StrokeThickness="0"
                                     BackgroundColor="{AppThemeBinding Light=#F1F2F8, Dark=#262839}"
                                     WidthRequest="140" HeightRequest="140"
-                                    VerticalOptions="Start"
-                                    IsVisible="{Binding ArtUrl, Converter={StaticResource NowPlayingArtVisibleConverter}}">
-                                <Image Source="{Binding ArtUrl}"
-                                       Aspect="AspectFill"/>
+                                    VerticalOptions="Start">
+                                <Grid>
+                                    <Label Text="📻"
+                                           FontSize="56"
+                                           HorizontalOptions="Center"
+                                           VerticalOptions="Center"
+                                           Opacity="0.55"
+                                           IsVisible="{Binding ArtUrl, Converter={StaticResource NowPlayingArtVisibleConverter}, ConverterParameter=Invert}"/>
+                                    <Image Source="{Binding ArtUrl}"
+                                           Aspect="AspectFill"
+                                           IsVisible="{Binding ArtUrl, Converter={StaticResource NowPlayingArtVisibleConverter}}"/>
+                                </Grid>
                             </Border>
 
                             <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Start">

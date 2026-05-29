@@ -280,10 +280,16 @@ public partial class MainViewModel : ObservableObject
     {
         Source = now.Source ?? string.Empty;
         IsStandby = now.IsStandby;
-        Track = now.Track ?? string.Empty;
+        var rawTrack = now.Track ?? string.Empty;
+        var rawStation = now.StationName ?? string.Empty;
+        // Radio sources commonly echo the station name into both Track
+        // and StationName. Dedupe so the hero card doesn't repeat itself.
+        Track = string.Equals(rawTrack.Trim(), rawStation.Trim(), StringComparison.OrdinalIgnoreCase)
+            ? string.Empty
+            : rawTrack;
         Artist = now.Artist ?? string.Empty;
         Album = now.Album ?? string.Empty;
-        StationName = now.StationName ?? string.Empty;
+        StationName = rawStation;
         Description = now.Description ?? string.Empty;
         PlayStatus = now.PlayStatus ?? string.Empty;
         ArtUrl = ArtworkUrlNormalizer.Normalize(now.Art?.Url);
