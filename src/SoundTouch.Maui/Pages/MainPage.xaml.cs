@@ -57,13 +57,11 @@ public partial class MainPage : ContentPage
             // Row 1: error banner (full width)
             // Row 2: now playing | player
             // Row 3: presets (full width)
-            // Row 4: recents (full width)
             PositionCard(HeaderCard, row: 0, column: 0, columnSpan: 2);
             PositionCard(ErrorCard, row: 1, column: 0, columnSpan: 2);
             PositionCard(NowPlayingCard, row: 2, column: 0, columnSpan: 1);
             PositionCard(PlayerCard, row: 2, column: 1, columnSpan: 1);
             PositionCard(PresetsCard, row: 3, column: 0, columnSpan: 2);
-            PositionCard(RecentsCard, row: 4, column: 0, columnSpan: 2);
         }
         else
         {
@@ -78,7 +76,6 @@ public partial class MainPage : ContentPage
             PositionCard(NowPlayingCard, row: 2, column: 0, columnSpan: 1);
             PositionCard(PlayerCard, row: 3, column: 0, columnSpan: 1);
             PositionCard(PresetsCard, row: 4, column: 0, columnSpan: 1);
-            PositionCard(RecentsCard, row: 5, column: 0, columnSpan: 1);
         }
     }
 

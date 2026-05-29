@@ -89,7 +89,7 @@
                   Padding="20,20,20,32"
                   RowSpacing="14"
                   ColumnSpacing="14"
-                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto"
                   HorizontalOptions="Center"
                   MaximumWidthRequest="1200">
 
@@ -310,7 +310,7 @@
                                 <Label Text="Speaker is asleep"
                                        FontSize="20"
                                        FontAttributes="Bold"/>
-                                <Label Text="Tap Turn on to wake it. Recently played stations and presets stay ready."
+                                <Label Text="Tap Turn on to wake it. Your presets stay ready."
                                        Style="{StaticResource MutedHint}"/>
                             </VerticalStackLayout>
                         </Grid>
@@ -555,45 +555,6 @@
                                                 CommandParameter="{Binding}"
                                                 SemanticProperties.Description="{Binding Title}"
                                                 SemanticProperties.Hint="Play this preset"/>
-                                    </Border>
-                                </DataTemplate>
-                            </CollectionView.ItemTemplate>
-                        </CollectionView>
-                    </VerticalStackLayout>
-                </Border>
-
-                <!-- RECENTS — only visible when populated -->
-                <Border x:Name="RecentsCard"
-                        Style="{StaticResource Card}"
-                        IsVisible="{Binding Recents.Count, Converter={StaticResource StringNotEmptyConverter}}">
-                    <VerticalStackLayout Spacing="12">
-                        <Label Text="RECENTLY PLAYED" Style="{StaticResource SectionEyebrow}"/>
-                        <CollectionView AutomationId="MainRecentsList"
-                                        ItemsSource="{Binding Recents}"
-                                        SelectionMode="None"
-                                        HeightRequest="76">
-                            <CollectionView.ItemsLayout>
-                                <LinearItemsLayout Orientation="Horizontal" ItemSpacing="10"/>
-                            </CollectionView.ItemsLayout>
-                            <CollectionView.ItemTemplate>
-                                <DataTemplate x:DataType="vm:RecentViewItem">
-                                    <Border StrokeShape="RoundRectangle 10"
-                                            StrokeThickness="1"
-                                            Stroke="{AppThemeBinding Light=#E4E6EE, Dark=#26283A}"
-                                            BackgroundColor="{AppThemeBinding Light=#F7F8FC, Dark=#1F212C}">
-                                        <Button Text="{Binding Title}"
-                                                FontSize="12.5"
-                                                HeightRequest="72"
-                                                WidthRequest="200"
-                                                Padding="12,0"
-                                                LineBreakMode="WordWrap"
-                                                BackgroundColor="Transparent"
-                                                TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F3FA}"
-                                                BorderWidth="0"
-                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainViewModel}}, Path=PlayRecentCommand}"
-                                                CommandParameter="{Binding}"
-                                                SemanticProperties.Description="{Binding Title}"
-                                                SemanticProperties.Hint="Replay this recently-played station"/>
                                     </Border>
                                 </DataTemplate>
                             </CollectionView.ItemTemplate>
