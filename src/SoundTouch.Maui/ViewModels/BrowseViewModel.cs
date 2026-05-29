@@ -393,6 +393,11 @@ public partial class BrowseViewModel : ObservableObject
                 "soundtouch.content.play_browse_result",
                 row.Title);
             ShowStatus($"Sent: {row.Title}");
+            IsBusy = false;
+            // Pop back to the player so the user sees the new now-playing
+            // state instead of being stranded on the browse list.
+            await Shell.Current.GoToAsync("..");
+            return;
         }
         catch (Exception ex)
         {

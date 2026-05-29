@@ -18,7 +18,7 @@ public partial class MainViewModel : ObservableObject
     private readonly ILogger<MainViewModel> _logger;
 
     [ObservableProperty]
-    private string _deviceName = "—";
+    private string _deviceName = string.Empty;
 
     [ObservableProperty]
     private string _deviceType = string.Empty;
@@ -65,19 +65,6 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private int _volumeLevel;
 
-
-    [ObservableProperty]
-    private int _bassLevel;
-
-    [ObservableProperty]
-    private int _bassMin = -9;
-
-    [ObservableProperty]
-    private int _bassMax = 0;
-
-    [ObservableProperty]
-    private bool _bassAvailable;
-
     [ObservableProperty]
     private bool _canSavePreset;
 
@@ -91,16 +78,14 @@ public partial class MainViewModel : ObservableObject
     // onto it so "Save as preset" can replay the same item into a slot.
     private ContentItem? _currentContentItem;
 
-    // Timestamps of the last local slider edit. While a refresh is in
-    // flight, we suppress overwriting Volume/Bass from the speaker for
-    // ~1.2s so the knob doesn't jump back to the previous server value
-    // while the user is still dragging.
+    // Timestamp of the last local volume slider edit. While a refresh
+    // is in flight we suppress overwriting VolumeLevel from the speaker
+    // for ~1.2s so the knob doesn't jump back to the previous server
+    // value while the user is still dragging.
     private DateTime _lastLocalVolumeEdit = DateTime.MinValue;
-    private DateTime _lastLocalBassEdit = DateTime.MinValue;
     private static readonly TimeSpan LocalEditHoldOff = TimeSpan.FromMilliseconds(1200);
 
     public ObservableCollection<PresetViewItem> Presets { get; } = new();
-    public ObservableCollection<RecentViewItem> Recents { get; } = new();
 
     private readonly SpeakerStateTracker _stateTracker;
     private readonly SpeakerRecovery _recovery;
@@ -121,9 +106,7 @@ public partial class MainViewModel : ObservableObject
         // Subscribe to real-time WebSocket push updates from the speaker.
         _webSocket.VolumeUpdated += OnWebSocketVolumeUpdated;
         _webSocket.NowPlayingUpdated += OnWebSocketNowPlayingUpdated;
-        _webSocket.BassUpdated += OnWebSocketBassUpdated;
         _webSocket.PresetsUpdated += OnWebSocketPresetsUpdated;
-        _webSocket.RecentsUpdated += OnWebSocketRecentsUpdated;
         _webSocket.ConnectionChanged += OnWebSocketConnectionChanged;
 
         _stateTracker.InvalidSourceChanged += OnInvalidSourceChanged;
@@ -195,26 +178,10 @@ public partial class MainViewModel : ObservableObject
         MainThread.BeginInvokeOnMainThread(() => ApplyNowPlaying(np));
     }
 
-    private void OnWebSocketBassUpdated(Models.Bass bass)
-    {
-        MainThread.BeginInvokeOnMainThread(() =>
-        {
-            if (DateTime.UtcNow - _lastLocalBassEdit > LocalEditHoldOff)
-            {
-                BassLevel = bass.ActualBass;
-            }
-        });
-    }
-
     private void OnWebSocketPresetsUpdated()
     {
         // Reload presets from the HTTP API on a background thread.
         _ = MainThread.InvokeOnMainThreadAsync(() => LoadPresetsAsync());
-    }
-
-    private void OnWebSocketRecentsUpdated()
-    {
-        _ = MainThread.InvokeOnMainThreadAsync(() => LoadRecentsAsync());
     }
 
     [RelayCommand]
@@ -256,39 +223,7 @@ public partial class MainViewModel : ObservableObject
                 VolumeLevel = vol.ActualVolume;
             }
 
-
-            try
-            {
-                var caps = await _client.GetBassCapabilitiesAsync();
-                BassAvailable = caps.BassAvailable;
-                BassMin = caps.BassMin;
-                BassMax = caps.BassMax;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Bass capabilities probe failed; hiding bass control.");
-                BassAvailable = false;
-            }
-
-            if (BassAvailable)
-            {
-                try
-                {
-                    var bass = await _client.GetBassAsync();
-                    if (DateTime.UtcNow - _lastLocalBassEdit > LocalEditHoldOff)
-                    {
-                        BassLevel = bass.ActualBass;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Bass level read failed; hiding bass control.");
-                    BassAvailable = false;
-                }
-            }
-
             await LoadPresetsAsync();
-            await LoadRecentsAsync();
 
             if (!string.IsNullOrWhiteSpace(SettingsService.Host))
             {
@@ -338,10 +273,16 @@ public partial class MainViewModel : ObservableObject
     {
         Source = now.Source ?? string.Empty;
         IsStandby = now.IsStandby;
-        Track = now.Track ?? string.Empty;
+        var rawTrack = now.Track ?? string.Empty;
+        var rawStation = now.StationName ?? string.Empty;
+        // Radio sources commonly echo the station name into both Track
+        // and StationName. Dedupe so the hero card doesn't repeat itself.
+        Track = string.Equals(rawTrack.Trim(), rawStation.Trim(), StringComparison.OrdinalIgnoreCase)
+            ? string.Empty
+            : rawTrack;
         Artist = now.Artist ?? string.Empty;
         Album = now.Album ?? string.Empty;
-        StationName = now.StationName ?? string.Empty;
+        StationName = rawStation;
         Description = now.Description ?? string.Empty;
         PlayStatus = now.PlayStatus ?? string.Empty;
         ArtUrl = ArtworkUrlNormalizer.Normalize(now.Art?.Url);
@@ -485,83 +426,6 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-    private async Task LoadRecentsAsync()
-    {
-        try
-        {
-            var recents = await _client.GetRecentsAsync();
-            // The speaker emits a fresh <recent/> per playback session,
-            // including back-to-back duplicates when a stream rebuffers.
-            // Dedupe by ContentItem.Location so the panel shows distinct
-            // stations, ordered by most-recent first.
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var ordered = recents.Items
-                .Where(r => r.ContentItem is not null
-                            && !string.IsNullOrWhiteSpace(r.ContentItem.ItemName))
-                .OrderByDescending(r => r.UtcTime)
-                .ToList();
-            var recentItems = new List<RecentViewItem>(capacity: Math.Min(ordered.Count, 12));
-            foreach (var r in ordered)
-            {
-                var key = r.ContentItem!.Location ?? r.ContentItem.ItemName;
-                if (!seen.Add(key)) continue;
-                recentItems.Add(new RecentViewItem
-                {
-                    Title = r.ContentItem.ItemName,
-                    Source = r.ContentItem.Source,
-                    Location = r.ContentItem.Location,
-                    Type = r.ContentItem.Type,
-                    SourceAccount = r.ContentItem.SourceAccount,
-                    ContainerArt = ArtworkUrlNormalizer.Normalize(r.ContentItem.ContainerArt),
-                });
-                if (recentItems.Count >= 12) break;
-            }
-
-            await MainThread.InvokeOnMainThreadAsync(() =>
-            {
-                Recents.Clear();
-                foreach (var item in recentItems)
-                {
-                    Recents.Add(item);
-                }
-            });
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Recents load failed; recents section may be stale.");
-        }
-    }
-
-    [RelayCommand]
-    private async Task PlayRecentAsync(RecentViewItem? recent)
-    {
-        if (recent is null || string.IsNullOrEmpty(recent.Location)) return;
-        var confirm = await _dialogs.ConfirmAsync(
-            "Play this station?",
-            $"Start playing \"{recent.Title}\" on the speaker?",
-            "Play",
-            "Cancel");
-        if (!confirm) return;
-        await SafeAsync(
-            () => _client.SelectContentItemAsync(
-                source: recent.Source ?? "URL",
-                type: recent.Type ?? "stationurl",
-                location: recent.Location,
-                itemName: recent.Title,
-                sourceAccount: recent.SourceAccount,
-                containerArt: recent.ContainerArt,
-                isPresetable: true),
-            recent.Title,
-            "soundtouch.content.play_recent",
-            activity =>
-            {
-                activity.SetTag("soundtouch.content.title", recent.Title);
-                activity.SetTag("soundtouch.content.source", recent.Source ?? "URL");
-                activity.SetTag("soundtouch.content.type", recent.Type ?? "stationurl");
-                activity.SetTag("soundtouch.action.origin", "recent");
-            });
-    }
-
     [RelayCommand]
     private async Task PlayPauseAsync()
     {
@@ -639,8 +503,6 @@ public partial class MainViewModel : ObservableObject
     // slider, but still always lands on the value they finally chose.
     private int? _pendingVolume;
     private bool _volumeSendInFlight;
-    private int? _pendingBass;
-    private bool _bassSendInFlight;
 
     public Task SetVolumeAsync(int level)
     {
@@ -669,38 +531,6 @@ public partial class MainViewModel : ObservableObject
         finally
         {
             _volumeSendInFlight = false;
-        }
-    }
-
-    public Task SetBassAsync(int level)
-    {
-        if (!BassAvailable)
-            return Task.CompletedTask;
-        BassLevel = level;
-        _lastLocalBassEdit = DateTime.UtcNow;
-        _pendingBass = level;
-        return DrainBassAsync();
-    }
-
-    private async Task DrainBassAsync()
-    {
-        if (_bassSendInFlight) return;
-        _bassSendInFlight = true;
-        try
-        {
-            while (_pendingBass is int target)
-            {
-                _pendingBass = null;
-                await SafeOneShotAsync(
-                    () => _client.SetBassAsync(target),
-                    $"Bass {target}",
-                    "soundtouch.audio.bass.set",
-                    activity => activity.SetTag("soundtouch.audio.bass.level", target));
-            }
-        }
-        finally
-        {
-            _bassSendInFlight = false;
         }
     }
 
@@ -837,23 +667,3 @@ public partial class PresetViewItem : ObservableObject
     private bool _isCurrent;
 }
 
-public partial class RecentViewItem : ObservableObject
-{
-    [ObservableProperty]
-    private string _title = string.Empty;
-
-    [ObservableProperty]
-    private string? _source;
-
-    [ObservableProperty]
-    private string? _type;
-
-    [ObservableProperty]
-    private string? _location;
-
-    [ObservableProperty]
-    private string? _sourceAccount;
-
-    [ObservableProperty]
-    private string? _containerArt;
-}

@@ -24,11 +24,14 @@ public sealed class NowPlayingArtVisibleConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (value is string s && !string.IsNullOrWhiteSpace(s))
-        {
-            return s.StartsWith("http", StringComparison.OrdinalIgnoreCase);
-        }
-        return false;
+        var hasArt = value is string s
+                     && !string.IsNullOrWhiteSpace(s)
+                     && s.StartsWith("http", StringComparison.OrdinalIgnoreCase);
+        // ConverterParameter=Invert flips the result so the same bindable
+        // drives the artwork image (true) and the placeholder emoji (false).
+        var invert = parameter is string p
+                     && string.Equals(p, "Invert", StringComparison.OrdinalIgnoreCase);
+        return invert ? !hasArt : hasArt;
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
