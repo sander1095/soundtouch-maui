@@ -1,4 +1,5 @@
-using System.Xml.Linq;
+using SoundTouchMaui.Emulator;
+using SoundTouchMaui.Emulator.Models;
 
 public sealed class SpeakerState
 {
@@ -6,9 +7,9 @@ public sealed class SpeakerState
 
     private readonly object _gate = new();
     private readonly ILogger<SpeakerState> _logger;
-    private readonly Dictionary<int, SpeakerContentItem?> _presets;
-    private readonly List<SpeakerSourceItem> _sources;
-    private readonly List<RecentEntry> _recents;
+    private readonly Dictionary<int, ContentItemModel?> _presets;
+    private readonly List<SourceItemModel> _sources;
+    private readonly List<RecentModel> _recents;
 
     private NowPlayingState _nowPlaying;
     private NowPlayingState? _lastActiveNowPlaying;
@@ -25,29 +26,32 @@ public sealed class SpeakerState
 
         _sources =
         [
-            new SpeakerSourceItem("AUX", string.Empty, "READY", true, true, "AUX IN"),
-            new SpeakerSourceItem("BLUETOOTH", string.Empty, "READY", true, true, "Bluetooth"),
-            new SpeakerSourceItem("TUNEIN", string.Empty, "READY", false, true, "TuneIn"),
+            new SourceItemModel { Source = "AUX", SourceAccount = string.Empty, Status = "READY", IsLocal = true, MultiRoomAllowed = true, DisplayName = "AUX IN" },
+            new SourceItemModel { Source = "BLUETOOTH", SourceAccount = string.Empty, Status = "READY", IsLocal = true, MultiRoomAllowed = true, DisplayName = "Bluetooth" },
+            new SourceItemModel { Source = "TUNEIN", SourceAccount = string.Empty, Status = "READY", IsLocal = false, MultiRoomAllowed = true, DisplayName = "TuneIn" },
         ];
 
-        _presets = new Dictionary<int, SpeakerContentItem?>
+        _presets = new Dictionary<int, ContentItemModel?>
         {
-            [1] = new SpeakerContentItem(
-                "TUNEIN",
-                "stationurl",
-                "/v1/playback/station/s25111",
-                string.Empty,
-                true,
-                "Radio 538",
-                "http://example.com/radio538.png"),
-            [2] = new SpeakerContentItem(
-                "TUNEIN",
-                "stationurl",
-                "/v1/playback/station/s6839",
-                string.Empty,
-                true,
-                "BBC Radio 1",
-                string.Empty),
+            [1] = new ContentItemModel
+            {
+                Source = "TUNEIN",
+                Type = "stationurl",
+                Location = "/v1/playback/station/s25111",
+                SourceAccount = string.Empty,
+                IsPresetable = true,
+                ItemName = "Radio 538",
+                ContainerArt = "http://example.com/radio538.png",
+            },
+            [2] = new ContentItemModel
+            {
+                Source = "TUNEIN",
+                Type = "stationurl",
+                Location = "/v1/playback/station/s6839",
+                SourceAccount = string.Empty,
+                IsPresetable = true,
+                ItemName = "BBC Radio 1",
+            },
             [3] = null,
             [4] = null,
             [5] = null,
@@ -56,128 +60,120 @@ public sealed class SpeakerState
 
         _recents =
         [
-            new RecentEntry(
-                "1",
-                1716000000,
-                new SpeakerContentItem(
-                    "TUNEIN",
-                    "stationurl",
-                    "/v1/playback/station/s25111",
-                    string.Empty,
-                    true,
-                    "Radio 538",
-                    string.Empty)),
+            new RecentModel
+            {
+                DeviceId = DeviceId,
+                UtcTime = 1716000000,
+                Id = "1",
+                ContentItem = new ContentItemModel
+                {
+                    Source = "TUNEIN",
+                    Type = "stationurl",
+                    Location = "/v1/playback/station/s25111",
+                    SourceAccount = string.Empty,
+                    IsPresetable = true,
+                    ItemName = "Radio 538",
+                },
+            },
         ];
 
         _nowPlaying = CreateStandbyState();
     }
 
-    public string GetInfoXml()
+    public InfoResponse GetInfo()
     {
-        var xml = new XElement("info",
-            new XAttribute("deviceID", DeviceId),
-            new XElement("name", "Emulator Speaker"),
-            new XElement("type", "SoundTouch Emulator"),
-            new XElement("margeAccountUUID", "emulator-uuid"),
-            new XElement("margeURL", "http://localhost"),
-            new XElement("components",
-                new XElement("component",
-                    new XElement("componentCategory", "SCM"),
-                    new XElement("softwareVersion", "1.0.0.0"),
-                    new XElement("serialNumber", DeviceId))),
-            new XElement("networkInfo",
-                new XAttribute("type", "WIFI"),
-                new XElement("macAddress", "00:11:22:33:44:55"),
-                new XElement("ipAddress", "127.0.0.1")));
-
-        return Serialize(xml);
+        return new InfoResponse
+        {
+            DeviceId = DeviceId,
+            Name = "Emulator Speaker",
+            Type = "SoundTouch Emulator",
+            MargeAccountUUID = "emulator-uuid",
+            MargeURL = "http://localhost",
+            Components = new ComponentsModel
+            {
+                Component = new ComponentModel
+                {
+                    ComponentCategory = "SCM",
+                    SoftwareVersion = "1.0.0.0",
+                    SerialNumber = DeviceId,
+                }
+            },
+            NetworkInfo = new NetworkInfoModel
+            {
+                Type = "WIFI",
+                MacAddress = "00:11:22:33:44:55",
+                IpAddress = "127.0.0.1",
+            }
+        };
     }
 
-    public string GetNowPlayingXml()
+    public NowPlayingResponse GetNowPlaying()
     {
         lock (_gate)
         {
-            return Serialize(BuildNowPlayingElement(_nowPlaying, includeDeviceId: true));
+            return BuildNowPlayingResponse(_nowPlaying, includeDeviceId: true);
         }
     }
 
-    public string GetVolumeXml()
+    public VolumeResponse GetVolume()
     {
         lock (_gate)
         {
-            return Serialize(BuildVolumeElement(includeDeviceId: true));
+            return BuildVolumeResponse(includeDeviceId: true);
         }
     }
 
-    public string GetBassXml()
+    public BassResponse GetBass()
     {
         lock (_gate)
         {
-            return Serialize(BuildBassElement(includeDeviceId: true));
+            return BuildBassResponse(includeDeviceId: true);
         }
     }
 
-    public string GetBassCapabilitiesXml()
+    public BassCapabilitiesResponse GetBassCapabilities()
     {
-        var xml = new XElement("bassCapabilities",
-            new XAttribute("deviceID", DeviceId),
-            new XElement("bassAvailable", true),
-            new XElement("bassMin", -9),
-            new XElement("bassMax", 0),
-            new XElement("bassDefault", 0));
-
-        return Serialize(xml);
+        return new BassCapabilitiesResponse
+        {
+            DeviceId = DeviceId,
+            BassAvailable = true,
+            BassMin = -9,
+            BassMax = 0,
+            BassDefault = 0,
+        };
     }
 
-    public string GetPresetsXml()
+    public PresetsResponse GetPresets()
     {
         lock (_gate)
         {
-            var xml = new XElement("presets",
-                Enumerable.Range(1, 6)
-                    .Select(index => _presets[index] is { } preset
-                        ? new XElement("preset",
-                            new XAttribute("id", index),
-                            BuildContentItemElement(preset, "ContentItem"))
-                        : null)
-                    .Where(element => element is not null));
-
-            return Serialize(xml);
+            return new PresetsResponse
+            {
+                Presets = Enumerable.Range(1, 6)
+                    .Where(i => _presets[i] is not null)
+                    .Select(i => new PresetModel { Id = i, ContentItem = _presets[i] })
+                    .ToList()
+            };
         }
     }
 
-    public string GetSourcesXml()
+    public SourcesResponse GetSources()
     {
         lock (_gate)
         {
-            var xml = new XElement("sources",
-                new XAttribute("deviceID", DeviceId),
-                _sources.Select(source =>
-                    new XElement("sourceItem",
-                        new XAttribute("source", source.Source),
-                        new XAttribute("sourceAccount", source.SourceAccount),
-                        new XAttribute("status", source.Status),
-                        new XAttribute("isLocal", source.IsLocal),
-                        new XAttribute("multiroomallowed", source.MultiRoomAllowed),
-                        source.DisplayName)));
-
-            return Serialize(xml);
+            return new SourcesResponse
+            {
+                DeviceId = DeviceId,
+                SourceItems = _sources.ToList()
+            };
         }
     }
 
-    public string GetRecentsXml()
+    public RecentsResponse GetRecents()
     {
         lock (_gate)
         {
-            var xml = new XElement("recents",
-                _recents.Select(recent =>
-                    new XElement("recent",
-                        new XAttribute("deviceID", DeviceId),
-                        new XAttribute("utcTime", recent.UtcTime),
-                        new XAttribute("id", recent.Id),
-                        BuildContentItemElement(recent.ContentItem, "contentItem"))));
-
-            return Serialize(xml);
+            return new RecentsResponse { Recents = _recents.ToList() };
         }
     }
 
@@ -246,7 +242,7 @@ public sealed class SpeakerState
         }
     }
 
-    public SpeakerUpdate SelectContentItem(SpeakerContentItem contentItem)
+    public SpeakerUpdate SelectContentItem(ContentItemModel contentItem)
     {
         lock (_gate)
         {
@@ -268,11 +264,13 @@ public sealed class SpeakerState
         }
     }
 
-    public SpeakerUpdate StorePreset(int presetId, SpeakerContentItem contentItem)
+    public SpeakerUpdate StorePreset(int presetId, ContentItemModel contentItem)
     {
         lock (_gate)
         {
-            _presets[presetId] = NormalizeContentItem(contentItem) with { IsPresetable = true };
+            var normalized = NormalizeContentItem(contentItem);
+            normalized.IsPresetable = true;
+            _presets[presetId] = normalized;
             _logger.LogInformation("Stored preset {PresetId}", presetId);
             return CreateUpdateLocked(presetsChanged: true);
         }
@@ -376,7 +374,7 @@ public sealed class SpeakerState
         return CreateUpdateLocked(nowPlayingChanged: true, recentsChanged: true);
     }
 
-    private void AddRecentLocked(SpeakerContentItem contentItem)
+    private void AddRecentLocked(ContentItemModel contentItem)
     {
         if (string.Equals(contentItem.Source, "STANDBY", StringComparison.OrdinalIgnoreCase))
         {
@@ -387,10 +385,13 @@ public sealed class SpeakerState
             string.Equals(existing.ContentItem.Source, contentItem.Source, StringComparison.OrdinalIgnoreCase) &&
             string.Equals(existing.ContentItem.Location, contentItem.Location, StringComparison.OrdinalIgnoreCase));
 
-        _recents.Insert(0, new RecentEntry(
-            Interlocked.Increment(ref _nextRecentId).ToString(),
-            DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
-            contentItem));
+        _recents.Insert(0, new RecentModel
+        {
+            DeviceId = DeviceId,
+            UtcTime = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+            Id = Interlocked.Increment(ref _nextRecentId).ToString(),
+            ContentItem = contentItem,
+        });
 
         if (_recents.Count > 10)
         {
@@ -406,80 +407,51 @@ public sealed class SpeakerState
         bool recentsChanged = false)
     {
         return new SpeakerUpdate(
-            volumeChanged ? Serialize(BuildVolumeElement(includeDeviceId: false)) : null,
-            bassChanged ? Serialize(BuildBassElement(includeDeviceId: false)) : null,
-            nowPlayingChanged ? Serialize(BuildNowPlayingElement(_nowPlaying, includeDeviceId: false)) : null,
-            presetsChanged ? GetPresetsXml() : null,
-            recentsChanged ? GetRecentsXml() : null);
+            volumeChanged ? XmlHelper.Serialize(BuildVolumeResponse(includeDeviceId: false)) : null,
+            bassChanged ? XmlHelper.Serialize(BuildBassResponse(includeDeviceId: false)) : null,
+            nowPlayingChanged ? XmlHelper.Serialize(BuildNowPlayingResponse(_nowPlaying, includeDeviceId: false)) : null,
+            presetsChanged ? XmlHelper.Serialize(GetPresets()) : null,
+            recentsChanged ? XmlHelper.Serialize(GetRecents()) : null);
     }
 
-    private XElement BuildVolumeElement(bool includeDeviceId)
-        => new XElement("volume",
-            includeDeviceId ? new XAttribute("deviceID", DeviceId) : null,
-            new XElement("targetvolume", _targetVolume),
-            new XElement("actualvolume", _actualVolume),
-            new XElement("muteenabled", _muteEnabled));
-
-    private XElement BuildBassElement(bool includeDeviceId)
-        => new XElement("bass",
-            includeDeviceId ? new XAttribute("deviceID", DeviceId) : null,
-            new XElement("targetbass", _targetBass),
-            new XElement("actualbass", _actualBass));
-
-    private static XElement BuildNowPlayingElement(NowPlayingState nowPlaying, bool includeDeviceId)
-        => new XElement("nowPlaying",
-            includeDeviceId ? new XAttribute("deviceID", DeviceId) : null,
-            new XAttribute("source", nowPlaying.Source),
-            new XAttribute("sourceAccount", nowPlaying.SourceAccount),
-            BuildContentItemElement(nowPlaying.ContentItem, "ContentItem"),
-            new XElement("track", nowPlaying.Track),
-            new XElement("artist", nowPlaying.Artist),
-            new XElement("album", nowPlaying.Album),
-            new XElement("stationName", nowPlaying.StationName),
-            new XElement("art",
-                new XAttribute("artImageStatus", nowPlaying.ArtImageStatus),
-                nowPlaying.Art),
-            new XElement("playStatus", nowPlaying.PlayStatus),
-            new XElement("streamType", nowPlaying.StreamType));
-
-    private static XElement BuildContentItemElement(SpeakerContentItem contentItem, string elementName)
-    {
-        var element = new XElement(elementName,
-            new XAttribute("source", contentItem.Source),
-            new XAttribute("type", contentItem.Type),
-            new XAttribute("location", contentItem.Location),
-            new XAttribute("sourceAccount", contentItem.SourceAccount),
-            new XAttribute("isPresetable", contentItem.IsPresetable),
-            new XElement("itemName", contentItem.ItemName));
-
-        if (!string.IsNullOrWhiteSpace(contentItem.ContainerArt))
+    private VolumeResponse BuildVolumeResponse(bool includeDeviceId)
+        => new()
         {
-            element.Add(new XElement("containerArt", contentItem.ContainerArt));
-        }
-
-        return element;
-    }
-
-    private static SpeakerContentItem NormalizeContentItem(SpeakerContentItem contentItem)
-    {
-        var source = string.IsNullOrWhiteSpace(contentItem.Source) ? "UNKNOWN" : contentItem.Source.Trim();
-        var itemName = string.IsNullOrWhiteSpace(contentItem.ItemName) ? source : contentItem.ItemName.Trim();
-        return contentItem with
-        {
-            Source = source,
-            Type = contentItem.Type?.Trim() ?? string.Empty,
-            Location = contentItem.Location?.Trim() ?? string.Empty,
-            SourceAccount = contentItem.SourceAccount?.Trim() ?? string.Empty,
-            ItemName = itemName,
-            ContainerArt = contentItem.ContainerArt?.Trim() ?? string.Empty,
+            DeviceId = includeDeviceId ? DeviceId : string.Empty,
+            TargetVolume = _targetVolume,
+            ActualVolume = _actualVolume,
+            MuteEnabled = _muteEnabled,
         };
-    }
+
+    private BassResponse BuildBassResponse(bool includeDeviceId)
+        => new()
+        {
+            DeviceId = includeDeviceId ? DeviceId : string.Empty,
+            TargetBass = _targetBass,
+            ActualBass = _actualBass,
+        };
+
+    private static NowPlayingResponse BuildNowPlayingResponse(NowPlayingState nowPlaying, bool includeDeviceId)
+        => new()
+        {
+            DeviceId = includeDeviceId ? DeviceId : string.Empty,
+            Source = nowPlaying.Source,
+            SourceAccount = nowPlaying.SourceAccount,
+            ContentItem = nowPlaying.ContentItem,
+            Track = nowPlaying.Track,
+            Artist = nowPlaying.Artist,
+            Album = nowPlaying.Album,
+            StationName = nowPlaying.StationName,
+            Art = new ArtModel { ArtImageStatus = nowPlaying.ArtImageStatus, Url = nowPlaying.Art },
+            PlayStatus = nowPlaying.PlayStatus,
+            StreamType = nowPlaying.StreamType,
+        };
 
     private static NowPlayingState CreateStandbyState()
         => new(
             "STANDBY",
             string.Empty,
-            new SpeakerContentItem("STANDBY", string.Empty, string.Empty, string.Empty, false, string.Empty, string.Empty),
+            new ContentItemModel { Source = "STANDBY" },
             string.Empty,
             string.Empty,
             string.Empty,
@@ -489,9 +461,8 @@ public sealed class SpeakerState
             "STOP_STATE",
             string.Empty);
 
-    private static NowPlayingState CreateNowPlayingState(SpeakerContentItem contentItem, string playStatus)
+    private static NowPlayingState CreateNowPlayingState(ContentItemModel contentItem, string playStatus)
     {
-        var stationName = contentItem.ItemName;
         return new NowPlayingState(
             contentItem.Source,
             contentItem.SourceAccount,
@@ -499,15 +470,28 @@ public sealed class SpeakerState
             string.Empty,
             string.Empty,
             string.Empty,
-            stationName,
-            contentItem.ContainerArt,
+            contentItem.ItemName,
+            contentItem.ContainerArt ?? string.Empty,
             string.IsNullOrWhiteSpace(contentItem.ContainerArt) ? "INVALID" : "SHOW",
             playStatus,
             string.Empty);
     }
 
-    private static string Serialize(XElement element)
-        => element.ToString(SaveOptions.DisableFormatting);
+    private static ContentItemModel NormalizeContentItem(ContentItemModel contentItem)
+    {
+        var source = string.IsNullOrWhiteSpace(contentItem.Source) ? "UNKNOWN" : contentItem.Source.Trim();
+        var itemName = string.IsNullOrWhiteSpace(contentItem.ItemName) ? source : contentItem.ItemName.Trim();
+        return new ContentItemModel
+        {
+            Source = source,
+            Type = contentItem.Type?.Trim() ?? string.Empty,
+            Location = contentItem.Location?.Trim() ?? string.Empty,
+            SourceAccount = contentItem.SourceAccount?.Trim() ?? string.Empty,
+            IsPresetable = contentItem.IsPresetable,
+            ItemName = itemName,
+            ContainerArt = contentItem.ContainerArt?.Trim(),
+        };
+    }
 }
 
 public sealed record SpeakerUpdate(
@@ -527,44 +511,10 @@ public sealed record SpeakerUpdate(
         RecentsXml is not null;
 }
 
-public sealed record SpeakerContentItem(
-    string Source,
-    string Type,
-    string Location,
-    string SourceAccount,
-    bool IsPresetable,
-    string ItemName,
-    string ContainerArt)
-{
-    public static SpeakerContentItem FromElement(XElement element)
-    {
-        bool.TryParse((string?)element.Attribute("isPresetable"), out var isPresetable);
-
-        return new SpeakerContentItem(
-            (string?)element.Attribute("source") ?? string.Empty,
-            (string?)element.Attribute("type") ?? string.Empty,
-            (string?)element.Attribute("location") ?? string.Empty,
-            (string?)element.Attribute("sourceAccount") ?? string.Empty,
-            isPresetable,
-            (string?)element.Element("itemName") ?? string.Empty,
-            (string?)element.Element("containerArt") ?? string.Empty);
-    }
-}
-
-public sealed record SpeakerSourceItem(
-    string Source,
-    string SourceAccount,
-    string Status,
-    bool IsLocal,
-    bool MultiRoomAllowed,
-    string DisplayName);
-
-public sealed record RecentEntry(string Id, long UtcTime, SpeakerContentItem ContentItem);
-
 public sealed record NowPlayingState(
     string Source,
     string SourceAccount,
-    SpeakerContentItem ContentItem,
+    ContentItemModel ContentItem,
     string Track,
     string Artist,
     string Album,

@@ -1,8 +1,7 @@
 {
   "openapi": "3.1.1",
   "info": {
-    "title": "SoundTouch Emulator API",
-    "description": "Emulates the Bose SoundTouch speaker HTTP control API. All request/response bodies use application/xml.",
+    "title": "SoundTouchMaui.Emulator | v1",
     "version": "1.0.0"
   },
   "paths": {
@@ -19,9 +18,8 @@
             "content": {
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/Info"
-                },
-                "example": "<info deviceID=\"EMULATOR001\"><name>Emulator Speaker</name><type>SoundTouch Emulator</type><margeAccountUUID>emulator-uuid</margeAccountUUID><margeURL>http://localhost</margeURL><components><component><componentCategory>SCM</componentCategory><softwareVersion>1.0.0.0</softwareVersion><serialNumber>EMULATOR001</serialNumber></component></components><networkInfo type=\"WIFI\"><macAddress>00:11:22:33:44:55</macAddress><ipAddress>127.0.0.1</ipAddress></networkInfo></info>"
+                  "$ref": "#/components/schemas/InfoResponse"
+                }
               }
             }
           }
@@ -41,9 +39,8 @@
             "content": {
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/NowPlaying"
-                },
-                "example": "<nowPlaying deviceID=\"EMULATOR001\" source=\"TUNEIN\" sourceAccount=\"\"><ContentItem source=\"TUNEIN\" type=\"stationurl\" location=\"/v1/playback/station/s25111\" sourceAccount=\"\" isPresetable=\"true\"><itemName>Radio 538</itemName></ContentItem><track></track><artist></artist><album></album><stationName>Radio 538</stationName><art artImageStatus=\"INVALID\"></art><playStatus>PLAY_STATE</playStatus><streamType></streamType></nowPlaying>"
+                  "$ref": "#/components/schemas/NowPlayingResponse"
+                }
               }
             }
           }
@@ -63,9 +60,8 @@
             "content": {
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/Volume"
-                },
-                "example": "<volume deviceID=\"EMULATOR001\"><targetvolume>30</targetvolume><actualvolume>30</actualvolume><muteenabled>false</muteenabled></volume>"
+                  "$ref": "#/components/schemas/VolumeResponse"
+                }
               }
             }
           }
@@ -81,9 +77,8 @@
           "content": {
             "application/xml": {
               "schema": {
-                "$ref": "#/components/schemas/VolumeSet"
-              },
-              "example": "<volume>30</volume>"
+                "$ref": "#/components/schemas/VolumeSetRequest"
+              }
             }
           },
           "required": true
@@ -108,9 +103,8 @@
             "content": {
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/Bass"
-                },
-                "example": "<bass deviceID=\"EMULATOR001\"><targetbass>0</targetbass><actualbass>0</actualbass></bass>"
+                  "$ref": "#/components/schemas/BassResponse"
+                }
               }
             }
           }
@@ -126,9 +120,8 @@
           "content": {
             "application/xml": {
               "schema": {
-                "$ref": "#/components/schemas/BassSet"
-              },
-              "example": "<bass>-3</bass>"
+                "$ref": "#/components/schemas/BassSetRequest"
+              }
             }
           },
           "required": true
@@ -153,9 +146,8 @@
             "content": {
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/BassCapabilities"
-                },
-                "example": "<bassCapabilities deviceID=\"EMULATOR001\"><bassAvailable>true</bassAvailable><bassMin>-9</bassMin><bassMax>0</bassMax><bassDefault>0</bassDefault></bassCapabilities>"
+                  "$ref": "#/components/schemas/BassCapabilitiesResponse"
+                }
               }
             }
           }
@@ -175,9 +167,8 @@
             "content": {
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/Presets"
-                },
-                "example": "<presets><preset id=\"1\"><ContentItem source=\"TUNEIN\" type=\"stationurl\" location=\"/v1/playback/station/s25111\" sourceAccount=\"\" isPresetable=\"true\"><itemName>Radio 538</itemName></ContentItem></preset><preset id=\"2\"><ContentItem source=\"TUNEIN\" type=\"stationurl\" location=\"/v1/playback/station/s6839\" sourceAccount=\"\" isPresetable=\"true\"><itemName>BBC Radio 1</itemName></ContentItem></preset></presets>"
+                  "$ref": "#/components/schemas/PresetsResponse"
+                }
               }
             }
           }
@@ -197,9 +188,8 @@
             "content": {
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/Sources"
-                },
-                "example": "<sources deviceID=\"EMULATOR001\"><sourceItem source=\"AUX\" sourceAccount=\"\" status=\"READY\" isLocal=\"true\" multiroomallowed=\"true\">AUX IN</sourceItem><sourceItem source=\"BLUETOOTH\" sourceAccount=\"\" status=\"READY\" isLocal=\"true\" multiroomallowed=\"true\">Bluetooth</sourceItem><sourceItem source=\"TUNEIN\" sourceAccount=\"\" status=\"READY\" isLocal=\"false\" multiroomallowed=\"true\">TuneIn</sourceItem></sources>"
+                  "$ref": "#/components/schemas/SourcesResponse"
+                }
               }
             }
           }
@@ -219,9 +209,8 @@
             "content": {
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/Recents"
-                },
-                "example": "<recents><recent deviceID=\"EMULATOR001\" utcTime=\"1716000000\" id=\"1\"><contentItem source=\"TUNEIN\" type=\"stationurl\" location=\"/v1/playback/station/s25111\" sourceAccount=\"\" isPresetable=\"true\"><itemName>Radio 538</itemName></contentItem></recent></recents>"
+                  "$ref": "#/components/schemas/RecentsResponse"
+                }
               }
             }
           }
@@ -239,9 +228,8 @@
           "content": {
             "application/xml": {
               "schema": {
-                "$ref": "#/components/schemas/Key"
-              },
-              "example": "<key state=\"press\" sender=\"Gabbo\">PLAY</key>"
+                "$ref": "#/components/schemas/KeyRequest"
+              }
             }
           },
           "required": true
@@ -264,9 +252,8 @@
           "content": {
             "application/xml": {
               "schema": {
-                "$ref": "#/components/schemas/ContentItem"
-              },
-              "example": "<ContentItem source=\"TUNEIN\" type=\"stationurl\" location=\"/v1/playback/station/s25111\" sourceAccount=\"\" isPresetable=\"true\"><itemName>Radio 538</itemName></ContentItem>"
+                "$ref": "#/components/schemas/ContentItemModel"
+              }
             }
           },
           "required": true
@@ -289,9 +276,8 @@
           "content": {
             "application/xml": {
               "schema": {
-                "$ref": "#/components/schemas/PresetStore"
-              },
-              "example": "<preset id=\"1\"><ContentItem source=\"TUNEIN\" type=\"stationurl\" location=\"/v1/playback/station/s25111\" sourceAccount=\"\"><itemName>Radio 538</itemName></ContentItem></preset>"
+                "$ref": "#/components/schemas/PresetStoreRequest"
+              }
             }
           },
           "required": true
@@ -306,476 +292,397 @@
   },
   "components": {
     "schemas": {
-      "Bass": {
+      "ArtModel": {
         "type": "object",
         "properties": {
-          "deviceID": {
-            "type": "string",
-            "xml": {
-              "attribute": true
-            }
+          "artImageStatus": {
+            "type": "string"
           },
-          "targetbass": {
-            "type": "integer",
-            "description": "Target bass level (-9 to 0)"
-          },
-          "actualbass": {
-            "type": "integer",
-            "description": "Actual bass level (-9 to 0)"
+          "url": {
+            "type": "string"
           }
-        },
-        "description": "Current bass state.",
-        "xml": {
-          "name": "bass"
         }
       },
-      "BassCapabilities": {
+      "BassCapabilitiesResponse": {
         "type": "object",
         "properties": {
-          "deviceID": {
-            "type": "string",
-            "xml": {
-              "attribute": true
-            }
+          "deviceId": {
+            "type": "string"
           },
           "bassAvailable": {
-            "type": "boolean",
-            "description": "Whether bass adjustment is supported"
+            "type": "boolean"
           },
           "bassMin": {
-            "type": "integer",
-            "description": "Minimum bass level"
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           },
           "bassMax": {
-            "type": "integer",
-            "description": "Maximum bass level"
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           },
           "bassDefault": {
-            "type": "integer",
-            "description": "Default bass level"
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
-        },
-        "description": "Bass range and availability.",
-        "xml": {
-          "name": "bassCapabilities"
         }
       },
-      "BassSet": {
+      "BassResponse": {
         "type": "object",
-        "description": "Bass set command. Element text is the target bass (-9 to 0).",
-        "xml": {
-          "name": "bass"
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "targetBass": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "actualBass": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
         }
       },
-      "ContentItem": {
-        "required": [
-          "source",
-          "type",
-          "location",
-          "sourceAccount",
-          "isPresetable",
-          "itemName"
-        ],
+      "BassSetRequest": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ComponentModel": {
+        "type": "object",
+        "properties": {
+          "componentCategory": {
+            "type": "string"
+          },
+          "softwareVersion": {
+            "type": "string"
+          },
+          "serialNumber": {
+            "type": "string"
+          }
+        }
+      },
+      "ComponentsModel": {
+        "type": "object",
+        "properties": {
+          "component": {
+            "$ref": "#/components/schemas/ComponentModel"
+          }
+        }
+      },
+      "ContentItemModel": {
         "type": "object",
         "properties": {
           "source": {
-            "type": "string",
-            "description": "Source type (TUNEIN, AUX, BLUETOOTH, SPOTIFY, etc.)",
-            "xml": {
-              "attribute": true
-            }
+            "type": "string"
           },
           "type": {
-            "type": "string",
-            "description": "Content type (stationurl, album, track, etc.)",
-            "xml": {
-              "attribute": true
-            }
+            "type": "string"
           },
           "location": {
-            "type": "string",
-            "description": "Content location path",
-            "xml": {
-              "attribute": true
-            }
+            "type": "string"
           },
           "sourceAccount": {
-            "type": "string",
-            "description": "Account associated with the source",
-            "xml": {
-              "attribute": true
-            }
+            "type": "string"
           },
           "isPresetable": {
-            "type": "boolean",
-            "description": "Whether this item can be stored as a preset",
-            "xml": {
-              "attribute": true
-            }
+            "type": "boolean"
           },
           "itemName": {
-            "type": "string",
-            "description": "Display name of the content"
+            "type": "string"
           },
           "containerArt": {
-            "type": "string",
-            "description": "URL to album/station art (optional)"
+            "type": [
+              "null",
+              "string"
+            ]
           }
-        },
-        "description": "A playable content item (station, playlist, source).",
-        "xml": {
-          "name": "ContentItem"
         }
       },
-      "Info": {
+      "InfoResponse": {
         "type": "object",
         "properties": {
-          "deviceID": {
-            "type": "string",
-            "description": "Unique device identifier (MAC address)",
-            "xml": {
-              "attribute": true
-            }
+          "deviceId": {
+            "type": "string"
           },
           "name": {
-            "type": "string",
-            "description": "Speaker display name"
+            "type": "string"
           },
           "type": {
-            "type": "string",
-            "description": "Speaker model (e.g. SoundTouch 30)"
+            "type": "string"
           },
           "margeAccountUUID": {
-            "type": "string",
-            "description": "Bose account UUID"
+            "type": "string"
           },
           "margeURL": {
-            "type": "string",
-            "description": "Bose cloud service URL"
+            "type": "string"
           },
           "components": {
-            "type": "object",
-            "properties": {
-              "component": {
-                "type": "object",
-                "properties": {
-                  "componentCategory": {
-                    "type": "string",
-                    "description": "Component type (SCM)"
-                  },
-                  "softwareVersion": {
-                    "type": "string",
-                    "description": "Firmware version"
-                  },
-                  "serialNumber": {
-                    "type": "string",
-                    "description": "Component serial number"
-                  }
-                }
-              }
-            }
+            "$ref": "#/components/schemas/ComponentsModel"
           },
           "networkInfo": {
-            "type": "object",
-            "properties": {
-              "type": {
-                "type": "string",
-                "description": "Network type (WIFI, ETHERNET)",
-                "xml": {
-                  "attribute": true
-                }
-              },
-              "macAddress": {
-                "type": "string",
-                "description": "MAC address"
-              },
-              "ipAddress": {
-                "type": "string",
-                "description": "IP address on the network"
-              }
-            }
+            "$ref": "#/components/schemas/NetworkInfoModel"
           }
-        },
-        "description": "Speaker identity, firmware, and network information.",
-        "xml": {
-          "name": "info"
         }
       },
-      "Key": {
+      "KeyRequest": {
         "type": "object",
         "properties": {
           "state": {
-            "type": "string",
-            "description": "Key state: press or release",
-            "xml": {
-              "attribute": true
-            }
+            "type": "string"
           },
           "sender": {
-            "type": "string",
-            "description": "Sender identifier (e.g. Gabbo)",
-            "xml": {
-              "attribute": true
-            }
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
           }
-        },
-        "description": "Key press command. Element text is the key name (PLAY, PAUSE, VOLUME_UP, VOLUME_DOWN, MUTE, POWER, PRESET_1-6, etc.).",
-        "xml": {
-          "name": "key"
         }
       },
-      "NowPlaying": {
+      "NetworkInfoModel": {
         "type": "object",
         "properties": {
-          "deviceID": {
-            "type": "string",
-            "xml": {
-              "attribute": true
-            }
+          "type": {
+            "type": "string"
+          },
+          "macAddress": {
+            "type": "string"
+          },
+          "ipAddress": {
+            "type": "string"
+          }
+        }
+      },
+      "NowPlayingResponse": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
           },
           "source": {
-            "type": "string",
-            "description": "Active source (TUNEIN, AUX, BLUETOOTH, STANDBY, etc.)",
-            "xml": {
-              "attribute": true
-            }
+            "type": "string"
           },
           "sourceAccount": {
-            "type": "string",
-            "xml": {
-              "attribute": true
-            }
+            "type": "string"
           },
-          "ContentItem": {
-            "type": "object",
-            "description": "The content item currently playing (see ContentItem schema)"
+          "contentItem": {
+            "$ref": "#/components/schemas/ContentItemModel"
           },
           "track": {
-            "type": "string",
-            "description": "Track name"
+            "type": "string"
           },
           "artist": {
-            "type": "string",
-            "description": "Artist name"
+            "type": "string"
           },
           "album": {
-            "type": "string",
-            "description": "Album name"
+            "type": "string"
           },
           "stationName": {
-            "type": "string",
-            "description": "Station or source display name"
+            "type": "string"
           },
           "art": {
-            "type": "string",
-            "description": "Art URL (text content), with artImageStatus attribute"
+            "$ref": "#/components/schemas/ArtModel"
           },
           "playStatus": {
-            "type": "string",
-            "description": "PLAY_STATE, PAUSE_STATE, STOP_STATE, BUFFERING_STATE"
+            "type": "string"
           },
           "streamType": {
-            "type": "string",
-            "description": "Stream type identifier"
+            "type": "string"
           }
-        },
-        "description": "Current playback state.",
-        "xml": {
-          "name": "nowPlaying"
         }
       },
-      "Presets": {
-        "type": "object",
-        "properties": {
-          "preset": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "integer",
-                  "description": "Preset slot (1-6)",
-                  "xml": {
-                    "attribute": true
-                  }
-                },
-                "ContentItem": {
-                  "type": "object",
-                  "description": "Content item stored in this preset (see ContentItem schema)"
-                }
-              },
-              "xml": {
-                "name": "preset"
-              }
-            },
-            "xml": { }
-          }
-        },
-        "description": "The 6 speaker preset slots.",
-        "xml": {
-          "name": "presets"
-        }
-      },
-      "PresetStore": {
-        "required": [
-          "id",
-          "ContentItem"
-        ],
+      "PresetModel": {
         "type": "object",
         "properties": {
           "id": {
-            "type": "integer",
-            "description": "Preset slot (1-6)",
-            "xml": {
-              "attribute": true
-            }
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           },
-          "ContentItem": {
-            "type": "object",
-            "description": "Content item to store (see ContentItem schema)"
+          "contentItem": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContentItemModel"
+              }
+            ]
           }
-        },
-        "description": "Store a content item into a preset slot.",
-        "xml": {
-          "name": "preset"
         }
       },
-      "Recents": {
+      "PresetsResponse": {
         "type": "object",
         "properties": {
-          "recent": {
+          "presets": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "deviceID": {
-                  "type": "string",
-                  "xml": {
-                    "attribute": true
-                  }
-                },
-                "utcTime": {
-                  "type": "integer",
-                  "description": "Unix timestamp",
-                  "xml": {
-                    "attribute": true
-                  }
-                },
-                "id": {
-                  "type": "string",
-                  "xml": {
-                    "attribute": true
-                  }
-                },
-                "contentItem": {
-                  "type": "object",
-                  "description": "Content item (see ContentItem schema)"
-                }
-              },
-              "xml": {
-                "name": "recent"
-              }
-            },
-            "xml": { }
+              "$ref": "#/components/schemas/PresetModel"
+            }
           }
-        },
-        "description": "Recently played items.",
-        "xml": {
-          "name": "recents"
         }
       },
-      "Sources": {
+      "PresetStoreRequest": {
         "type": "object",
         "properties": {
-          "deviceID": {
-            "type": "string",
-            "xml": {
-              "attribute": true
-            }
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           },
-          "sourceItem": {
+          "contentItem": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContentItemModel"
+              }
+            ]
+          }
+        }
+      },
+      "RecentModel": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "utcTime": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "id": {
+            "type": "string"
+          },
+          "contentItem": {
+            "$ref": "#/components/schemas/ContentItemModel"
+          }
+        }
+      },
+      "RecentsResponse": {
+        "type": "object",
+        "properties": {
+          "recents": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "source": {
-                  "type": "string",
-                  "description": "Source identifier (AUX, BLUETOOTH, TUNEIN, etc.)",
-                  "xml": {
-                    "attribute": true
-                  }
-                },
-                "sourceAccount": {
-                  "type": "string",
-                  "xml": {
-                    "attribute": true
-                  }
-                },
-                "status": {
-                  "type": "string",
-                  "description": "READY, UNAVAILABLE",
-                  "xml": {
-                    "attribute": true
-                  }
-                },
-                "isLocal": {
-                  "type": "boolean",
-                  "xml": {
-                    "attribute": true
-                  }
-                },
-                "multiroomallowed": {
-                  "type": "boolean",
-                  "xml": {
-                    "attribute": true
-                  }
-                }
-              },
-              "description": "Element text content is the display name.",
-              "xml": {
-                "name": "sourceItem"
-              }
-            },
-            "xml": { }
+              "$ref": "#/components/schemas/RecentModel"
+            }
           }
-        },
-        "description": "Available input sources.",
-        "xml": {
-          "name": "sources"
         }
       },
-      "Volume": {
+      "SourceItemModel": {
         "type": "object",
         "properties": {
-          "deviceID": {
-            "type": "string",
-            "xml": {
-              "attribute": true
-            }
+          "source": {
+            "type": "string"
           },
-          "targetvolume": {
-            "type": "integer",
-            "description": "Target volume level (0-100)"
+          "sourceAccount": {
+            "type": "string"
           },
-          "actualvolume": {
-            "type": "integer",
-            "description": "Actual volume level (0-100)"
+          "status": {
+            "type": "string"
           },
-          "muteenabled": {
-            "type": "boolean",
-            "description": "Whether mute is active"
+          "isLocal": {
+            "type": "boolean"
+          },
+          "multiRoomAllowed": {
+            "type": "boolean"
+          },
+          "displayName": {
+            "type": "string"
           }
-        },
-        "description": "Current volume state.",
-        "xml": {
-          "name": "volume"
         }
       },
-      "VolumeSet": {
+      "SourcesResponse": {
         "type": "object",
-        "description": "Volume set command. Element text is the target volume (0-100).",
-        "xml": {
-          "name": "volume"
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "sourceItems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceItemModel"
+            }
+          }
+        }
+      },
+      "VolumeResponse": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "targetVolume": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "actualVolume": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "muteEnabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "VolumeSetRequest": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
         }
       }
     }
