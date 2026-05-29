@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Logging;
 using SoundTouchMaui.Telemetry;
 using OpenTelemetry;
@@ -26,7 +27,13 @@ public static class Extensions
         builder.Services.ConfigureHttpClientDefaults(http =>
         {
             // Turn on resilience by default
-            http.AddStandardResilienceHandler();
+            http.AddStandardResilienceHandler(options =>
+            {
+                // Speaker control calls such as POST /select have side effects,
+                // so deterministic failures should surface immediately instead
+                // of being retried into timeout-shaped errors.
+                options.Retry.DisableForUnsafeHttpMethods();
+            });
 
             // Turn on service discovery by default
             http.AddServiceDiscovery();

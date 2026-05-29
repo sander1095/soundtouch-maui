@@ -38,6 +38,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<SoundTouchWebSocket>();
         builder.Services.AddSingleton<BrowseService>();
         builder.Services.AddSingleton<DiscoveryService>();
+        builder.Services.AddSingleton<SpeakerStateTracker>();
+        builder.Services.AddSingleton<SpeakerRecovery>();
         builder.Services.AddSingleton<IDialogService, DialogService>();
 
         builder.Services.AddSingleton<SetupViewModel>();

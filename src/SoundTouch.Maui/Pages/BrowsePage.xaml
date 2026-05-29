@@ -8,7 +8,7 @@
              Title="Browse Radio"
              BackgroundColor="{AppThemeBinding Light=#F4F4F8, Dark=#15151A}">
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
 
         <!-- Source toggle -->
         <Grid Grid.Row="0" ColumnDefinitions="*,*" Padding="12,12,12,0" ColumnSpacing="8">
@@ -51,6 +51,87 @@
         </Grid>
 
         <Border Grid.Row="2"
+                StrokeShape="RoundRectangle 8"
+                Stroke="Transparent"
+                BackgroundColor="{AppThemeBinding Light=#FBE9E9, Dark=#3A1F1F}"
+                Padding="12,8"
+                Margin="12,12,12,0"
+                IsVisible="{Binding ErrorMessage, Converter={StaticResource StringNotEmptyConverter}}">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <Label Grid.Column="0"
+                       Text="{Binding ErrorMessage}"
+                       FontSize="13"
+                       VerticalOptions="Center"
+                       TextColor="{AppThemeBinding Light=#B33, Dark=#F88}"/>
+                <Button Grid.Column="1"
+                        AutomationId="BrowseFixSpeakerButton"
+                        Text="Fix"
+                        Command="{Binding FixSpeakerCommand}"
+                        IsVisible="{Binding InvalidSourceDetected}"
+                        HeightRequest="34"
+                        Padding="12,0"
+                        FontSize="12"
+                        CornerRadius="17"
+                        BackgroundColor="{AppThemeBinding Light=#B33, Dark=#F88}"
+                        TextColor="{AppThemeBinding Light=White, Dark=#1A1A1A}"
+                        BorderWidth="0"
+                        VerticalOptions="Center"
+                        SemanticProperties.Description="Recover the speaker from INVALID_SOURCE"/>
+                <Button Grid.Column="2"
+                        AutomationId="BrowseDismissErrorButton"
+                        Text="✕"
+                        Command="{Binding DismissErrorCommand}"
+                        WidthRequest="34" HeightRequest="34"
+                        Padding="0"
+                        FontSize="16"
+                        BackgroundColor="Transparent"
+                        TextColor="{AppThemeBinding Light=#B33, Dark=#F88}"
+                        BorderWidth="0"/>
+            </Grid>
+        </Border>
+
+        <!-- Standalone Fix banner (no current error, but speaker is stuck) -->
+        <Border Grid.Row="2"
+                StrokeShape="RoundRectangle 8"
+                Stroke="Transparent"
+                BackgroundColor="{AppThemeBinding Light=#FBE9E9, Dark=#3A1F1F}"
+                Padding="12,8"
+                Margin="12,12,12,0">
+            <Border.Triggers>
+                <DataTrigger TargetType="Border"
+                             Binding="{Binding ErrorMessage, Converter={StaticResource StringNotEmptyConverter}}"
+                             Value="True">
+                    <Setter Property="IsVisible" Value="False"/>
+                </DataTrigger>
+                <DataTrigger TargetType="Border"
+                             Binding="{Binding InvalidSourceDetected}"
+                             Value="False">
+                    <Setter Property="IsVisible" Value="False"/>
+                </DataTrigger>
+            </Border.Triggers>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Label Grid.Column="0"
+                       Text="Speaker is stuck in INVALID_SOURCE."
+                       FontSize="13"
+                       VerticalOptions="Center"
+                       TextColor="{AppThemeBinding Light=#B33, Dark=#F88}"/>
+                <Button Grid.Column="1"
+                        AutomationId="BrowseFixSpeakerStandaloneButton"
+                        Text="Fix"
+                        Command="{Binding FixSpeakerCommand}"
+                        HeightRequest="34"
+                        Padding="12,0"
+                        FontSize="12"
+                        CornerRadius="17"
+                        BackgroundColor="{AppThemeBinding Light=#B33, Dark=#F88}"
+                        TextColor="{AppThemeBinding Light=White, Dark=#1A1A1A}"
+                        BorderWidth="0"
+                        VerticalOptions="Center"
+                        SemanticProperties.Description="Recover the speaker from INVALID_SOURCE"/>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="3"
                 StrokeShape="RoundRectangle 12"
                 Stroke="Transparent"
                 BackgroundColor="{AppThemeBinding Light=White, Dark=#222230}"
@@ -67,55 +148,74 @@
                                        IsVisible="{Binding IsBusy}"
                                        HeightRequest="16" WidthRequest="16"/>
                 </Grid>
-                <CollectionView Grid.Row="1"
-                                AutomationId="BrowseResultsList"
-                                ItemsSource="{Binding Results}"
-                                SelectionMode="None">
-                    <CollectionView.ItemTemplate>
-                        <DataTemplate x:DataType="vm:BrowseRow">
-                            <Grid Padding="12,10" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                                <Image Grid.Column="0"
-                                       Source="{Binding ImageUrl}"
-                                       WidthRequest="36" HeightRequest="36"
-                                       Aspect="AspectFill"
-                                       IsVisible="{Binding ImageUrl, Converter={StaticResource StringNotEmptyConverter}}"/>
-                                <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
-                                    <Label Text="{Binding Title}"
-                                           FontAttributes="{Binding IsHeader, Converter={StaticResource HeaderFontAttributesConverter}}"
-                                           FontSize="14"/>
-                                    <Label Text="{Binding Subtitle}"
-                                           FontSize="11"
-                                           Opacity="0.65"
-                                           IsVisible="{Binding Subtitle, Converter={StaticResource StringNotEmptyConverter}}"/>
-                                </VerticalStackLayout>
-                                <Label Grid.Column="2"
-                                       Text="▶"
-                                       FontSize="14"
-                                       VerticalOptions="Center"
-                                       IsVisible="{Binding IsPlayable}"/>
-                                <Label Grid.Column="2"
-                                       Text="›"
-                                       FontSize="22"
-                                       Opacity="0.5"
-                                       VerticalOptions="Center"
-                                       IsVisible="{Binding IsNavigable}"/>
-                                <Grid.GestureRecognizers>
-                                    <TapGestureRecognizer
-                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:BrowseViewModel}}, Path=RowTappedCommand}"
-                                        CommandParameter="{Binding}"/>
-                                </Grid.GestureRecognizers>
-                            </Grid>
-                        </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
+                <Grid Grid.Row="1">
+                    <CollectionView AutomationId="BrowseResultsList"
+                                    ItemsSource="{Binding Results}"
+                                    SelectionMode="None">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="vm:BrowseRow">
+                                <Grid Padding="12,10" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                    <Image Grid.Column="0"
+                                           Source="{Binding ImageUrl}"
+                                           WidthRequest="36" HeightRequest="36"
+                                           Aspect="AspectFill"
+                                           IsVisible="{Binding ImageUrl, Converter={StaticResource StringNotEmptyConverter}}"/>
+                                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                        <Label Text="{Binding Title}"
+                                               FontAttributes="{Binding IsHeader, Converter={StaticResource HeaderFontAttributesConverter}}"
+                                               FontSize="14"/>
+                                        <Label Text="{Binding Subtitle}"
+                                               FontSize="11"
+                                               Opacity="0.65"
+                                               IsVisible="{Binding Subtitle, Converter={StaticResource StringNotEmptyConverter}}"/>
+                                    </VerticalStackLayout>
+                                    <Button Grid.Column="2"
+                                            Text="{Binding ActionButtonText}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:BrowseViewModel}}, Path=RowTappedCommand}"
+                                            CommandParameter="{Binding}"
+                                            FontSize="12"
+                                            HeightRequest="34"
+                                            Padding="12,0"
+                                            CornerRadius="17"
+                                            BackgroundColor="{AppThemeBinding Light=#F0F0F4, Dark=#2A2A38}"
+                                            TextColor="{AppThemeBinding Light=#222, Dark=#EEE}"
+                                            BorderWidth="0"
+                                            VerticalOptions="Center"
+                                            IsVisible="{Binding HasActionButton}"
+                                            SemanticProperties.Description="{Binding ActionButtonDescription}"/>
+                                    <Grid.GestureRecognizers>
+                                        <TapGestureRecognizer
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:BrowseViewModel}}, Path=RowTappedCommand}"
+                                            CommandParameter="{Binding}"/>
+                                    </Grid.GestureRecognizers>
+                                </Grid>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+
+                    <VerticalStackLayout Padding="24"
+                                         Spacing="10"
+                                         VerticalOptions="Center"
+                                         HorizontalOptions="Center"
+                                         IsVisible="{Binding EmptyStateMessage, Converter={StaticResource StringNotEmptyConverter}}">
+                        <Label Text="No stations to show"
+                               FontAttributes="Bold"
+                               FontSize="16"
+                               HorizontalTextAlignment="Center"/>
+                        <Label Text="{Binding EmptyStateMessage}"
+                               FontSize="13"
+                               Opacity="0.7"
+                               HorizontalTextAlignment="Center"/>
+                    </VerticalStackLayout>
+                </Grid>
             </Grid>
         </Border>
 
         <!-- Status footer with dismiss -->
-        <Border Grid.Row="3"
+        <Border Grid.Row="4"
                 StrokeShape="RoundRectangle 8"
                 Stroke="Transparent"
-                BackgroundColor="{AppThemeBinding Light=#FBE9E9, Dark=#3A1F1F}"
+                BackgroundColor="{AppThemeBinding Light=#EEF3FA, Dark=#213041}"
                 Padding="12,8"
                 Margin="12,0,12,12"
                 IsVisible="{Binding Status, Converter={StaticResource StringNotEmptyConverter}}">
@@ -124,7 +224,7 @@
                        Text="{Binding Status}"
                        FontSize="12"
                        VerticalOptions="Center"
-                       TextColor="{AppThemeBinding Light=#B33, Dark=#F88}"/>
+                       TextColor="{AppThemeBinding Light=#1F4C7A, Dark=#B8D7FF}"/>
                 <Button Grid.Column="1"
                         AutomationId="BrowseDismissStatusButton"
                         Text="✕"
@@ -133,7 +233,7 @@
                         Padding="0"
                         FontSize="16"
                         BackgroundColor="Transparent"
-                        TextColor="{AppThemeBinding Light=#B33, Dark=#F88}"
+                        TextColor="{AppThemeBinding Light=#1F4C7A, Dark=#B8D7FF}"
                         BorderWidth="0"/>
             </Grid>
         </Border>

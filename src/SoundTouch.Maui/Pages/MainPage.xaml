@@ -101,6 +101,36 @@
                 </Grid>
             </Border>
 
+            <!-- Speaker stuck in INVALID_SOURCE: always-reachable Fix button -->
+            <Border StrokeShape="RoundRectangle 8"
+                    Stroke="Transparent"
+                    BackgroundColor="{AppThemeBinding Light=#FBE9E9, Dark=#3A1F1F}"
+                    Padding="12,8"
+                    FlexLayout.Basis="100%"
+                    Margin="7,0"
+                    IsVisible="{Binding InvalidSourceDetected}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Label Grid.Column="0"
+                           Text="Speaker is stuck (INVALID_SOURCE)."
+                           FontSize="13"
+                           VerticalOptions="Center"
+                           TextColor="{AppThemeBinding Light=#B33, Dark=#F88}"/>
+                    <Button Grid.Column="1"
+                            AutomationId="MainFixSpeakerButton"
+                            Text="Fix"
+                            Command="{Binding FixSpeakerCommand}"
+                            HeightRequest="34"
+                            Padding="12,0"
+                            FontSize="12"
+                            CornerRadius="17"
+                            BackgroundColor="{AppThemeBinding Light=#B33, Dark=#F88}"
+                            TextColor="{AppThemeBinding Light=White, Dark=#1A1A1A}"
+                            BorderWidth="0"
+                            VerticalOptions="Center"
+                            SemanticProperties.Description="Recover the speaker from INVALID_SOURCE"/>
+                </Grid>
+            </Border>
+
             <!-- Now playing -->
             <Border StrokeShape="RoundRectangle 12"
                     Stroke="Transparent"

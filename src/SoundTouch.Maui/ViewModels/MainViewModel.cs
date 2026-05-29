@@ -102,11 +102,20 @@ public partial class MainViewModel : ObservableObject
     public ObservableCollection<PresetViewItem> Presets { get; } = new();
     public ObservableCollection<RecentViewItem> Recents { get; } = new();
 
-    public MainViewModel(SoundTouchClient client, SoundTouchWebSocket webSocket, IDialogService dialogs, ILogger<MainViewModel> logger)
+    private readonly SpeakerStateTracker _stateTracker;
+    private readonly SpeakerRecovery _recovery;
+
+    [ObservableProperty]
+    private bool _invalidSourceDetected;
+
+    public MainViewModel(SoundTouchClient client, SoundTouchWebSocket webSocket, IDialogService dialogs,
+        SpeakerStateTracker stateTracker, SpeakerRecovery recovery, ILogger<MainViewModel> logger)
     {
         _client = client;
         _webSocket = webSocket;
         _dialogs = dialogs;
+        _stateTracker = stateTracker;
+        _recovery = recovery;
         _logger = logger;
 
         // Subscribe to real-time WebSocket push updates from the speaker.
@@ -116,6 +125,46 @@ public partial class MainViewModel : ObservableObject
         _webSocket.PresetsUpdated += OnWebSocketPresetsUpdated;
         _webSocket.RecentsUpdated += OnWebSocketRecentsUpdated;
         _webSocket.ConnectionChanged += OnWebSocketConnectionChanged;
+
+        _stateTracker.InvalidSourceChanged += OnInvalidSourceChanged;
+        InvalidSourceDetected = _stateTracker.IsInvalidSource;
+    }
+
+    private void OnInvalidSourceChanged(bool isInvalid)
+    {
+        MainThread.BeginInvokeOnMainThread(() => InvalidSourceDetected = isInvalid);
+    }
+
+    [RelayCommand]
+    private async Task FixSpeakerAsync()
+    {
+        using var activity = ClientTelemetry.ActivitySource.StartActivity(
+            "soundtouch.ui.fix_button_pressed",
+            ActivityKind.Internal);
+        activity?.SetTag("soundtouch.ui.page", "main");
+
+        try
+        {
+            var outcome = await _recovery.RecoverAsync();
+            activity?.SetTag("soundtouch.recover.action", outcome.Action.ToString());
+            _logger.LogInformation(
+                "Fix speaker action completed: {Action} ({Detail})",
+                outcome.Action,
+                outcome.Detail ?? "(none)");
+            StatusLabel = outcome.Action switch
+            {
+                SpeakerRecoveryAction.RestoredSnapshot => "Speaker restored.",
+                SpeakerRecoveryAction.UsedPreset1 => "Speaker recovered via Preset 1.",
+                SpeakerRecoveryAction.ForcedStandby => "Speaker turned off.",
+                _ => "Recovery attempted.",
+            };
+        }
+        catch (Exception ex)
+        {
+            ClientTelemetry.RecordFailure(activity, ex);
+            _logger.LogWarning(ex, "Fix speaker action threw.");
+            ErrorMessage = $"Fix failed: {ex.Message}";
+        }
     }
 
     private void OnWebSocketConnectionChanged(bool connected)
@@ -198,6 +247,7 @@ public partial class MainViewModel : ObservableObject
             DeviceType = info.Type;
 
             var now = await _client.GetNowPlayingAsync();
+            _stateTracker.Record(now);
             ApplyNowPlaying(now);
 
             var vol = await _client.GetVolumeAsync();
