@@ -1,0 +1,192 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "SoundTouchMaui.Emulator | v1",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/info": {
+      "get": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Returns speaker identity, components, and network info.",
+        "operationId": "GetInfo",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/now_playing": {
+      "get": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Returns current playback state including source, track, art, and play status.",
+        "operationId": "GetNowPlaying",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/volume": {
+      "get": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Returns current volume level and mute state.",
+        "operationId": "GetVolume",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Set volume level (0-100).",
+        "operationId": "PostVolume",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/bass": {
+      "get": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Returns current bass level.",
+        "operationId": "GetBass",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Set bass level (-9 to 0).",
+        "operationId": "PostBass",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/bassCapabilities": {
+      "get": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Returns bass range (min/max/default) and availability.",
+        "operationId": "GetBassCapabilities",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/presets": {
+      "get": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Returns the 6 preset slots (populated and empty).",
+        "operationId": "GetPresets",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/sources": {
+      "get": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Returns available input sources (AUX, Bluetooth, TuneIn, etc.).",
+        "operationId": "GetSources",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/recents": {
+      "get": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Returns recently played items.",
+        "operationId": "GetRecents",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/key": {
+      "post": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Send a key press/release (PLAY, PAUSE, VOLUME_UP, PRESET_1, etc.).",
+        "operationId": "PostKey",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/select": {
+      "post": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Select a content item to play (source, location, etc.).",
+        "operationId": "PostSelect",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/storePreset": {
+      "post": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Store a ContentItem into a preset slot (1-6).",
+        "operationId": "PostStorePreset",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "SoundTouchMaui.Emulator"
+    }
+  ]
+}
