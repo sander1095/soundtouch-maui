@@ -38,11 +38,12 @@ public partial class App : Application
         };
 
 #if MACCATALYST || WINDOWS
-        // Give desktop targets a phone-shaped default window — the layout
-        // is designed for portrait so a tall narrow window looks better
-        // than the system default.
-        window.Width = 520;
-        window.Height = 900;
+        // Desktop targets open at a width that triggers the two-column
+        // adaptive layout (the MainPage breakpoint is 820px wide). Users
+        // can shrink the window down to phone width afterwards; the
+        // saved NSWindow frame is what controls subsequent launches.
+        window.Width = 1180;
+        window.Height = 860;
         window.MinimumWidth = 380;
         window.MinimumHeight = 640;
 #endif
