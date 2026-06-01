@@ -96,13 +96,20 @@ jobs:
         with:
           xcode-version: "26.3"
 
+      - name: Pin SDK to 10.0.1xx for MAUI workload rollback compatibility
+        # workload-rollback.json pins Apple SDKs to 26.2.x which only exists as
+        # manifest-10.0.100 packages on NuGet. Writing a temporary global.json here
+        # (not committed to the repo) ensures `dotnet` uses the 10.0.1xx band instead
+        # of defaulting to the highest SDK the runner has installed (10.0.300).
+        run: |
+          cat > global.json << 'GLOBALJSON'
+          {"sdk":{"version":"10.0.107","rollForward":"latestPatch","allowPrerelease":false}}
+          GLOBALJSON
+
       - name: Setup .NET 10 (10.0.1xx band)
-        # The workload rollback file pins Apple SDKs to ios/maccatalyst 26.2 which only
-        # exists in the manifest-10.0.100 NuGet packages. Pinning to 10.0.107 keeps us
-        # in the 10.0.100 feature band so --from-rollback-file resolves the right packages.
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.107
+          global-json-file: global.json
 
       - name: Restore tools
         run: dotnet tool restore
