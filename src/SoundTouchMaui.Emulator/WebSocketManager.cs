@@ -19,18 +19,24 @@ public sealed class WebSocketManager
     {
         var connectionId = Guid.NewGuid();
         _connections[connectionId] = socket;
-        _logger.LogInformation("WebSocket connected: {ConnectionId} ({Count} clients)", connectionId, _connections.Count);
+        _logger.LogInformation(
+            "WebSocket connected: {ConnectionId} ({Count} clients)",
+            connectionId,
+            _connections.Count
+        );
 
         try
         {
             await ReceiveUntilClosedAsync(socket, ct);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
         catch (WebSocketException ex)
         {
-            _logger.LogDebug(ex, "WebSocket receive loop ended unexpectedly for {ConnectionId}", connectionId);
+            _logger.LogDebug(
+                ex,
+                "WebSocket receive loop ended unexpectedly for {ConnectionId}",
+                connectionId
+            );
         }
         finally
         {
@@ -40,15 +46,21 @@ public sealed class WebSocketManager
             {
                 try
                 {
-                    await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", CancellationToken.None);
+                    await socket.CloseAsync(
+                        WebSocketCloseStatus.NormalClosure,
+                        "bye",
+                        CancellationToken.None
+                    );
                 }
-                catch (WebSocketException)
-                {
-                }
+                catch (WebSocketException) { }
             }
 
             socket.Dispose();
-            _logger.LogInformation("WebSocket disconnected: {ConnectionId} ({Count} clients)", connectionId, _connections.Count);
+            _logger.LogInformation(
+                "WebSocket disconnected: {ConnectionId} ({Count} clients)",
+                connectionId,
+                _connections.Count
+            );
         }
     }
 
@@ -81,7 +93,11 @@ public sealed class WebSocketManager
                 {
                     _connections.TryRemove(connection.Key, out _);
                     connection.Value.Dispose();
-                    _logger.LogDebug(ex, "Failed to broadcast update to {ConnectionId}", connection.Key);
+                    _logger.LogDebug(
+                        ex,
+                        "Failed to broadcast update to {ConnectionId}",
+                        connection.Key
+                    );
                 }
             }
         }
@@ -94,9 +110,7 @@ public sealed class WebSocketManager
     private static string BuildUpdateMessage(SpeakerUpdate update)
     {
         var builder = new StringBuilder();
-        builder.Append("<updates deviceID=\"")
-            .Append(SpeakerState.DeviceId)
-            .Append("\">");
+        builder.Append("<updates deviceID=\"").Append(SpeakerState.DeviceId).Append("\">");
 
         AppendUpdate(builder, "volumeUpdated", update.VolumeXml);
         AppendUpdate(builder, "bassUpdated", update.BassXml);
@@ -115,7 +129,10 @@ public sealed class WebSocketManager
             return;
         }
 
-        builder.Append('<').Append(wrapperElement).Append('>')
+        builder
+            .Append('<')
+            .Append(wrapperElement)
+            .Append('>')
             .Append(body)
             .Append("</")
             .Append(wrapperElement)

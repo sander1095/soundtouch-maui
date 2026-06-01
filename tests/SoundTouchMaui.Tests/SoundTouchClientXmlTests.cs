@@ -11,7 +11,10 @@ public sealed class SoundTouchClientXmlTests
     {
         var handler = new CaptureHandler();
         var httpClient = new HttpClient(handler);
-        var client = new SoundTouchClient(new SingleClientFactory(httpClient), NullLogger<SoundTouchClient>.Instance);
+        var client = new SoundTouchClient(
+            new SingleClientFactory(httpClient),
+            NullLogger<SoundTouchClient>.Instance
+        );
         client.Configure("192.0.2.10", 8090);
 
         await client.SelectContentItemAsync(
@@ -20,7 +23,8 @@ public sealed class SoundTouchClientXmlTests
             location: "https://stream.example.com/live.mp3",
             itemName: "Test Station",
             containerArt: "https://example.com/art.png",
-            isPresetable: true);
+            isPresetable: true
+        );
 
         Assert.NotNull(handler.LastRequest);
         Assert.Equal(HttpMethod.Post, handler.LastRequest!.Method);
@@ -40,7 +44,10 @@ public sealed class SoundTouchClientXmlTests
         public HttpRequestMessage? LastRequest { get; private set; }
         public string LastBody { get; private set; } = string.Empty;
 
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
         {
             LastRequest = request;
             if (request.Content is not null)

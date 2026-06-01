@@ -1,77 +1,104 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:vm="clr-namespace:SoundTouchMaui.ViewModels"
-             x:Class="SoundTouchMaui.Pages.AboutPage"
-             x:DataType="vm:AboutViewModel"
-             Title="About"
-             BackgroundColor="{AppThemeBinding Light=#F4F4F8, Dark=#15151A}">
-
-    <ScrollView>
-        <VerticalStackLayout Padding="24,32" Spacing="14"
-                             MaximumWidthRequest="520"
-                             HorizontalOptions="Center">
-
-            <Border StrokeShape="RoundRectangle 12"
-                    Stroke="Transparent"
-                    BackgroundColor="{AppThemeBinding Light=White, Dark=#222230}"
-                    Padding="20">
-                <VerticalStackLayout Spacing="6">
-                    <Label Text="{Binding AppName}" FontSize="22" FontAttributes="Bold"/>
-                    <Label Text="{Binding Version}" FontSize="13" Opacity="0.7"/>
-                    <Label Text="A .NET MAUI remote for Bose SoundTouch speakers."
-                           FontSize="13" Opacity="0.75" Margin="0,8,0,0"/>
-                </VerticalStackLayout>
-            </Border>
-
-            <Border StrokeShape="RoundRectangle 12"
-                    Stroke="Transparent"
-                    BackgroundColor="{AppThemeBinding Light=White, Dark=#222230}"
-                    Padding="20">
-                <VerticalStackLayout Spacing="10">
-                    <Label Text="Appearance" FontAttributes="Bold"/>
-                    <Picker Title="Theme"
-                            ItemsSource="{Binding ThemeOptions}"
-                            SelectedItem="{Binding SelectedTheme}"
-                            HeightRequest="40"/>
-                    <Label Text="“System” follows your device theme. Pick Light or Dark to override."
-                           FontSize="11" Opacity="0.55"/>
-                </VerticalStackLayout>
-            </Border>
-
-            <Border StrokeShape="RoundRectangle 12"
-                    Stroke="Transparent"
-                    BackgroundColor="{AppThemeBinding Light=White, Dark=#222230}"
-                    Padding="20">
-                <VerticalStackLayout Spacing="10">
-                    <Label Text="Source code" FontAttributes="Bold"/>
-                    <Button Text="github.com/sander1095/soundtouch-maui"
-                            FontSize="13"
-                            Command="{Binding OpenRepoCommand}"
-                            HorizontalOptions="Start"
-                            BackgroundColor="Transparent"
-                            BorderWidth="0"
-                            Padding="0"
-                            TextColor="{AppThemeBinding Light=#0055AA, Dark=#5AA0FF}"/>
-
-                    <Label Text="Credits" FontAttributes="Bold" Margin="0,8,0,0"/>
-                    <Label Text="App icon adapted from gesellix's Bose-SoundTouch project, which also powers the soundtouch-service running on the speaker." FontSize="12" Opacity="0.75"/>
-                    <Button Text="github.com/gesellix/Bose-SoundTouch"
-                            FontSize="13"
-                            Command="{Binding OpenUpstreamCommand}"
-                            HorizontalOptions="Start"
-                            BackgroundColor="Transparent"
-                            BorderWidth="0"
-                            Padding="0"
-                            TextColor="{AppThemeBinding Light=#0055AA, Dark=#5AA0FF}"/>
-
-                    <Label Text="“SoundTouch” and “Bose” are registered trademarks of Bose Corporation. This app is not affiliated with, endorsed by, or authorised by Bose."
-                           FontSize="11"
-                           Opacity="0.55"
-                           Margin="0,12,0,0"/>
-                </VerticalStackLayout>
-            </Border>
-
+<ContentPage
+  xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+  xmlns:vm="clr-namespace:SoundTouchMaui.ViewModels"
+  x:Class="SoundTouchMaui.Pages.AboutPage"
+  x:DataType="vm:AboutViewModel"
+  Title="About"
+  BackgroundColor="{AppThemeBinding Light=#F4F4F8, Dark=#15151A}"
+>
+  <ScrollView>
+    <VerticalStackLayout
+      Padding="24,32"
+      Spacing="14"
+      MaximumWidthRequest="520"
+      HorizontalOptions="Center"
+    >
+      <Border
+        StrokeShape="RoundRectangle 12"
+        Stroke="Transparent"
+        BackgroundColor="{AppThemeBinding Light=White, Dark=#222230}"
+        Padding="20"
+      >
+        <VerticalStackLayout Spacing="6">
+          <Label Text="{Binding AppName}" FontSize="22" FontAttributes="Bold" />
+          <Label Text="{Binding Version}" FontSize="13" Opacity="0.7" />
+          <Label
+            Text="A .NET MAUI remote for Bose SoundTouch speakers."
+            FontSize="13"
+            Opacity="0.75"
+            Margin="0,8,0,0"
+          />
         </VerticalStackLayout>
-    </ScrollView>
+      </Border>
+
+      <Border
+        StrokeShape="RoundRectangle 12"
+        Stroke="Transparent"
+        BackgroundColor="{AppThemeBinding Light=White, Dark=#222230}"
+        Padding="20"
+      >
+        <VerticalStackLayout Spacing="10">
+          <Label Text="Appearance" FontAttributes="Bold" />
+          <Picker
+            Title="Theme"
+            ItemsSource="{Binding ThemeOptions}"
+            SelectedItem="{Binding SelectedTheme}"
+            HeightRequest="40"
+          />
+          <Label
+            Text="“System” follows your device theme. Pick Light or Dark to override."
+            FontSize="11"
+            Opacity="0.55"
+          />
+        </VerticalStackLayout>
+      </Border>
+
+      <Border
+        StrokeShape="RoundRectangle 12"
+        Stroke="Transparent"
+        BackgroundColor="{AppThemeBinding Light=White, Dark=#222230}"
+        Padding="20"
+      >
+        <VerticalStackLayout Spacing="10">
+          <Label Text="Source code" FontAttributes="Bold" />
+          <Button
+            Text="github.com/sander1095/soundtouch-maui"
+            FontSize="13"
+            Command="{Binding OpenRepoCommand}"
+            HorizontalOptions="Start"
+            BackgroundColor="Transparent"
+            BorderWidth="0"
+            Padding="0"
+            TextColor="{AppThemeBinding Light=#0055AA, Dark=#5AA0FF}"
+          />
+
+          <Label Text="Credits" FontAttributes="Bold" Margin="0,8,0,0" />
+          <Label
+            Text="App icon adapted from gesellix's Bose-SoundTouch project, which also powers the soundtouch-service running on the speaker."
+            FontSize="12"
+            Opacity="0.75"
+          />
+          <Button
+            Text="github.com/gesellix/Bose-SoundTouch"
+            FontSize="13"
+            Command="{Binding OpenUpstreamCommand}"
+            HorizontalOptions="Start"
+            BackgroundColor="Transparent"
+            BorderWidth="0"
+            Padding="0"
+            TextColor="{AppThemeBinding Light=#0055AA, Dark=#5AA0FF}"
+          />
+
+          <Label
+            Text="“SoundTouch” and “Bose” are registered trademarks of Bose Corporation. This app is not affiliated with, endorsed by, or authorised by Bose."
+            FontSize="11"
+            Opacity="0.55"
+            Margin="0,12,0,0"
+          />
+        </VerticalStackLayout>
+      </Border>
+    </VerticalStackLayout>
+  </ScrollView>
 </ContentPage>

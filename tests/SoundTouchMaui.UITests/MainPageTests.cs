@@ -38,7 +38,11 @@ public sealed class MainPageTests(EmulatorFixture emulator, AppFixture app) : IA
     public async Task Page_shows_speaker_name_from_emulator()
     {
         await UiTestHelpers.WaitForPageAsync(_app.Driver, "MainPage", TimeSpan.FromSeconds(30));
-        await UiTestHelpers.WaitForTextAsync(_app.Driver, "Emulator Speaker", TimeSpan.FromSeconds(30));
+        await UiTestHelpers.WaitForTextAsync(
+            _app.Driver,
+            "Emulator Speaker",
+            TimeSpan.FromSeconds(30)
+        );
     }
 
     [Fact]
@@ -50,14 +54,16 @@ public sealed class MainPageTests(EmulatorFixture emulator, AppFixture app) : IA
         await UiTestHelpers.ClickAsync(_app.Driver, "MainVolumeUpButton");
         await UiTestHelpers.WaitUntilAsync(
             async () => await GetActualVolumeAsync() > before,
-            "Volume up did not increase the emulator volume.");
+            "Volume up did not increase the emulator volume."
+        );
 
         var afterUp = await GetActualVolumeAsync();
 
         await UiTestHelpers.ClickAsync(_app.Driver, "MainVolumeDownButton");
         await UiTestHelpers.WaitUntilAsync(
             async () => await GetActualVolumeAsync() < afterUp,
-            "Volume down did not decrease the emulator volume.");
+            "Volume down did not decrease the emulator volume."
+        );
     }
 
     [Fact]
@@ -71,7 +77,8 @@ public sealed class MainPageTests(EmulatorFixture emulator, AppFixture app) : IA
         await UiTestHelpers.WaitUntilAsync(
             async () => await GetPlayStatusAsync() == "PAUSE_STATE",
             "Play/pause did not pause playback.",
-            TimeSpan.FromSeconds(30));
+            TimeSpan.FromSeconds(30)
+        );
         await UiTestHelpers.WaitForTextAsync(_app.Driver, "PAUSE_STATE", TimeSpan.FromSeconds(30));
         await UiTestHelpers.WaitForMissingElementAsync(_app.Driver, "MainBusyIndicator");
 
@@ -79,7 +86,8 @@ public sealed class MainPageTests(EmulatorFixture emulator, AppFixture app) : IA
         await UiTestHelpers.WaitUntilAsync(
             async () => await GetPlayStatusAsync() == "PLAY_STATE",
             "Play/pause did not resume playback.",
-            TimeSpan.FromSeconds(30));
+            TimeSpan.FromSeconds(30)
+        );
         await UiTestHelpers.WaitForTextAsync(_app.Driver, "PLAY_STATE", TimeSpan.FromSeconds(30));
     }
 
@@ -95,7 +103,8 @@ public sealed class MainPageTests(EmulatorFixture emulator, AppFixture app) : IA
         await UiTestHelpers.WaitUntilAsync(
             async () => await IsStandbyAsync(),
             "Power button did not place the emulator into standby.",
-            TimeSpan.FromSeconds(30));
+            TimeSpan.FromSeconds(30)
+        );
         await UiTestHelpers.WaitForTextAsync(_app.Driver, "STANDBY", TimeSpan.FromSeconds(30));
         await UiTestHelpers.WaitForMissingElementAsync(_app.Driver, "MainBusyIndicator");
 
@@ -103,7 +112,8 @@ public sealed class MainPageTests(EmulatorFixture emulator, AppFixture app) : IA
         await UiTestHelpers.WaitUntilAsync(
             async () => !await IsStandbyAsync(),
             "Power button did not wake the emulator.",
-            TimeSpan.FromSeconds(30));
+            TimeSpan.FromSeconds(30)
+        );
         await UiTestHelpers.WaitForTextAsync(_app.Driver, "READY", TimeSpan.FromSeconds(30));
     }
 
@@ -130,12 +140,14 @@ public sealed class MainPageTests(EmulatorFixture emulator, AppFixture app) : IA
         await UiTestHelpers.WaitUntilAsync(
             async () => await GetPlayStatusAsync() == "PLAY_STATE",
             "Tapping a preset did not start playback on the emulator.",
-            TimeSpan.FromSeconds(30));
+            TimeSpan.FromSeconds(30)
+        );
 
         await UiTestHelpers.WaitUntilAsync(
             async () => !await IsStandbyAsync(),
             "Tapping a preset did not wake the emulator from STANDBY.",
-            TimeSpan.FromSeconds(30));
+            TimeSpan.FromSeconds(30)
+        );
 
         // App-side: the now-playing card should show the preset name and PLAY_STATE.
         await UiTestHelpers.WaitForTextAsync(_app.Driver, "Radio 538", TimeSpan.FromSeconds(30));
@@ -159,7 +171,8 @@ public sealed class MainPageTests(EmulatorFixture emulator, AppFixture app) : IA
                 return actual == 42;
             },
             "Refreshing did not pick up the out-of-band volume change.",
-            TimeSpan.FromSeconds(30));
+            TimeSpan.FromSeconds(30)
+        );
 
         await UiTestHelpers.WaitForTextAsync(_app.Driver, "42", TimeSpan.FromSeconds(30));
     }
@@ -168,7 +181,11 @@ public sealed class MainPageTests(EmulatorFixture emulator, AppFixture app) : IA
     [TestPriority(17)]
     public async Task Live_status_indicator_reports_connection()
     {
-        var live = await UiTestHelpers.WaitForElementAsync(_app.Driver, "MainLiveStatusLabel", TimeSpan.FromSeconds(30));
+        var live = await UiTestHelpers.WaitForElementAsync(
+            _app.Driver,
+            "MainLiveStatusLabel",
+            TimeSpan.FromSeconds(30)
+        );
 
         // The label cycles through "Connecting…" → "Live" once the WebSocket handshake completes.
         // Give it a moment to settle, then assert it isn't stuck on an error string.
@@ -179,7 +196,8 @@ public sealed class MainPageTests(EmulatorFixture emulator, AppFixture app) : IA
                 return Task.FromResult(!string.IsNullOrWhiteSpace(current));
             },
             "Live status label never produced a value.",
-            TimeSpan.FromSeconds(30));
+            TimeSpan.FromSeconds(30)
+        );
 
         var text = UiTestHelpers.ReadElementText(live) ?? string.Empty;
         Assert.DoesNotContain("error", text, StringComparison.OrdinalIgnoreCase);
@@ -222,11 +240,13 @@ public sealed class MainPageTests(EmulatorFixture emulator, AppFixture app) : IA
         await UiTestHelpers.WaitUntilAsync(
             async () => !await IsStandbyAsync(),
             "Selecting a preset did not wake the emulator.",
-            TimeSpan.FromSeconds(30));
+            TimeSpan.FromSeconds(30)
+        );
         await UiTestHelpers.WaitUntilAsync(
             async () => await GetPlayStatusAsync() == "PLAY_STATE",
             "Selecting a preset did not start playback.",
-            TimeSpan.FromSeconds(30));
+            TimeSpan.FromSeconds(30)
+        );
     }
 
     private async Task<int> GetActualVolumeAsync()
@@ -238,7 +258,11 @@ public sealed class MainPageTests(EmulatorFixture emulator, AppFixture app) : IA
     private async Task<bool> IsStandbyAsync()
     {
         var nowPlaying = await _emulator.GetNowPlayingDocumentAsync();
-        return string.Equals(nowPlaying.Root?.Attribute("source")?.Value, "STANDBY", StringComparison.OrdinalIgnoreCase);
+        return string.Equals(
+            nowPlaying.Root?.Attribute("source")?.Value,
+            "STANDBY",
+            StringComparison.OrdinalIgnoreCase
+        );
     }
 
     private async Task<string?> GetPlayStatusAsync()

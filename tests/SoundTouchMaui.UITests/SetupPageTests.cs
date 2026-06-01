@@ -60,6 +60,10 @@ public sealed class SetupPageTests(EmulatorFixture emulator, AppFixture app) : I
     public async Task Connecting_to_emulator_navigates_to_main_page()
     {
         await UiTestActions.ConnectToEmulatorAsync(_app.Driver, _emulator.HttpPort);
-        await UiTestHelpers.WaitForTextAsync(_app.Driver, "Emulator Speaker", TimeSpan.FromSeconds(30));
+        await UiTestHelpers.WaitForTextAsync(
+            _app.Driver,
+            "Emulator Speaker",
+            TimeSpan.FromSeconds(30)
+        );
     }
 }

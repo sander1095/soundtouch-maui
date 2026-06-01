@@ -18,7 +18,6 @@ public class RadioBrowserStation
     // handlers_bmx_custom.go and cmd/soundtouch-cli/cmd_source.go.
     public const string CustomPlaybackProxyBase = "http://localhost:8000";
 
-
     [JsonPropertyName("stationuuid")]
     public string StationUuid { get; set; } = string.Empty;
 
@@ -59,7 +58,11 @@ public class RadioBrowserStation
     // source="LOCAL_INTERNET_RADIO" — see BrowseViewModel.
     public string PlaybackLocation => BuildCustomPlaybackUrl(StreamUrl, Name, Favicon);
 
-    public static string BuildCustomPlaybackUrl(string streamUrl, string? name = null, string? imageUrl = null)
+    public static string BuildCustomPlaybackUrl(
+        string streamUrl,
+        string? name = null,
+        string? imageUrl = null
+    )
     {
         var encoded = EncodeBase64Url(streamUrl ?? string.Empty);
         var location = $"{CustomPlaybackProxyBase}/custom/v1/playback/{encoded}";
@@ -71,7 +74,8 @@ public class RadioBrowserStation
         }
         if (!string.IsNullOrWhiteSpace(imageUrl))
         {
-            if (query.Length > 0) query.Append('&');
+            if (query.Length > 0)
+                query.Append('&');
             query.Append("imageUrl=").Append(Uri.EscapeDataString(imageUrl));
         }
         if (query.Length > 0)
@@ -89,18 +93,19 @@ public class RadioBrowserStation
     // INVALID_SOURCE. Verified by hitting /custom/v1/playback/ directly with
     // and without padding — only padded inputs return a real streamUrl.
     private static string EncodeBase64Url(string raw) =>
-        Convert.ToBase64String(Encoding.UTF8.GetBytes(raw))
-            .Replace('+', '-')
-            .Replace('/', '_');
+        Convert.ToBase64String(Encoding.UTF8.GetBytes(raw)).Replace('+', '-').Replace('/', '_');
 
     public string Subtitle
     {
         get
         {
             var parts = new List<string>();
-            if (!string.IsNullOrEmpty(Country)) parts.Add(Country);
-            if (Bitrate > 0) parts.Add($"{Bitrate} kbps");
-            if (!string.IsNullOrEmpty(Codec)) parts.Add(Codec);
+            if (!string.IsNullOrEmpty(Country))
+                parts.Add(Country);
+            if (Bitrate > 0)
+                parts.Add($"{Bitrate} kbps");
+            if (!string.IsNullOrEmpty(Codec))
+                parts.Add(Codec);
             return string.Join(" · ", parts);
         }
     }

@@ -1,0 +1,301 @@
+name: Publish to stores
+
+# Triggered manually (workflow_dispatch) or automatically when a version tag is pushed.
+# Use workflow_dispatch for TestFlight/beta releases; push a v* tag for production.
+#
+# ─── What you need to set up before using this workflow ───────────────────────
+#
+#  Android (Google Play)
+#    1. Create a Google Play service account with "Release manager" role.
+#       Console → Setup → API access → Create new service account.
+#    2. Download the JSON key and store it as secret GOOGLE_PLAY_SERVICE_ACCOUNT_JSON.
+#    3. Ensure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+#       ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD are also set (same as release.yml).
+#
+#  iOS / Mac Catalyst (App Store / TestFlight)
+#    Follow the steps in issue #41 first:
+#    https://github.com/sander1095/soundtouch-maui/issues/41
+#    Then uncomment the relevant jobs below.
+#
+#  Windows (Microsoft Store)
+#    See the commented publish-windows job below for setup steps.
+#    A Partner Center API key (tenant/client id + client secret) is required.
+#
+# ──────────────────────────────────────────────────────────────────────────────
+
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: "Android Play Store track"
+        required: true
+        default: internal
+        type: choice
+        options: [internal, alpha, beta, production]
+
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  # ────────────────────────────────────────────────────────────────────────────
+  # Gate: run unit tests before publishing anything
+  # ────────────────────────────────────────────────────────────────────────────
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - run: dotnet restore tests/SoundTouchMaui.Tests/SoundTouchMaui.Tests.csproj
+      - run: dotnet build  tests/SoundTouchMaui.Tests/SoundTouchMaui.Tests.csproj -c Release --no-restore
+      - run: dotnet test   tests/SoundTouchMaui.Tests/SoundTouchMaui.Tests.csproj -c Release --no-build
+
+  # ────────────────────────────────────────────────────────────────────────────
+  # Android → Google Play Store
+  # Secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+  #          ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD,
+  #          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON
+  # ────────────────────────────────────────────────────────────────────────────
+  publish-android:
+    name: Publish Android to Play Store
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: 17
+
+      - name: Install MAUI workload
+        run: dotnet workload install maui-android
+
+      - name: Decode keystore
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > release.keystore
+
+      - name: Publish AAB
+        run: |
+          dotnet publish src/SoundTouch.Maui/SoundTouchMaui.csproj \
+            -f net10.0-android \
+            -c Release \
+            -p:AndroidPackageFormat=aab \
+            -p:AndroidKeyStore=true \
+            -p:AndroidSigningKeyStore="${{ github.workspace }}/release.keystore" \
+            -p:AndroidSigningKeyAlias="${{ secrets.ANDROID_KEY_ALIAS }}" \
+            -p:AndroidSigningKeyPass="${{ secrets.ANDROID_KEY_PASSWORD }}" \
+            -p:AndroidSigningStorePass="${{ secrets.ANDROID_KEYSTORE_PASSWORD }}"
+
+      - name: Upload to Play Store
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.stenbrinke.aftertouchmobile
+          releaseFiles: src/SoundTouch.Maui/bin/Release/net10.0-android/publish/*.aab
+          track: ${{ inputs.track || 'internal' }}
+          status: completed
+
+  # ────────────────────────────────────────────────────────────────────────────
+  # iOS → TestFlight / App Store
+  # Requires Apple provisioning — complete issue #41 first:
+  # https://github.com/sander1095/soundtouch-maui/issues/41
+  #
+  # Secrets required:
+  #   APPLE_DISTRIBUTION_CERT_P12_BASE64, APPLE_DISTRIBUTION_CERT_PASSWORD,
+  #   IOS_PROVISIONING_PROFILE_BASE64, APPLE_TEAM_ID,
+  #   APP_STORE_CONNECT_API_KEY_BASE64, APP_STORE_CONNECT_API_KEY_ID,
+  #   APP_STORE_CONNECT_API_KEY_ISSUER_ID
+  # ────────────────────────────────────────────────────────────────────────────
+
+  # APPLE_SIGNING_REQUIRED: Uncomment after completing issue #41.
+  # publish-ios:
+  #   name: Publish iOS to TestFlight / App Store
+  #   needs: test
+  #   runs-on: macos-15
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #       with:
+  #         submodules: true
+  #
+  #     - uses: actions/setup-dotnet@v4
+  #       with:
+  #         dotnet-version: 10.0.x
+  #
+  #     - name: Install MAUI workload
+  #       run: dotnet workload install maui-ios
+  #
+  #     - name: Import distribution certificate
+  #       uses: apple-actions/import-codesign-certs@v3
+  #       with:
+  #         p12-file-base64: ${{ secrets.APPLE_DISTRIBUTION_CERT_P12_BASE64 }}
+  #         p12-password:    ${{ secrets.APPLE_DISTRIBUTION_CERT_PASSWORD }}
+  #
+  #     - name: Install provisioning profile
+  #       run: |
+  #         mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+  #         echo "${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}" | base64 --decode \
+  #           > ~/Library/MobileDevice/Provisioning\ Profiles/AfterTouch_iOS.mobileprovision
+  #
+  #     - name: Publish IPA
+  #       run: |
+  #         dotnet publish src/SoundTouch.Maui/SoundTouchMaui.csproj \
+  #           -f net10.0-ios \
+  #           -c Release \
+  #           -p:RuntimeIdentifier=ios-arm64 \
+  #           -p:CodesignProvision="AfterTouch iOS App Store" \
+  #           -p:CodesignKey="Apple Distribution" \
+  #           -p:AppleDeveloperTeamID="${{ secrets.APPLE_TEAM_ID }}" \
+  #           -p:ArchiveOnBuild=true
+  #
+  #     - name: Decode App Store Connect API key
+  #       run: |
+  #         mkdir -p ~/.private_keys
+  #         echo "${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}" | base64 --decode \
+  #           > ~/.private_keys/AuthKey_${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}.p8
+  #
+  #     - name: Upload to TestFlight / App Store
+  #       # xcrun altool is deprecated in favour of notarytool/altool for App Store uploads.
+  #       # Use Transporter or the App Store Connect API directly.
+  #       run: |
+  #         xcrun altool --upload-app \
+  #           --type ios \
+  #           --file "$(find src/SoundTouch.Maui/bin/Release/net10.0-ios -name '*.ipa' | head -1)" \
+  #           --apiKey "${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}" \
+  #           --apiIssuer "${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}"
+
+  # ────────────────────────────────────────────────────────────────────────────
+  # Mac Catalyst → Mac App Store (or notarised direct download)
+  # Requires Apple provisioning — complete issue #41 first.
+  #
+  # Additional secrets:
+  #   MACOS_PROVISIONING_PROFILE_BASE64
+  #   (reuses APPLE_DISTRIBUTION_CERT_* and APP_STORE_CONNECT_API_KEY_* from above)
+  # ────────────────────────────────────────────────────────────────────────────
+
+  # APPLE_SIGNING_REQUIRED: Uncomment after completing issue #41.
+  # publish-maccatalyst:
+  #   name: Publish Mac Catalyst to Mac App Store
+  #   needs: test
+  #   runs-on: macos-15
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #       with:
+  #         submodules: true
+  #
+  #     - uses: actions/setup-dotnet@v4
+  #       with:
+  #         dotnet-version: 10.0.x
+  #
+  #     - name: Install MAUI workload
+  #       run: dotnet workload install maui-maccatalyst
+  #
+  #     - name: Import distribution certificate
+  #       uses: apple-actions/import-codesign-certs@v3
+  #       with:
+  #         p12-file-base64: ${{ secrets.APPLE_DISTRIBUTION_CERT_P12_BASE64 }}
+  #         p12-password:    ${{ secrets.APPLE_DISTRIBUTION_CERT_PASSWORD }}
+  #
+  #     - name: Install provisioning profile
+  #       run: |
+  #         mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+  #         echo "${{ secrets.MACOS_PROVISIONING_PROFILE_BASE64 }}" | base64 --decode \
+  #           > ~/Library/MobileDevice/Provisioning\ Profiles/AfterTouch_macOS.mobileprovision
+  #
+  #     - name: Publish Mac Catalyst PKG
+  #       run: |
+  #         dotnet publish src/SoundTouch.Maui/SoundTouchMaui.csproj \
+  #           -f net10.0-maccatalyst \
+  #           -c Release \
+  #           -p:CreatePackage=true \
+  #           -p:EnablePackageSigning=true \
+  #           -p:RuntimeIdentifiers="maccatalyst-x64;maccatalyst-arm64" \
+  #           -p:CodesignKey="Apple Distribution" \
+  #           -p:AppleDeveloperTeamID="${{ secrets.APPLE_TEAM_ID }}"
+  #
+  #     - name: Decode App Store Connect API key
+  #       run: |
+  #         mkdir -p ~/.private_keys
+  #         echo "${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}" | base64 --decode \
+  #           > ~/.private_keys/AuthKey_${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}.p8
+  #
+  #     - name: Upload to Mac App Store via Transporter
+  #       # Transporter CLI: https://help.apple.com/itc/transporteruserguide/en.lproj/static.html
+  #       # Install: brew install --cask transporter  (or download from Mac App Store)
+  #       run: |
+  #         xcrun altool --upload-package \
+  #           "$(find src/SoundTouch.Maui/bin/Release/net10.0-maccatalyst -name '*.pkg' | head -1)" \
+  #           --type macos \
+  #           --apiKey "${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}" \
+  #           --apiIssuer "${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}"
+
+  # ────────────────────────────────────────────────────────────────────────────
+  # Windows → Microsoft Store
+  #
+  # What you need:
+  #   1. Enrol in the Microsoft Partner Center: https://partner.microsoft.com
+  #   2. Create a new app submission for "AfterTouch".
+  #   3. Generate an Azure AD application + client secret for the Store API:
+  #      https://docs.microsoft.com/en-us/windows/uwp/monetize/create-and-manage-submissions-using-windows-store-services
+  #   4. Store as secrets:
+  #        MS_PARTNER_CENTER_TENANT_ID   Azure AD tenant ID
+  #        MS_PARTNER_CENTER_CLIENT_ID   Azure AD app client ID
+  #        MS_PARTNER_CENTER_CLIENT_SECRET
+  #        MS_STORE_APP_ID               numeric Store App ID (from Partner Center)
+  #
+  # Note: The csproj currently has WindowsPackageType=None (unpackaged).
+  # For Store submission, change it to WindowsPackageType=MSIX and set up
+  # a Publisher display name matching your Partner Center account.
+  # ────────────────────────────────────────────────────────────────────────────
+
+  # MS_STORE_REQUIRED: Uncomment after completing Partner Center setup.
+  # publish-windows:
+  #   name: Publish Windows to Microsoft Store
+  #   needs: test
+  #   runs-on: windows-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #       with:
+  #         submodules: true
+  #
+  #     - uses: actions/setup-dotnet@v4
+  #       with:
+  #         dotnet-version: 10.0.x
+  #
+  #     - name: Install MAUI workload
+  #       run: dotnet workload install maui-windows
+  #
+  #     - name: Publish MSIX
+  #       run: |
+  #         dotnet publish src/SoundTouch.Maui/SoundTouchMaui.csproj `
+  #           -f net10.0-windows10.0.19041.0 `
+  #           -c Release `
+  #           -p:RuntimeIdentifier=win10-x64 `
+  #           -p:WindowsPackageType=MSIX `
+  #           -p:GenerateAppxPackageOnBuild=true `
+  #           -p:AppxBundlePlatforms="x64"
+  #
+  #     - name: Submit to Microsoft Store
+  #       uses: microsoft/store-submission@v1
+  #       with:
+  #         app-id:        ${{ secrets.MS_STORE_APP_ID }}
+  #         tenant-id:     ${{ secrets.MS_PARTNER_CENTER_TENANT_ID }}
+  #         client-id:     ${{ secrets.MS_PARTNER_CENTER_CLIENT_ID }}
+  #         client-secret: ${{ secrets.MS_PARTNER_CENTER_CLIENT_SECRET }}
+  #         package-path:  src\SoundTouch.Maui\bin\Release\net10.0-windows10.0.19041.0\win10-x64\AppPackages\

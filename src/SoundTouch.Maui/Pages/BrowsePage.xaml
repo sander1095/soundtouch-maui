@@ -1,450 +1,564 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:vm="clr-namespace:SoundTouchMaui.ViewModels"
-             x:Class="SoundTouchMaui.Pages.BrowsePage"
-             x:DataType="vm:BrowseViewModel"
-             AutomationId="BrowsePage"
-             Title="Browse"
-             BackgroundColor="{AppThemeBinding Light=#F2F3F7, Dark=#0F1014}">
+<ContentPage
+  xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+  xmlns:vm="clr-namespace:SoundTouchMaui.ViewModels"
+  x:Class="SoundTouchMaui.Pages.BrowsePage"
+  x:DataType="vm:BrowseViewModel"
+  AutomationId="BrowsePage"
+  Title="Browse"
+  BackgroundColor="{AppThemeBinding Light=#F2F3F7, Dark=#0F1014}"
+>
+  <ContentPage.Resources>
+    <ResourceDictionary>
+      <Style x:Key="Card" TargetType="Border">
+        <Setter Property="StrokeShape" Value="RoundRectangle 16" />
+        <Setter Property="Stroke" Value="{AppThemeBinding Light=#E4E6EE, Dark=#26283A}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=White, Dark=#1A1B25}" />
+        <Setter Property="Padding" Value="0" />
+      </Style>
 
-    <ContentPage.Resources>
-        <ResourceDictionary>
-            <Style x:Key="Card" TargetType="Border">
-                <Setter Property="StrokeShape" Value="RoundRectangle 16"/>
-                <Setter Property="Stroke" Value="{AppThemeBinding Light=#E4E6EE, Dark=#26283A}"/>
-                <Setter Property="StrokeThickness" Value="1"/>
-                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=White, Dark=#1A1B25}"/>
-                <Setter Property="Padding" Value="0"/>
-            </Style>
+      <Style x:Key="SectionEyebrow" TargetType="Label">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="CharacterSpacing" Value="1.2" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light=#5A6477, Dark=#8A93AA}" />
+      </Style>
 
-            <Style x:Key="SectionEyebrow" TargetType="Label">
-                <Setter Property="FontSize" Value="11"/>
-                <Setter Property="FontAttributes" Value="Bold"/>
-                <Setter Property="CharacterSpacing" Value="1.2"/>
-                <Setter Property="TextColor" Value="{AppThemeBinding Light=#5A6477, Dark=#8A93AA}"/>
-            </Style>
+      <Style x:Key="SourceButton" TargetType="Button">
+        <Setter Property="HeightRequest" Value="44" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light=#374151, Dark=#D1D5DB}" />
+        <Setter Property="BorderColor" Value="{AppThemeBinding Light=#D6D9E1, Dark=#3A3D52}" />
+        <Setter Property="BorderWidth" Value="1" />
+      </Style>
+    </ResourceDictionary>
+  </ContentPage.Resources>
 
-            <Style x:Key="SourceButton" TargetType="Button">
-                <Setter Property="HeightRequest" Value="44"/>
-                <Setter Property="CornerRadius" Value="12"/>
-                <Setter Property="FontSize" Value="13"/>
-                <Setter Property="FontAttributes" Value="Bold"/>
-                <Setter Property="BackgroundColor" Value="Transparent"/>
-                <Setter Property="TextColor" Value="{AppThemeBinding Light=#374151, Dark=#D1D5DB}"/>
-                <Setter Property="BorderColor" Value="{AppThemeBinding Light=#D6D9E1, Dark=#3A3D52}"/>
-                <Setter Property="BorderWidth" Value="1"/>
-            </Style>
-        </ResourceDictionary>
-    </ContentPage.Resources>
+  <Grid
+    x:Name="RootGrid"
+    Padding="20"
+    RowSpacing="0"
+    ColumnSpacing="20"
+    HorizontalOptions="Center"
+    MaximumWidthRequest="1240"
+    ColumnDefinitions="240,*"
+    RowDefinitions="*"
+  >
+    <!-- SIDEBAR: source switch + tips. Hidden on narrow widths via code-behind. -->
+    <Border
+      x:Name="SidebarCard"
+      Grid.Row="0"
+      Grid.Column="0"
+      Style="{StaticResource Card}"
+      Padding="18"
+      VerticalOptions="Start"
+    >
+      <VerticalStackLayout Spacing="14">
+        <Label Text="SOURCE" Style="{StaticResource SectionEyebrow}" />
+        <VerticalStackLayout Spacing="8">
+          <Button
+            AutomationId="BrowseTuneInButton"
+            Text="TuneIn"
+            CommandParameter="TuneIn"
+            Command="{Binding SwitchSourceCommand}"
+            HorizontalOptions="Fill"
+            HeightRequest="48"
+            CornerRadius="12"
+            FontSize="14"
+            FontAttributes="Bold"
+          >
+            <Button.Triggers>
+              <DataTrigger TargetType="Button" Binding="{Binding Source}" Value="TuneIn">
+                <Setter
+                  Property="BackgroundColor"
+                  Value="{AppThemeBinding Light=#0055AA, Dark=#1B6BD9}"
+                />
+                <Setter Property="TextColor" Value="White" />
+                <Setter Property="BorderWidth" Value="0" />
+              </DataTrigger>
+              <DataTrigger TargetType="Button" Binding="{Binding Source}" Value="RadioBrowser">
+                <Setter Property="BackgroundColor" Value="Transparent" />
+                <Setter
+                  Property="TextColor"
+                  Value="{AppThemeBinding Light=#374151, Dark=#D1D5DB}"
+                />
+                <Setter
+                  Property="BorderColor"
+                  Value="{AppThemeBinding Light=#D6D9E1, Dark=#3A3D52}"
+                />
+                <Setter Property="BorderWidth" Value="1" />
+              </DataTrigger>
+            </Button.Triggers>
+          </Button>
+          <Button
+            AutomationId="BrowseRadioBrowserButton"
+            Text="RadioBrowser"
+            CommandParameter="RadioBrowser"
+            Command="{Binding SwitchSourceCommand}"
+            HorizontalOptions="Fill"
+            HeightRequest="48"
+            CornerRadius="12"
+            FontSize="14"
+            FontAttributes="Bold"
+          >
+            <Button.Triggers>
+              <DataTrigger TargetType="Button" Binding="{Binding Source}" Value="RadioBrowser">
+                <Setter
+                  Property="BackgroundColor"
+                  Value="{AppThemeBinding Light=#0055AA, Dark=#1B6BD9}"
+                />
+                <Setter Property="TextColor" Value="White" />
+                <Setter Property="BorderWidth" Value="0" />
+              </DataTrigger>
+              <DataTrigger TargetType="Button" Binding="{Binding Source}" Value="TuneIn">
+                <Setter Property="BackgroundColor" Value="Transparent" />
+                <Setter
+                  Property="TextColor"
+                  Value="{AppThemeBinding Light=#374151, Dark=#D1D5DB}"
+                />
+                <Setter
+                  Property="BorderColor"
+                  Value="{AppThemeBinding Light=#D6D9E1, Dark=#3A3D52}"
+                />
+                <Setter Property="BorderWidth" Value="1" />
+              </DataTrigger>
+            </Button.Triggers>
+          </Button>
+        </VerticalStackLayout>
 
-    <Grid x:Name="RootGrid" Padding="20" RowSpacing="0" ColumnSpacing="20"
-          HorizontalOptions="Center" MaximumWidthRequest="1240"
-          ColumnDefinitions="240,*"
-          RowDefinitions="*">
+        <BoxView
+          HeightRequest="1"
+          Opacity="0.15"
+          BackgroundColor="{AppThemeBinding Light=#6B7280, Dark=#8A93AA}"
+        />
 
-        <!-- SIDEBAR: source switch + tips. Hidden on narrow widths via code-behind. -->
-        <Border x:Name="SidebarCard"
-                Grid.Row="0" Grid.Column="0"
-                Style="{StaticResource Card}"
-                Padding="18"
-                VerticalOptions="Start">
-            <VerticalStackLayout Spacing="14">
-                <Label Text="SOURCE" Style="{StaticResource SectionEyebrow}"/>
-                <VerticalStackLayout Spacing="8">
-                    <Button AutomationId="BrowseTuneInButton"
-                            Text="TuneIn"
-                            CommandParameter="TuneIn"
-                            Command="{Binding SwitchSourceCommand}"
-                            HorizontalOptions="Fill"
-                            HeightRequest="48"
-                            CornerRadius="12"
-                            FontSize="14"
-                            FontAttributes="Bold">
-                        <Button.Triggers>
-                            <DataTrigger TargetType="Button" Binding="{Binding Source}" Value="TuneIn">
-                                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#0055AA, Dark=#1B6BD9}"/>
-                                <Setter Property="TextColor" Value="White"/>
-                                <Setter Property="BorderWidth" Value="0"/>
-                            </DataTrigger>
-                            <DataTrigger TargetType="Button" Binding="{Binding Source}" Value="RadioBrowser">
-                                <Setter Property="BackgroundColor" Value="Transparent"/>
-                                <Setter Property="TextColor" Value="{AppThemeBinding Light=#374151, Dark=#D1D5DB}"/>
-                                <Setter Property="BorderColor" Value="{AppThemeBinding Light=#D6D9E1, Dark=#3A3D52}"/>
-                                <Setter Property="BorderWidth" Value="1"/>
-                            </DataTrigger>
-                        </Button.Triggers>
-                    </Button>
-                    <Button AutomationId="BrowseRadioBrowserButton"
-                            Text="RadioBrowser"
-                            CommandParameter="RadioBrowser"
-                            Command="{Binding SwitchSourceCommand}"
-                            HorizontalOptions="Fill"
-                            HeightRequest="48"
-                            CornerRadius="12"
-                            FontSize="14"
-                            FontAttributes="Bold">
-                        <Button.Triggers>
-                            <DataTrigger TargetType="Button" Binding="{Binding Source}" Value="RadioBrowser">
-                                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#0055AA, Dark=#1B6BD9}"/>
-                                <Setter Property="TextColor" Value="White"/>
-                                <Setter Property="BorderWidth" Value="0"/>
-                            </DataTrigger>
-                            <DataTrigger TargetType="Button" Binding="{Binding Source}" Value="TuneIn">
-                                <Setter Property="BackgroundColor" Value="Transparent"/>
-                                <Setter Property="TextColor" Value="{AppThemeBinding Light=#374151, Dark=#D1D5DB}"/>
-                                <Setter Property="BorderColor" Value="{AppThemeBinding Light=#D6D9E1, Dark=#3A3D52}"/>
-                                <Setter Property="BorderWidth" Value="1"/>
-                            </DataTrigger>
-                        </Button.Triggers>
-                    </Button>
-                </VerticalStackLayout>
+        <Label Text="TIPS" Style="{StaticResource SectionEyebrow}" />
+        <Label
+          FontSize="12"
+          Opacity="0.7"
+          LineBreakMode="WordWrap"
+          Text="TuneIn drills into categories like Local, Music, Talk, Sports. Use Back to climb up the tree."
+        />
+        <Label
+          FontSize="12"
+          Opacity="0.7"
+          LineBreakMode="WordWrap"
+          Text="RadioBrowser is search-only — type a station or genre and press Search."
+        />
+      </VerticalStackLayout>
+    </Border>
 
-                <BoxView HeightRequest="1" Opacity="0.15"
-                         BackgroundColor="{AppThemeBinding Light=#6B7280, Dark=#8A93AA}"/>
+    <!-- MAIN: search + results. -->
+    <Grid
+      x:Name="MainPane"
+      Grid.Row="0"
+      Grid.Column="1"
+      RowDefinitions="Auto,Auto,Auto,Auto,*,Auto"
+      RowSpacing="14"
+    >
+      <!-- Compact source toggle (visible only on narrow widths) -->
+      <Grid
+        x:Name="NarrowSourceToggle"
+        Grid.Row="0"
+        ColumnDefinitions="*,*"
+        ColumnSpacing="8"
+        IsVisible="False"
+      >
+        <Button
+          Grid.Column="0"
+          AutomationId="BrowseTuneInButtonNarrow"
+          Text="TuneIn"
+          CommandParameter="TuneIn"
+          Command="{Binding SwitchSourceCommand}"
+          HeightRequest="44"
+          CornerRadius="12"
+          FontSize="13"
+          FontAttributes="Bold"
+        >
+          <Button.Triggers>
+            <DataTrigger TargetType="Button" Binding="{Binding Source}" Value="TuneIn">
+              <Setter
+                Property="BackgroundColor"
+                Value="{AppThemeBinding Light=#0055AA, Dark=#1B6BD9}"
+              />
+              <Setter Property="TextColor" Value="White" />
+              <Setter Property="BorderWidth" Value="0" />
+            </DataTrigger>
+            <DataTrigger TargetType="Button" Binding="{Binding Source}" Value="RadioBrowser">
+              <Setter Property="BackgroundColor" Value="Transparent" />
+              <Setter Property="TextColor" Value="{AppThemeBinding Light=#374151, Dark=#D1D5DB}" />
+              <Setter
+                Property="BorderColor"
+                Value="{AppThemeBinding Light=#D6D9E1, Dark=#3A3D52}"
+              />
+              <Setter Property="BorderWidth" Value="1" />
+            </DataTrigger>
+          </Button.Triggers>
+        </Button>
+        <Button
+          Grid.Column="1"
+          AutomationId="BrowseRadioBrowserButtonNarrow"
+          Text="RadioBrowser"
+          CommandParameter="RadioBrowser"
+          Command="{Binding SwitchSourceCommand}"
+          HeightRequest="44"
+          CornerRadius="12"
+          FontSize="13"
+          FontAttributes="Bold"
+        >
+          <Button.Triggers>
+            <DataTrigger TargetType="Button" Binding="{Binding Source}" Value="RadioBrowser">
+              <Setter
+                Property="BackgroundColor"
+                Value="{AppThemeBinding Light=#0055AA, Dark=#1B6BD9}"
+              />
+              <Setter Property="TextColor" Value="White" />
+              <Setter Property="BorderWidth" Value="0" />
+            </DataTrigger>
+            <DataTrigger TargetType="Button" Binding="{Binding Source}" Value="TuneIn">
+              <Setter Property="BackgroundColor" Value="Transparent" />
+              <Setter Property="TextColor" Value="{AppThemeBinding Light=#374151, Dark=#D1D5DB}" />
+              <Setter
+                Property="BorderColor"
+                Value="{AppThemeBinding Light=#D6D9E1, Dark=#3A3D52}"
+              />
+              <Setter Property="BorderWidth" Value="1" />
+            </DataTrigger>
+          </Button.Triggers>
+        </Button>
+      </Grid>
 
-                <Label Text="TIPS" Style="{StaticResource SectionEyebrow}"/>
-                <Label FontSize="12"
-                       Opacity="0.7"
-                       LineBreakMode="WordWrap"
-                       Text="TuneIn drills into categories like Local, Music, Talk, Sports. Use Back to climb up the tree."/>
-                <Label FontSize="12"
-                       Opacity="0.7"
-                       LineBreakMode="WordWrap"
-                       Text="RadioBrowser is search-only — type a station or genre and press Search."/>
-            </VerticalStackLayout>
-        </Border>
-
-        <!-- MAIN: search + results. -->
-        <Grid x:Name="MainPane"
-              Grid.Row="0" Grid.Column="1"
-              RowDefinitions="Auto,Auto,Auto,Auto,*,Auto"
-              RowSpacing="14">
-
-            <!-- Compact source toggle (visible only on narrow widths) -->
-            <Grid x:Name="NarrowSourceToggle"
-                  Grid.Row="0"
-                  ColumnDefinitions="*,*"
-                  ColumnSpacing="8"
-                  IsVisible="False">
-                <Button Grid.Column="0" AutomationId="BrowseTuneInButtonNarrow"
-                        Text="TuneIn"
-                        CommandParameter="TuneIn"
-                        Command="{Binding SwitchSourceCommand}"
-                        HeightRequest="44"
-                        CornerRadius="12"
-                        FontSize="13"
-                        FontAttributes="Bold">
-                    <Button.Triggers>
-                        <DataTrigger TargetType="Button" Binding="{Binding Source}" Value="TuneIn">
-                            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#0055AA, Dark=#1B6BD9}"/>
-                            <Setter Property="TextColor" Value="White"/>
-                            <Setter Property="BorderWidth" Value="0"/>
-                        </DataTrigger>
-                        <DataTrigger TargetType="Button" Binding="{Binding Source}" Value="RadioBrowser">
-                            <Setter Property="BackgroundColor" Value="Transparent"/>
-                            <Setter Property="TextColor" Value="{AppThemeBinding Light=#374151, Dark=#D1D5DB}"/>
-                            <Setter Property="BorderColor" Value="{AppThemeBinding Light=#D6D9E1, Dark=#3A3D52}"/>
-                            <Setter Property="BorderWidth" Value="1"/>
-                        </DataTrigger>
-                    </Button.Triggers>
-                </Button>
-                <Button Grid.Column="1" AutomationId="BrowseRadioBrowserButtonNarrow"
-                        Text="RadioBrowser"
-                        CommandParameter="RadioBrowser"
-                        Command="{Binding SwitchSourceCommand}"
-                        HeightRequest="44"
-                        CornerRadius="12"
-                        FontSize="13"
-                        FontAttributes="Bold">
-                    <Button.Triggers>
-                        <DataTrigger TargetType="Button" Binding="{Binding Source}" Value="RadioBrowser">
-                            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#0055AA, Dark=#1B6BD9}"/>
-                            <Setter Property="TextColor" Value="White"/>
-                            <Setter Property="BorderWidth" Value="0"/>
-                        </DataTrigger>
-                        <DataTrigger TargetType="Button" Binding="{Binding Source}" Value="TuneIn">
-                            <Setter Property="BackgroundColor" Value="Transparent"/>
-                            <Setter Property="TextColor" Value="{AppThemeBinding Light=#374151, Dark=#D1D5DB}"/>
-                            <Setter Property="BorderColor" Value="{AppThemeBinding Light=#D6D9E1, Dark=#3A3D52}"/>
-                            <Setter Property="BorderWidth" Value="1"/>
-                        </DataTrigger>
-                    </Button.Triggers>
-                </Button>
-            </Grid>
-
-            <!-- Search bar with back button -->
-            <Border Grid.Row="1"
-                    Style="{StaticResource Card}"
-                    Padding="8,6">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
-                    <Button Grid.Column="0"
-                            AutomationId="BrowseBackButton"
-                            Text="‹"
-                            Command="{Binding BackCommand}"
-                            IsEnabled="{Binding CanGoBack}"
-                            WidthRequest="40" HeightRequest="40"
-                            Padding="0"
-                            FontSize="24"
-                            CornerRadius="12"
-                            BackgroundColor="Transparent"
-                            BorderWidth="0"
-                            TextColor="{AppThemeBinding Light=#0055AA, Dark=#8AB8FF}"
-                            SemanticProperties.Description="Back"
-                            SemanticProperties.Hint="Go back one level in TuneIn browsing"/>
-                    <Entry Grid.Column="1"
-                           AutomationId="BrowseSearchEntry"
-                           Placeholder="Search stations, podcasts, genres…"
-                           Text="{Binding Query}"
-                           ReturnType="Search"
-                           ReturnCommand="{Binding SearchCommand}"
-                           ClearButtonVisibility="WhileEditing"
-                           VerticalOptions="Center"/>
-                    <Button Grid.Column="2"
-                            AutomationId="BrowseSearchButton"
-                            Text="Search"
-                            Command="{Binding SearchCommand}"
-                            HeightRequest="40"
-                            CornerRadius="12"
-                            FontSize="13"
-                            FontAttributes="Bold"
-                            Padding="16,0"
-                            BackgroundColor="{AppThemeBinding Light=#0055AA, Dark=#1B6BD9}"
-                            TextColor="White"/>
-                </Grid>
-            </Border>
-
-            <!-- Error banner — dismissible, with Fix button when INVALID_SOURCE -->
-            <Border Grid.Row="2"
-                    StrokeShape="RoundRectangle 12"
-                    StrokeThickness="1"
-                    Stroke="{AppThemeBinding Light=#F1B4B4, Dark=#5A2A2A}"
-                    BackgroundColor="{AppThemeBinding Light=#FDECEC, Dark=#3A1F1F}"
-                    Padding="14,10"
-                    IsVisible="{Binding ErrorMessage, Converter={StaticResource StringNotEmptyConverter}}">
-                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
-                    <Label Grid.Column="0"
-                           Text="⚠"
-                           FontSize="14"
-                           VerticalOptions="Center"
-                           TextColor="{AppThemeBinding Light=#A12029, Dark=#F88}"/>
-                    <Label Grid.Column="1"
-                           Text="{Binding ErrorMessage}"
-                           FontSize="12"
-                           LineBreakMode="WordWrap"
-                           VerticalOptions="Center"
-                           TextColor="{AppThemeBinding Light=#7A1B22, Dark=#F88}"/>
-                    <Button Grid.Column="2"
-                            AutomationId="BrowseFixSpeakerButton"
-                            Text="Fix"
-                            Command="{Binding FixSpeakerCommand}"
-                            IsVisible="{Binding InvalidSourceDetected}"
-                            HeightRequest="34"
-                            Padding="12,0"
-                            FontSize="12"
-                            FontAttributes="Bold"
-                            CornerRadius="17"
-                            BackgroundColor="{AppThemeBinding Light=#A12029, Dark=#F88}"
-                            TextColor="{AppThemeBinding Light=White, Dark=#1A1A1A}"
-                            BorderWidth="0"
-                            VerticalOptions="Center"
-                            SemanticProperties.Description="Recover the speaker from INVALID_SOURCE"/>
-                    <Button Grid.Column="3"
-                            AutomationId="BrowseDismissErrorButton"
-                            Text="✕"
-                            Command="{Binding DismissErrorCommand}"
-                            WidthRequest="34" HeightRequest="34"
-                            Padding="0"
-                            FontSize="14"
-                            CornerRadius="17"
-                            BackgroundColor="Transparent"
-                            TextColor="{AppThemeBinding Light=#A12029, Dark=#F88}"
-                            BorderWidth="0"
-                            VerticalOptions="Center"/>
-                </Grid>
-            </Border>
-
-            <!-- Standalone INVALID_SOURCE Fix banner (no active error, but speaker is stuck) -->
-            <Border Grid.Row="3"
-                    StrokeShape="RoundRectangle 12"
-                    StrokeThickness="1"
-                    Stroke="{AppThemeBinding Light=#F1B4B4, Dark=#5A2A2A}"
-                    BackgroundColor="{AppThemeBinding Light=#FDECEC, Dark=#3A1F1F}"
-                    Padding="14,10">
-                <Border.Triggers>
-                    <DataTrigger TargetType="Border"
-                                 Binding="{Binding ErrorMessage, Converter={StaticResource StringNotEmptyConverter}}"
-                                 Value="True">
-                        <Setter Property="IsVisible" Value="False"/>
-                    </DataTrigger>
-                    <DataTrigger TargetType="Border"
-                                 Binding="{Binding InvalidSourceDetected}"
-                                 Value="False">
-                        <Setter Property="IsVisible" Value="False"/>
-                    </DataTrigger>
-                </Border.Triggers>
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                    <Label Grid.Column="0"
-                           Text="Speaker is stuck (INVALID_SOURCE)."
-                           FontSize="12"
-                           VerticalOptions="Center"
-                           TextColor="{AppThemeBinding Light=#7A1B22, Dark=#F88}"/>
-                    <Button Grid.Column="1"
-                            AutomationId="BrowseFixSpeakerStandaloneButton"
-                            Text="Fix"
-                            Command="{Binding FixSpeakerCommand}"
-                            HeightRequest="34"
-                            Padding="12,0"
-                            FontSize="12"
-                            FontAttributes="Bold"
-                            CornerRadius="17"
-                            BackgroundColor="{AppThemeBinding Light=#A12029, Dark=#F88}"
-                            TextColor="{AppThemeBinding Light=White, Dark=#1A1A1A}"
-                            BorderWidth="0"
-                            VerticalOptions="Center"
-                            SemanticProperties.Description="Recover the speaker from INVALID_SOURCE"/>
-                </Grid>
-            </Border>
-
-            <!-- Results -->
-            <Border Grid.Row="4"
-                    Style="{StaticResource Card}"
-                    Padding="0">
-                <Grid RowDefinitions="Auto,*">
-                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Padding="18,14,18,12">
-                        <VerticalStackLayout Grid.Column="0" Spacing="2">
-                            <Label Text="BREADCRUMBS" Style="{StaticResource SectionEyebrow}"/>
-                            <Label Text="{Binding CrumbsLabel}"
-                                   FontSize="14"
-                                   FontAttributes="Bold"
-                                   TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F3FA}"/>
-                        </VerticalStackLayout>
-                        <ActivityIndicator Grid.Column="1"
-                                           IsRunning="{Binding IsBusy}"
-                                           IsVisible="{Binding IsBusy}"
-                                           HeightRequest="18" WidthRequest="18"
-                                           VerticalOptions="Center"/>
-                    </Grid>
-
-                    <BoxView Grid.Row="0" VerticalOptions="End"
-                             HeightRequest="1" Opacity="0.12"
-                             BackgroundColor="{AppThemeBinding Light=#6B7280, Dark=#8A93AA}"/>
-
-                    <CollectionView Grid.Row="1"
-                                    AutomationId="BrowseResultsList"
-                                    ItemsSource="{Binding Results}"
-                                    SelectionMode="None">
-                        <CollectionView.EmptyView>
-                            <VerticalStackLayout HorizontalOptions="Center"
-                                                 VerticalOptions="Center"
-                                                 Padding="40"
-                                                 Spacing="8">
-                                <Label Text="📻"
-                                       FontSize="42"
-                                       HorizontalOptions="Center"
-                                       Opacity="0.7"/>
-                                <Label Text="Nothing here yet"
-                                       FontSize="15"
-                                       FontAttributes="Bold"
-                                       HorizontalOptions="Center"/>
-                                <Label Text="{Binding EmptyStateMessage}"
-                                       FontSize="12"
-                                       Opacity="0.6"
-                                       HorizontalTextAlignment="Center"
-                                       HorizontalOptions="Center">
-                                    <Label.Triggers>
-                                        <DataTrigger TargetType="Label"
-                                                     Binding="{Binding EmptyStateMessage, Converter={StaticResource StringNotEmptyConverter}}"
-                                                     Value="False">
-                                            <Setter Property="Text" Value="Pick a source, then drill in or search."/>
-                                        </DataTrigger>
-                                    </Label.Triggers>
-                                </Label>
-                            </VerticalStackLayout>
-                        </CollectionView.EmptyView>
-                        <CollectionView.ItemTemplate>
-                            <DataTemplate x:DataType="vm:BrowseRow">
-                                <Grid Padding="18,12" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                                    <Border Grid.Column="0"
-                                            StrokeShape="RoundRectangle 8"
-                                            StrokeThickness="0"
-                                            BackgroundColor="{AppThemeBinding Light=#F1F2F8, Dark=#262839}"
-                                            WidthRequest="42" HeightRequest="42"
-                                            VerticalOptions="Center"
-                                            IsVisible="{Binding ImageUrl, Converter={StaticResource StringNotEmptyConverter}}">
-                                        <Image Source="{Binding ImageUrl}"
-                                               Aspect="AspectFill"/>
-                                    </Border>
-                                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
-                                        <Label Text="{Binding Title}"
-                                               FontAttributes="{Binding IsHeader, Converter={StaticResource HeaderFontAttributesConverter}}"
-                                               FontSize="14"
-                                               LineBreakMode="TailTruncation"/>
-                                        <Label Text="{Binding Subtitle}"
-                                               FontSize="11.5"
-                                               Opacity="0.65"
-                                               LineBreakMode="TailTruncation"
-                                               IsVisible="{Binding Subtitle, Converter={StaticResource StringNotEmptyConverter}}"/>
-                                    </VerticalStackLayout>
-                                    <Label Grid.Column="2"
-                                           Text="▶"
-                                           FontSize="12"
-                                           VerticalOptions="Center"
-                                           TextColor="{AppThemeBinding Light=#0055AA, Dark=#8AB8FF}"
-                                           IsVisible="{Binding IsPlayable}"/>
-                                    <Label Grid.Column="2"
-                                           Text="›"
-                                           FontSize="22"
-                                           Opacity="0.5"
-                                           VerticalOptions="Center"
-                                           IsVisible="{Binding IsNavigable}"/>
-                                    <Grid.GestureRecognizers>
-                                        <TapGestureRecognizer
-                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:BrowseViewModel}}, Path=RowTappedCommand}"
-                                            CommandParameter="{Binding}"/>
-                                    </Grid.GestureRecognizers>
-                                </Grid>
-                            </DataTemplate>
-                        </CollectionView.ItemTemplate>
-                    </CollectionView>
-                </Grid>
-            </Border>
-
-            <!-- Status footer — blue informational banner ("Sent: …") -->
-            <Border Grid.Row="5"
-                    StrokeShape="RoundRectangle 12"
-                    StrokeThickness="1"
-                    Stroke="{AppThemeBinding Light=#BFD7F5, Dark=#27466E}"
-                    BackgroundColor="{AppThemeBinding Light=#E7F1FD, Dark=#15263C}"
-                    Padding="14,10"
-                    IsVisible="{Binding Status, Converter={StaticResource StringNotEmptyConverter}}">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                    <Label Grid.Column="0"
-                           Text="✓"
-                           FontSize="14"
-                           VerticalOptions="Center"
-                           TextColor="{AppThemeBinding Light=#0055AA, Dark=#8AB8FF}"/>
-                    <Label Grid.Column="1"
-                           Text="{Binding Status}"
-                           FontSize="12"
-                           LineBreakMode="WordWrap"
-                           VerticalOptions="Center"
-                           TextColor="{AppThemeBinding Light=#0F4C8A, Dark=#CDE3FF}"/>
-                    <Button Grid.Column="2"
-                            AutomationId="BrowseDismissStatusButton"
-                            Text="✕"
-                            Command="{Binding DismissStatusCommand}"
-                            WidthRequest="34" HeightRequest="34"
-                            Padding="0"
-                            FontSize="14"
-                            CornerRadius="17"
-                            BackgroundColor="Transparent"
-                            TextColor="{AppThemeBinding Light=#0055AA, Dark=#8AB8FF}"
-                            BorderWidth="0"/>
-                </Grid>
-            </Border>
-
+      <!-- Search bar with back button -->
+      <Border Grid.Row="1" Style="{StaticResource Card}" Padding="8,6">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+          <Button
+            Grid.Column="0"
+            AutomationId="BrowseBackButton"
+            Text="‹"
+            Command="{Binding BackCommand}"
+            IsEnabled="{Binding CanGoBack}"
+            WidthRequest="40"
+            HeightRequest="40"
+            Padding="0"
+            FontSize="24"
+            CornerRadius="12"
+            BackgroundColor="Transparent"
+            BorderWidth="0"
+            TextColor="{AppThemeBinding Light=#0055AA, Dark=#8AB8FF}"
+            SemanticProperties.Description="Back"
+            SemanticProperties.Hint="Go back one level in TuneIn browsing"
+          />
+          <Entry
+            Grid.Column="1"
+            AutomationId="BrowseSearchEntry"
+            Placeholder="Search stations, podcasts, genres…"
+            Text="{Binding Query}"
+            ReturnType="Search"
+            ReturnCommand="{Binding SearchCommand}"
+            ClearButtonVisibility="WhileEditing"
+            VerticalOptions="Center"
+          />
+          <Button
+            Grid.Column="2"
+            AutomationId="BrowseSearchButton"
+            Text="Search"
+            Command="{Binding SearchCommand}"
+            HeightRequest="40"
+            CornerRadius="12"
+            FontSize="13"
+            FontAttributes="Bold"
+            Padding="16,0"
+            BackgroundColor="{AppThemeBinding Light=#0055AA, Dark=#1B6BD9}"
+            TextColor="White"
+          />
         </Grid>
+      </Border>
 
+      <!-- Error banner — dismissible, with Fix button when INVALID_SOURCE -->
+      <Border
+        Grid.Row="2"
+        StrokeShape="RoundRectangle 12"
+        StrokeThickness="1"
+        Stroke="{AppThemeBinding Light=#F1B4B4, Dark=#5A2A2A}"
+        BackgroundColor="{AppThemeBinding Light=#FDECEC, Dark=#3A1F1F}"
+        Padding="14,10"
+        IsVisible="{Binding ErrorMessage, Converter={StaticResource StringNotEmptyConverter}}"
+      >
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+          <Label
+            Grid.Column="0"
+            Text="⚠"
+            FontSize="14"
+            VerticalOptions="Center"
+            TextColor="{AppThemeBinding Light=#A12029, Dark=#F88}"
+          />
+          <Label
+            Grid.Column="1"
+            Text="{Binding ErrorMessage}"
+            FontSize="12"
+            LineBreakMode="WordWrap"
+            VerticalOptions="Center"
+            TextColor="{AppThemeBinding Light=#7A1B22, Dark=#F88}"
+          />
+          <Button
+            Grid.Column="2"
+            AutomationId="BrowseFixSpeakerButton"
+            Text="Fix"
+            Command="{Binding FixSpeakerCommand}"
+            IsVisible="{Binding InvalidSourceDetected}"
+            HeightRequest="34"
+            Padding="12,0"
+            FontSize="12"
+            FontAttributes="Bold"
+            CornerRadius="17"
+            BackgroundColor="{AppThemeBinding Light=#A12029, Dark=#F88}"
+            TextColor="{AppThemeBinding Light=White, Dark=#1A1A1A}"
+            BorderWidth="0"
+            VerticalOptions="Center"
+            SemanticProperties.Description="Recover the speaker from INVALID_SOURCE"
+          />
+          <Button
+            Grid.Column="3"
+            AutomationId="BrowseDismissErrorButton"
+            Text="✕"
+            Command="{Binding DismissErrorCommand}"
+            WidthRequest="34"
+            HeightRequest="34"
+            Padding="0"
+            FontSize="14"
+            CornerRadius="17"
+            BackgroundColor="Transparent"
+            TextColor="{AppThemeBinding Light=#A12029, Dark=#F88}"
+            BorderWidth="0"
+            VerticalOptions="Center"
+          />
+        </Grid>
+      </Border>
+
+      <!-- Standalone INVALID_SOURCE Fix banner (no active error, but speaker is stuck) -->
+      <Border
+        Grid.Row="3"
+        StrokeShape="RoundRectangle 12"
+        StrokeThickness="1"
+        Stroke="{AppThemeBinding Light=#F1B4B4, Dark=#5A2A2A}"
+        BackgroundColor="{AppThemeBinding Light=#FDECEC, Dark=#3A1F1F}"
+        Padding="14,10"
+      >
+        <Border.Triggers>
+          <DataTrigger
+            TargetType="Border"
+            Binding="{Binding ErrorMessage, Converter={StaticResource StringNotEmptyConverter}}"
+            Value="True"
+          >
+            <Setter Property="IsVisible" Value="False" />
+          </DataTrigger>
+          <DataTrigger TargetType="Border" Binding="{Binding InvalidSourceDetected}" Value="False">
+            <Setter Property="IsVisible" Value="False" />
+          </DataTrigger>
+        </Border.Triggers>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+          <Label
+            Grid.Column="0"
+            Text="Speaker is stuck (INVALID_SOURCE)."
+            FontSize="12"
+            VerticalOptions="Center"
+            TextColor="{AppThemeBinding Light=#7A1B22, Dark=#F88}"
+          />
+          <Button
+            Grid.Column="1"
+            AutomationId="BrowseFixSpeakerStandaloneButton"
+            Text="Fix"
+            Command="{Binding FixSpeakerCommand}"
+            HeightRequest="34"
+            Padding="12,0"
+            FontSize="12"
+            FontAttributes="Bold"
+            CornerRadius="17"
+            BackgroundColor="{AppThemeBinding Light=#A12029, Dark=#F88}"
+            TextColor="{AppThemeBinding Light=White, Dark=#1A1A1A}"
+            BorderWidth="0"
+            VerticalOptions="Center"
+            SemanticProperties.Description="Recover the speaker from INVALID_SOURCE"
+          />
+        </Grid>
+      </Border>
+
+      <!-- Results -->
+      <Border Grid.Row="4" Style="{StaticResource Card}" Padding="0">
+        <Grid RowDefinitions="Auto,*">
+          <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Padding="18,14,18,12">
+            <VerticalStackLayout Grid.Column="0" Spacing="2">
+              <Label Text="BREADCRUMBS" Style="{StaticResource SectionEyebrow}" />
+              <Label
+                Text="{Binding CrumbsLabel}"
+                FontSize="14"
+                FontAttributes="Bold"
+                TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F3FA}"
+              />
+            </VerticalStackLayout>
+            <ActivityIndicator
+              Grid.Column="1"
+              IsRunning="{Binding IsBusy}"
+              IsVisible="{Binding IsBusy}"
+              HeightRequest="18"
+              WidthRequest="18"
+              VerticalOptions="Center"
+            />
+          </Grid>
+
+          <BoxView
+            Grid.Row="0"
+            VerticalOptions="End"
+            HeightRequest="1"
+            Opacity="0.12"
+            BackgroundColor="{AppThemeBinding Light=#6B7280, Dark=#8A93AA}"
+          />
+
+          <CollectionView
+            Grid.Row="1"
+            AutomationId="BrowseResultsList"
+            ItemsSource="{Binding Results}"
+            SelectionMode="None"
+          >
+            <CollectionView.EmptyView>
+              <VerticalStackLayout
+                HorizontalOptions="Center"
+                VerticalOptions="Center"
+                Padding="40"
+                Spacing="8"
+              >
+                <Label Text="📻" FontSize="42" HorizontalOptions="Center" Opacity="0.7" />
+                <Label
+                  Text="Nothing here yet"
+                  FontSize="15"
+                  FontAttributes="Bold"
+                  HorizontalOptions="Center"
+                />
+                <Label
+                  Text="{Binding EmptyStateMessage}"
+                  FontSize="12"
+                  Opacity="0.6"
+                  HorizontalTextAlignment="Center"
+                  HorizontalOptions="Center"
+                >
+                  <Label.Triggers>
+                    <DataTrigger
+                      TargetType="Label"
+                      Binding="{Binding EmptyStateMessage, Converter={StaticResource StringNotEmptyConverter}}"
+                      Value="False"
+                    >
+                      <Setter Property="Text" Value="Pick a source, then drill in or search." />
+                    </DataTrigger>
+                  </Label.Triggers>
+                </Label>
+              </VerticalStackLayout>
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+              <DataTemplate x:DataType="vm:BrowseRow">
+                <Grid Padding="18,12" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                  <Border
+                    Grid.Column="0"
+                    StrokeShape="RoundRectangle 8"
+                    StrokeThickness="0"
+                    BackgroundColor="{AppThemeBinding Light=#F1F2F8, Dark=#262839}"
+                    WidthRequest="42"
+                    HeightRequest="42"
+                    VerticalOptions="Center"
+                    IsVisible="{Binding ImageUrl, Converter={StaticResource StringNotEmptyConverter}}"
+                  >
+                    <Image Source="{Binding ImageUrl}" Aspect="AspectFill" />
+                  </Border>
+                  <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                    <Label
+                      Text="{Binding Title}"
+                      FontAttributes="{Binding IsHeader, Converter={StaticResource HeaderFontAttributesConverter}}"
+                      FontSize="14"
+                      LineBreakMode="TailTruncation"
+                    />
+                    <Label
+                      Text="{Binding Subtitle}"
+                      FontSize="11.5"
+                      Opacity="0.65"
+                      LineBreakMode="TailTruncation"
+                      IsVisible="{Binding Subtitle, Converter={StaticResource StringNotEmptyConverter}}"
+                    />
+                  </VerticalStackLayout>
+                  <Label
+                    Grid.Column="2"
+                    Text="▶"
+                    FontSize="12"
+                    VerticalOptions="Center"
+                    TextColor="{AppThemeBinding Light=#0055AA, Dark=#8AB8FF}"
+                    IsVisible="{Binding IsPlayable}"
+                  />
+                  <Label
+                    Grid.Column="2"
+                    Text="›"
+                    FontSize="22"
+                    Opacity="0.5"
+                    VerticalOptions="Center"
+                    IsVisible="{Binding IsNavigable}"
+                  />
+                  <Grid.GestureRecognizers>
+                    <TapGestureRecognizer
+                      Command="{Binding Source={RelativeSource AncestorType={x:Type vm:BrowseViewModel}}, Path=RowTappedCommand}"
+                      CommandParameter="{Binding}"
+                    />
+                  </Grid.GestureRecognizers>
+                </Grid>
+              </DataTemplate>
+            </CollectionView.ItemTemplate>
+          </CollectionView>
+        </Grid>
+      </Border>
+
+      <!-- Status footer — blue informational banner ("Sent: …") -->
+      <Border
+        Grid.Row="5"
+        StrokeShape="RoundRectangle 12"
+        StrokeThickness="1"
+        Stroke="{AppThemeBinding Light=#BFD7F5, Dark=#27466E}"
+        BackgroundColor="{AppThemeBinding Light=#E7F1FD, Dark=#15263C}"
+        Padding="14,10"
+        IsVisible="{Binding Status, Converter={StaticResource StringNotEmptyConverter}}"
+      >
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+          <Label
+            Grid.Column="0"
+            Text="✓"
+            FontSize="14"
+            VerticalOptions="Center"
+            TextColor="{AppThemeBinding Light=#0055AA, Dark=#8AB8FF}"
+          />
+          <Label
+            Grid.Column="1"
+            Text="{Binding Status}"
+            FontSize="12"
+            LineBreakMode="WordWrap"
+            VerticalOptions="Center"
+            TextColor="{AppThemeBinding Light=#0F4C8A, Dark=#CDE3FF}"
+          />
+          <Button
+            Grid.Column="2"
+            AutomationId="BrowseDismissStatusButton"
+            Text="✕"
+            Command="{Binding DismissStatusCommand}"
+            WidthRequest="34"
+            HeightRequest="34"
+            Padding="0"
+            FontSize="14"
+            CornerRadius="17"
+            BackgroundColor="Transparent"
+            TextColor="{AppThemeBinding Light=#0055AA, Dark=#8AB8FF}"
+            BorderWidth="0"
+          />
+        </Grid>
+      </Border>
     </Grid>
+  </Grid>
 </ContentPage>

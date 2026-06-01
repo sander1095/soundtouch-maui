@@ -12,9 +12,12 @@ namespace SoundTouchMaui.Services;
 public class BrowseService
 {
     public const string HttpClientName = "soundtouch-browse";
-    private const string TuneInNavigateRoot = "https://opml.radiotime.com/?render=json&formats=mp3,aac,ogg";
-    private const string TuneInSearchBase = "https://api.radiotime.com/profiles?fulltextsearch=true&version=1.3&formats=mp3,aac,ogg&query=";
-    private const string TuneInStreamBase = "https://opml.radiotime.com/Tune.ashx?id={0}&formats={1}&render=json";
+    private const string TuneInNavigateRoot =
+        "https://opml.radiotime.com/?render=json&formats=mp3,aac,ogg";
+    private const string TuneInSearchBase =
+        "https://api.radiotime.com/profiles?fulltextsearch=true&version=1.3&formats=mp3,aac,ogg&query=";
+    private const string TuneInStreamBase =
+        "https://opml.radiotime.com/Tune.ashx?id={0}&formats={1}&render=json";
     private const string DefaultTuneInStreamFormats = "mp3,aac,ogg";
     private const string RadioBrowserBase = "https://all.api.radio-browser.info/json";
 
@@ -34,7 +37,10 @@ public class BrowseService
 
     // ---- TuneIn ----
 
-    public async Task<BmxNavResponse> TuneInBrowseAsync(string? token = null, CancellationToken ct = default)
+    public async Task<BmxNavResponse> TuneInBrowseAsync(
+        string? token = null,
+        CancellationToken ct = default
+    )
     {
         if (string.IsNullOrEmpty(token))
         {
@@ -43,7 +49,8 @@ public class BrowseService
                 tuneInUri: TuneInNavigateRoot,
                 subsection: null,
                 includeSearchLink: true,
-                ct);
+                ct
+            );
         }
 
         if (token.StartsWith("profiles/", StringComparison.OrdinalIgnoreCase))
@@ -63,7 +70,10 @@ public class BrowseService
         if (token.StartsWith("sub/", StringComparison.OrdinalIgnoreCase))
         {
             var nextSlash = token.IndexOf('/', "sub/".Length);
-            if (nextSlash > 0 && int.TryParse(token["sub/".Length..nextSlash], out var parsedSubsection))
+            if (
+                nextSlash > 0
+                && int.TryParse(token["sub/".Length..nextSlash], out var parsedSubsection)
+            )
             {
                 subsection = parsedSubsection;
                 encodedUri = token[(nextSlash + 1)..];
@@ -76,17 +86,24 @@ public class BrowseService
             tuneInUri,
             subsection,
             includeSearchLink: false,
-            ct);
+            ct
+        );
     }
 
-    public async Task<BmxNavResponse> TuneInSearchAsync(string query, CancellationToken ct = default)
+    public async Task<BmxNavResponse> TuneInSearchAsync(
+        string query,
+        CancellationToken ct = default
+    )
     {
         if (string.IsNullOrWhiteSpace(query))
         {
             throw new ArgumentException("Search query required", nameof(query));
         }
 
-        using var document = await GetJsonDocumentAsync($"{TuneInSearchBase}{Uri.EscapeDataString(query)}", ct);
+        using var document = await GetJsonDocumentAsync(
+            $"{TuneInSearchBase}{Uri.EscapeDataString(query)}",
+            ct
+        );
         var response = new BmxNavResponse
         {
             Links = new BmxLinks
@@ -110,26 +127,34 @@ public class BrowseService
         string query,
         SpeakerCapabilities? capabilities = null,
         int limit = 30,
-        CancellationToken ct = default)
+        CancellationToken ct = default
+    )
     {
         // Ask for more than `limit` because we'll drop incompatible stations
         // client-side (RadioBrowser doesn't expose an `hls=0` filter).
         var apiLimit = Math.Max(limit * 2, limit + 10);
-        var url = $"{RadioBrowserBase}/stations/search?name={Uri.EscapeDataString(query)}&limit={apiLimit}&order=clickcount&reverse=true&hidebroken=true";
+        var url =
+            $"{RadioBrowserBase}/stations/search?name={Uri.EscapeDataString(query)}&limit={apiLimit}&order=clickcount&reverse=true&hidebroken=true";
         var req = new HttpRequestMessage(HttpMethod.Get, url);
         req.Headers.UserAgent.ParseAdd("AfterTouch-MAUI/1.0");
         using var resp = await _http.SendAsync(req, ct);
         resp.EnsureSuccessStatusCode();
-        var stations = await resp.Content.ReadFromJsonAsync<List<RadioBrowserStation>>(JsonOpts, ct)
-                       ?? new List<RadioBrowserStation>();
+        var stations =
+            await resp.Content.ReadFromJsonAsync<List<RadioBrowserStation>>(JsonOpts, ct)
+            ?? new List<RadioBrowserStation>();
 
-        return FilterCompatibleRadioBrowserStations(stations, capabilities ?? SpeakerCapabilities.Default, limit);
+        return FilterCompatibleRadioBrowserStations(
+            stations,
+            capabilities ?? SpeakerCapabilities.Default,
+            limit
+        );
     }
 
     internal static List<RadioBrowserStation> FilterCompatibleRadioBrowserStations(
         IEnumerable<RadioBrowserStation> stations,
         SpeakerCapabilities capabilities,
-        int limit)
+        int limit
+    )
     {
         var result = new List<RadioBrowserStation>(limit);
         foreach (var station in stations)
@@ -163,7 +188,10 @@ public class BrowseService
         return result;
     }
 
-    public async Task<TuneInPlaybackPreflightResult> PreflightTuneInPlaybackAsync(string playbackHref, CancellationToken ct = default)
+    public async Task<TuneInPlaybackPreflightResult> PreflightTuneInPlaybackAsync(
+        string playbackHref,
+        CancellationToken ct = default
+    )
     {
         var guideId = ExtractTuneInGuideId(playbackHref);
         if (string.IsNullOrEmpty(guideId))
@@ -176,7 +204,8 @@ public class BrowseService
             var probeUrl = string.Format(
                 TuneInStreamBase,
                 Uri.EscapeDataString(guideId),
-                Uri.EscapeDataString(DefaultTuneInStreamFormats));
+                Uri.EscapeDataString(DefaultTuneInStreamFormats)
+            );
 
             using var request = CreateRequest(probeUrl);
             using var response = await _http.SendAsync(request, ct);
@@ -188,7 +217,8 @@ public class BrowseService
             {
                 return TuneInPlaybackPreflightResult.Block(
                     "TuneIn did not return a playable stream for this station.",
-                    reason: "no_streams");
+                    reason: "no_streams"
+                );
             }
 
             var candidate = candidates[0];
@@ -197,7 +227,8 @@ public class BrowseService
                 playbackHref,
                 candidate.Url,
                 candidate.IsDirect,
-                candidate.PlaylistType);
+                candidate.PlaylistType
+            );
 
             if (IsTuneInCompatibilityPlaceholder(candidate.Url))
             {
@@ -206,7 +237,8 @@ public class BrowseService
                     reason: "not_compatible",
                     resolvedUrl: candidate.Url,
                     isDirect: candidate.IsDirect,
-                    playlistType: candidate.PlaylistType);
+                    playlistType: candidate.PlaylistType
+                );
             }
 
             if (!candidate.IsDirect || !string.IsNullOrWhiteSpace(candidate.PlaylistType))
@@ -216,20 +248,28 @@ public class BrowseService
                     reason: "indirect_playlist",
                     resolvedUrl: candidate.Url,
                     isDirect: candidate.IsDirect,
-                    playlistType: candidate.PlaylistType);
+                    playlistType: candidate.PlaylistType
+                );
             }
 
             return TuneInPlaybackPreflightResult.Allow(
                 resolvedUrl: candidate.Url,
                 isDirect: candidate.IsDirect,
-                playlistType: candidate.PlaylistType);
+                playlistType: candidate.PlaylistType
+            );
         }
-        catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or JsonException)
+        catch (Exception ex)
+            when (ex is HttpRequestException or InvalidOperationException or JsonException)
         {
-            _logger.LogWarning(ex, "TuneIn playback preflight failed for {PlaybackHref}", playbackHref);
+            _logger.LogWarning(
+                ex,
+                "TuneIn playback preflight failed for {PlaybackHref}",
+                playbackHref
+            );
             return TuneInPlaybackPreflightResult.Block(
                 "TuneIn could not verify this station right now. Try again in a moment.",
-                reason: "preflight_failed");
+                reason: "preflight_failed"
+            );
         }
     }
 
@@ -240,7 +280,8 @@ public class BrowseService
         string tuneInUri,
         int? subsection,
         bool includeSearchLink,
-        CancellationToken ct)
+        CancellationToken ct
+    )
     {
         List<BmxSection> sections;
         if (IsOpmlTuneInUri(tuneInUri))
@@ -264,10 +305,7 @@ public class BrowseService
 
         var response = new BmxNavResponse
         {
-            Links = new BmxLinks
-            {
-                Self = new BmxLink { Href = href },
-            },
+            Links = new BmxLinks { Self = new BmxLink { Href = href } },
             Sections = sections,
         };
 
@@ -283,7 +321,11 @@ public class BrowseService
         return response;
     }
 
-    private async Task<List<BmxSection>> GetTuneInAshxSectionsAsync(string tuneInUri, int? subsection, CancellationToken ct)
+    private async Task<List<BmxSection>> GetTuneInAshxSectionsAsync(
+        string tuneInUri,
+        int? subsection,
+        CancellationToken ct
+    )
     {
         using var document = await GetJsonDocumentAsync(tuneInUri, ct);
         var sections = new List<BmxSection>();
@@ -315,9 +357,11 @@ public class BrowseService
                         foreach (var child in children)
                         {
                             var childType = GetString(child, "type");
-                            section.Items.Add(childType == "audio"
-                                ? ParseTuneInNavigatePlayItem(child)
-                                : ParseTuneInNavigateLink(child));
+                            section.Items.Add(
+                                childType == "audio"
+                                    ? ParseTuneInNavigatePlayItem(child)
+                                    : ParseTuneInNavigateLink(child)
+                            );
                         }
 
                         sections.Add(section);
@@ -343,7 +387,11 @@ public class BrowseService
         return sections;
     }
 
-    private async Task<List<BmxSection>> GetTuneInJsonApiSectionsAsync(string tuneInUri, int? subsection, CancellationToken ct)
+    private async Task<List<BmxSection>> GetTuneInJsonApiSectionsAsync(
+        string tuneInUri,
+        int? subsection,
+        CancellationToken ct
+    )
     {
         using var document = await GetJsonDocumentAsync(tuneInUri, ct);
         var sections = new List<BmxSection>();
@@ -365,7 +413,10 @@ public class BrowseService
         return sections;
     }
 
-    private async Task<BmxNavResponse> TuneInNavigateProfileAsync(string encodedProfileUri, CancellationToken ct)
+    private async Task<BmxNavResponse> TuneInNavigateProfileAsync(
+        string encodedProfileUri,
+        CancellationToken ct
+    )
     {
         var decodedProfileUri = DecodeBase64Url(encodedProfileUri);
         using var document = await GetJsonDocumentAsync(decodedProfileUri, ct);
@@ -381,7 +432,13 @@ public class BrowseService
 
         foreach (var pivot in GetArray(document.RootElement, "pivots"))
         {
-            if (!string.Equals(GetString(pivot, "text"), "contents", StringComparison.OrdinalIgnoreCase))
+            if (
+                !string.Equals(
+                    GetString(pivot, "text"),
+                    "contents",
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
             {
                 continue;
             }
@@ -416,18 +473,25 @@ public class BrowseService
         {
             section.Links = new BmxLinks
             {
-                Self = new BmxLink { Href = $"/v1/search/sub/{index}?q={Uri.EscapeDataString(query)}" },
+                Self = new BmxLink
+                {
+                    Href = $"/v1/search/sub/{index}?q={Uri.EscapeDataString(query)}",
+                },
             };
         }
 
-        if (TryGetProperty(item, out var pivots, "Pivots") &&
-            TryGetProperty(pivots, out var more, "More"))
+        if (
+            TryGetProperty(item, out var pivots, "Pivots")
+            && TryGetProperty(pivots, out var more, "More")
+        )
         {
             var moreUrl = GetString(more, "Url");
-            if (!string.IsNullOrEmpty(moreUrl) &&
-                moreUrl.Contains("itemToken", StringComparison.Ordinal) &&
-                Uri.TryCreate(moreUrl, UriKind.Absolute, out var moreUri) &&
-                IsAllowedTuneInHost(moreUri))
+            if (
+                !string.IsNullOrEmpty(moreUrl)
+                && moreUrl.Contains("itemToken", StringComparison.Ordinal)
+                && Uri.TryCreate(moreUrl, UriKind.Absolute, out var moreUri)
+                && IsAllowedTuneInHost(moreUri)
+            )
             {
                 section.Links ??= new BmxLinks();
                 section.Links.BmxNext = new BmxLink
@@ -457,20 +521,21 @@ public class BrowseService
         return section;
     }
 
-    private static BmxItem ParseTuneInNavigatePlayItem(JsonElement item) => new()
-    {
-        Name = GetString(item, "Title", "text"),
-        ImageUrl = GetString(item, "image"),
-        Subtitle = GetString(item, "subtext"),
-        Links = new BmxLinks
+    private static BmxItem ParseTuneInNavigatePlayItem(JsonElement item) =>
+        new()
         {
-            BmxPlayback = new BmxLink
+            Name = GetString(item, "Title", "text"),
+            ImageUrl = GetString(item, "image"),
+            Subtitle = GetString(item, "subtext"),
+            Links = new BmxLinks
             {
-                Href = $"/v1/playback/station/{GetString(item, "GuideId", "guide_id")}",
-                Type = "stationurl",
+                BmxPlayback = new BmxLink
+                {
+                    Href = $"/v1/playback/station/{GetString(item, "GuideId", "guide_id")}",
+                    Type = "stationurl",
+                },
             },
-        },
-    };
+        };
 
     private static BmxItem ParseTuneInNavigateLink(JsonElement item)
     {
@@ -490,20 +555,21 @@ public class BrowseService
         };
     }
 
-    private static BmxItem ParseTuneInSearchPlayItem(JsonElement item) => new()
-    {
-        Name = GetString(item, "Title", "text"),
-        ImageUrl = GetString(item, "Image", "image"),
-        Subtitle = GetString(item, "Subtitle", "subtext"),
-        Links = new BmxLinks
+    private static BmxItem ParseTuneInSearchPlayItem(JsonElement item) =>
+        new()
         {
-            BmxPlayback = new BmxLink
+            Name = GetString(item, "Title", "text"),
+            ImageUrl = GetString(item, "Image", "image"),
+            Subtitle = GetString(item, "Subtitle", "subtext"),
+            Links = new BmxLinks
             {
-                Href = $"/v1/playback/station/{GetString(item, "GuideId", "guide_id")}",
-                Type = "stationurl",
+                BmxPlayback = new BmxLink
+                {
+                    Href = $"/v1/playback/station/{GetString(item, "GuideId", "guide_id")}",
+                    Type = "stationurl",
+                },
             },
-        },
-    };
+        };
 
     private static BmxItem ParseTuneInSearchProfile(JsonElement item)
     {
@@ -512,8 +578,10 @@ public class BrowseService
         var subtitle = GetString(item, "Subtitle", "subtext");
         var href = string.Empty;
 
-        if (TryGetProperty(item, out var actions, "Actions") &&
-            TryGetProperty(actions, out var profile, "Profile"))
+        if (
+            TryGetProperty(item, out var actions, "Actions")
+            && TryGetProperty(actions, out var profile, "Profile")
+        )
         {
             href = GetString(profile, "Url");
         }
@@ -523,10 +591,7 @@ public class BrowseService
             href = GetString(item, "URL");
         }
 
-        var navigateLink = new BmxLink
-        {
-            Href = "/v1/navigate/profiles/" + EncodeBase64Url(href),
-        };
+        var navigateLink = new BmxLink { Href = "/v1/navigate/profiles/" + EncodeBase64Url(href) };
 
         if (string.Equals(GetString(item, "Type"), "Program", StringComparison.Ordinal))
         {
@@ -542,7 +607,8 @@ public class BrowseService
                     {
                         BmxPlayback = new BmxLink
                         {
-                            Href = $"/v1/playback/episodes/{guideId}?encoded_name={EncodeBase64UrlPadded(profileName)}",
+                            Href =
+                                $"/v1/playback/episodes/{guideId}?encoded_name={EncodeBase64UrlPadded(profileName)}",
                             Type = "tracklisturl",
                         },
                         BmxNavigate = navigateLink,
@@ -556,10 +622,7 @@ public class BrowseService
             Name = profileName,
             ImageUrl = image,
             Subtitle = subtitle,
-            Links = new BmxLinks
-            {
-                BmxNavigate = navigateLink,
-            },
+            Links = new BmxLinks { BmxNavigate = navigateLink },
         };
     }
 
@@ -568,8 +631,9 @@ public class BrowseService
         using var req = CreateRequest(url);
         using var resp = await _http.SendAsync(req, ct);
         resp.EnsureSuccessStatusCode();
-        var value = await resp.Content.ReadFromJsonAsync<T>(JsonOpts, ct)
-                    ?? throw new InvalidOperationException($"Empty JSON response from {url}");
+        var value =
+            await resp.Content.ReadFromJsonAsync<T>(JsonOpts, ct)
+            ?? throw new InvalidOperationException($"Empty JSON response from {url}");
         return value;
     }
 
@@ -591,11 +655,18 @@ public class BrowseService
         return req;
     }
 
-    private static bool TryGetProperty(JsonElement element, out JsonElement value, params string[] names)
+    private static bool TryGetProperty(
+        JsonElement element,
+        out JsonElement value,
+        params string[] names
+    )
     {
         foreach (var name in names)
         {
-            if (element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out value))
+            if (
+                element.ValueKind == JsonValueKind.Object
+                && element.TryGetProperty(name, out value)
+            )
             {
                 return true;
             }
@@ -607,7 +678,10 @@ public class BrowseService
 
     private static string GetString(JsonElement element, params string[] names)
     {
-        if (TryGetProperty(element, out var value, names) && value.ValueKind == JsonValueKind.String)
+        if (
+            TryGetProperty(element, out var value, names)
+            && value.ValueKind == JsonValueKind.String
+        )
         {
             return value.GetString() ?? string.Empty;
         }
@@ -653,10 +727,13 @@ public class BrowseService
                         continue;
                     }
 
-                    candidates.Add(new TuneInStreamCandidate(
-                        Url: url,
-                        IsDirect: GetBool(item, "is_direct"),
-                        PlaylistType: GetString(item, "playlist_type")));
+                    candidates.Add(
+                        new TuneInStreamCandidate(
+                            Url: url,
+                            IsDirect: GetBool(item, "is_direct"),
+                            PlaylistType: GetString(item, "playlist_type")
+                        )
+                    );
                 }
 
                 if (candidates.Count > 0)
@@ -670,7 +747,10 @@ public class BrowseService
             // TuneIn sometimes returns plain-text bodies rather than JSON.
         }
 
-        var lines = body.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var lines = body.Split(
+            '\n',
+            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
+        );
         var plainCandidates = new List<TuneInStreamCandidate>(lines.Length);
         foreach (var line in lines)
         {
@@ -679,10 +759,13 @@ public class BrowseService
                 continue;
             }
 
-            plainCandidates.Add(new TuneInStreamCandidate(
-                Url: line,
-                IsDirect: false,
-                PlaylistType: GuessPlaylistType(line)));
+            plainCandidates.Add(
+                new TuneInStreamCandidate(
+                    Url: line,
+                    IsDirect: false,
+                    PlaylistType: GuessPlaylistType(line)
+                )
+            );
         }
 
         return plainCandidates;
@@ -716,19 +799,25 @@ public class BrowseService
             return url;
         }
 
-        var builder = new UriBuilder(uri)
-        {
-            Scheme = Uri.UriSchemeHttps,
-            Port = -1,
-        };
+        var builder = new UriBuilder(uri) { Scheme = Uri.UriSchemeHttps, Port = -1 };
 
         var parts = new List<string>();
         var renderSet = false;
-        foreach (var part in builder.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        foreach (
+            var part in builder
+                .Query.TrimStart('?')
+                .Split('&', StringSplitOptions.RemoveEmptyEntries)
+        )
         {
             var separator = part.IndexOf('=');
             var key = separator >= 0 ? part[..separator] : part;
-            if (string.Equals(Uri.UnescapeDataString(key), "render", StringComparison.OrdinalIgnoreCase))
+            if (
+                string.Equals(
+                    Uri.UnescapeDataString(key),
+                    "render",
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
             {
                 parts.Add("render=json");
                 renderSet = true;
@@ -760,13 +849,17 @@ public class BrowseService
     private static string DecodeBase64Url(string encoded)
     {
         var normalized = encoded.Replace('-', '+').Replace('_', '/');
-        normalized = normalized.PadRight(normalized.Length + ((4 - normalized.Length % 4) % 4), '=');
+        normalized = normalized.PadRight(
+            normalized.Length + ((4 - normalized.Length % 4) % 4),
+            '='
+        );
         return Encoding.UTF8.GetString(Convert.FromBase64String(normalized));
     }
 
     private static string EncodeBase64Url(string raw)
     {
-        return Convert.ToBase64String(Encoding.UTF8.GetBytes(raw))
+        return Convert
+            .ToBase64String(Encoding.UTF8.GetBytes(raw))
             .TrimEnd('=')
             .Replace('+', '-')
             .Replace('/', '_');
@@ -774,7 +867,8 @@ public class BrowseService
 
     private static string EncodeBase64UrlPadded(string raw)
     {
-        return Convert.ToBase64String(Encoding.UTF8.GetBytes(raw))
+        return Convert
+            .ToBase64String(Encoding.UTF8.GetBytes(raw))
             .Replace('+', '-')
             .Replace('/', '_');
     }
@@ -827,33 +921,38 @@ public sealed record TuneInPlaybackPreflightResult(
     string Reason,
     string? ResolvedUrl = null,
     bool IsDirect = false,
-    string? PlaylistType = null)
+    string? PlaylistType = null
+)
 {
     public static TuneInPlaybackPreflightResult Allow(
         string? resolvedUrl = null,
         bool isDirect = false,
-        string? playlistType = null) =>
+        string? playlistType = null
+    ) =>
         new(
             IsPlayable: true,
             FailureMessage: null,
             Reason: "allowed",
             ResolvedUrl: resolvedUrl,
             IsDirect: isDirect,
-            PlaylistType: playlistType);
+            PlaylistType: playlistType
+        );
 
     public static TuneInPlaybackPreflightResult Block(
         string failureMessage,
         string reason,
         string? resolvedUrl = null,
         bool isDirect = false,
-        string? playlistType = null) =>
+        string? playlistType = null
+    ) =>
         new(
             IsPlayable: false,
             FailureMessage: failureMessage,
             Reason: reason,
             ResolvedUrl: resolvedUrl,
             IsDirect: isDirect,
-            PlaylistType: playlistType);
+            PlaylistType: playlistType
+        );
 }
 
 internal sealed record TuneInStreamCandidate(string Url, bool IsDirect, string? PlaylistType);

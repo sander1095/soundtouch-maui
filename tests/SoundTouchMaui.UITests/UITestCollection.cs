@@ -10,9 +10,9 @@ using Xunit.Sdk;
 namespace SoundTouchMaui.UITests;
 
 [CollectionDefinition("UI Tests", DisableParallelization = true)]
-public sealed class UITestCollection : ICollectionFixture<EmulatorFixture>, ICollectionFixture<AppFixture>
-{
-}
+public sealed class UITestCollection
+    : ICollectionFixture<EmulatorFixture>,
+        ICollectionFixture<AppFixture> { }
 
 [AttributeUsage(AttributeTargets.Method)]
 internal sealed class TestPriorityAttribute(int priority) : Attribute
@@ -30,7 +30,11 @@ internal sealed class PriorityOrderer : ITestCaseOrderer
         foreach (var testCase in testCases)
         {
             var priority = 0;
-            foreach (var attribute in testCase.TestMethod.Method.GetCustomAttributes(typeof(TestPriorityAttribute).AssemblyQualifiedName!))
+            foreach (
+                var attribute in testCase.TestMethod.Method.GetCustomAttributes(
+                    typeof(TestPriorityAttribute).AssemblyQualifiedName!
+                )
+            )
             {
                 priority = attribute.GetNamedArgument<int>(nameof(TestPriorityAttribute.Priority));
             }
@@ -46,7 +50,9 @@ internal sealed class PriorityOrderer : ITestCaseOrderer
 
         foreach (var bucket in sorted.OrderBy(pair => pair.Key))
         {
-            foreach (var testCase in bucket.Value.OrderBy(testCase => testCase.TestMethod.Method.Name))
+            foreach (
+                var testCase in bucket.Value.OrderBy(testCase => testCase.TestMethod.Method.Name)
+            )
             {
                 yield return testCase;
             }
@@ -58,7 +64,11 @@ internal static class UiTestHelpers
 {
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(20);
 
-    public static async Task<IWebElement> WaitForElementAsync(IWebDriver driver, string automationId, TimeSpan? timeout = null)
+    public static async Task<IWebElement> WaitForElementAsync(
+        IWebDriver driver,
+        string automationId,
+        TimeSpan? timeout = null
+    )
     {
         var deadline = DateTime.UtcNow + (timeout ?? DefaultTimeout);
         while (DateTime.UtcNow < deadline)
@@ -75,7 +85,11 @@ internal static class UiTestHelpers
         throw new TimeoutException($"Timed out waiting for accessibility id '{automationId}'.");
     }
 
-    public static async Task WaitForMissingElementAsync(IWebDriver driver, string automationId, TimeSpan? timeout = null)
+    public static async Task WaitForMissingElementAsync(
+        IWebDriver driver,
+        string automationId,
+        TimeSpan? timeout = null
+    )
     {
         var deadline = DateTime.UtcNow + (timeout ?? DefaultTimeout);
         while (DateTime.UtcNow < deadline)
@@ -88,11 +102,13 @@ internal static class UiTestHelpers
             await Task.Delay(250);
         }
 
-        throw new TimeoutException($"Timed out waiting for accessibility id '{automationId}' to disappear.");
+        throw new TimeoutException(
+            $"Timed out waiting for accessibility id '{automationId}' to disappear."
+        );
     }
 
-    public static bool HasElement(IWebDriver driver, string automationId)
-        => driver.FindElements(MobileBy.AccessibilityId(automationId)).Count > 0;
+    public static bool HasElement(IWebDriver driver, string automationId) =>
+        driver.FindElements(MobileBy.AccessibilityId(automationId)).Count > 0;
 
     public static async Task ClickAsync(IWebDriver driver, string automationId)
     {
@@ -115,16 +131,29 @@ internal static class UiTestHelpers
         catch
         {
             // Fall back to Clear() if keyboard shortcuts aren't supported by the underlying control.
-            try { element.Clear(); } catch { /* swallowed — mac2 sometimes throws here too */ }
+            try
+            {
+                element.Clear();
+            }
+            catch
+            { /* swallowed — mac2 sometimes throws here too */
+            }
         }
 
         element.SendKeys(value);
     }
 
-    public static async Task WaitForPageAsync(IWebDriver driver, string automationId, TimeSpan? timeout = null)
-        => _ = await WaitForElementAsync(driver, automationId, timeout);
+    public static async Task WaitForPageAsync(
+        IWebDriver driver,
+        string automationId,
+        TimeSpan? timeout = null
+    ) => _ = await WaitForElementAsync(driver, automationId, timeout);
 
-    public static async Task WaitForTextAsync(IWebDriver driver, string text, TimeSpan? timeout = null)
+    public static async Task WaitForTextAsync(
+        IWebDriver driver,
+        string text,
+        TimeSpan? timeout = null
+    )
     {
         var deadline = DateTime.UtcNow + (timeout ?? DefaultTimeout);
         while (DateTime.UtcNow < deadline)
@@ -140,7 +169,11 @@ internal static class UiTestHelpers
         throw new TimeoutException($"Timed out waiting for text '{text}'.");
     }
 
-    public static async Task WaitUntilAsync(Func<Task<bool>> condition, string failureMessage, TimeSpan? timeout = null)
+    public static async Task WaitUntilAsync(
+        Func<Task<bool>> condition,
+        string failureMessage,
+        TimeSpan? timeout = null
+    )
     {
         var deadline = DateTime.UtcNow + (timeout ?? DefaultTimeout);
         while (DateTime.UtcNow < deadline)
@@ -171,39 +204,65 @@ internal static class UiTestHelpers
     public static bool IsDisplayed(IWebDriver driver, string automationId)
     {
         var elements = driver.FindElements(MobileBy.AccessibilityId(automationId));
-        if (elements.Count == 0) return false;
-        try { return elements[0].Displayed; }
-        catch { return false; }
+        if (elements.Count == 0)
+            return false;
+        try
+        {
+            return elements[0].Displayed;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
-    public static async Task WaitForElementDisplayedAsync(IWebDriver driver, string automationId, TimeSpan? timeout = null)
-        => await WaitUntilAsync(
+    public static async Task WaitForElementDisplayedAsync(
+        IWebDriver driver,
+        string automationId,
+        TimeSpan? timeout = null
+    ) =>
+        await WaitUntilAsync(
             () => Task.FromResult(IsDisplayed(driver, automationId)),
             $"Timed out waiting for '{automationId}' to be displayed.",
-            timeout);
+            timeout
+        );
 
-    public static async Task WaitForElementNotDisplayedAsync(IWebDriver driver, string automationId, TimeSpan? timeout = null)
-        => await WaitUntilAsync(
+    public static async Task WaitForElementNotDisplayedAsync(
+        IWebDriver driver,
+        string automationId,
+        TimeSpan? timeout = null
+    ) =>
+        await WaitUntilAsync(
             () => Task.FromResult(!IsDisplayed(driver, automationId)),
             $"Timed out waiting for '{automationId}' to stop being displayed.",
-            timeout);
+            timeout
+        );
 
-    public static IReadOnlyCollection<IWebElement> FindElementsByText(IWebDriver driver, string text)
+    public static IReadOnlyCollection<IWebElement> FindElementsByText(
+        IWebDriver driver,
+        string text
+    )
     {
         var literal = ToXPathLiteral(text);
-        return driver.FindElements(By.XPath($"//*[contains(@label, {literal}) or contains(@value, {literal}) or contains(@name, {literal}) or contains(., {literal})]"));
+        return driver.FindElements(
+            By.XPath(
+                $"//*[contains(@label, {literal}) or contains(@value, {literal}) or contains(@name, {literal}) or contains(., {literal})]"
+            )
+        );
     }
 
     public static string? ReadElementText(IWebElement element)
     {
-        foreach (var candidate in new[]
-        {
-            element.Text,
-            SafeGetAttribute(element, "label"),
-            SafeGetAttribute(element, "value"),
-            SafeGetAttribute(element, "name"),
-            SafeGetAttribute(element, "AXValue")
-        })
+        foreach (
+            var candidate in new[]
+            {
+                element.Text,
+                SafeGetAttribute(element, "label"),
+                SafeGetAttribute(element, "value"),
+                SafeGetAttribute(element, "name"),
+                SafeGetAttribute(element, "AXValue"),
+            }
+        )
         {
             if (!string.IsNullOrWhiteSpace(candidate))
             {
@@ -226,7 +285,9 @@ internal static class UiTestHelpers
             var directory = Path.Combine(AppContext.BaseDirectory, "artifacts");
             Directory.CreateDirectory(directory);
 
-            var safeName = string.Concat(testName.Select(c => char.IsLetterOrDigit(c) || c is '_' or '-' ? c : '_'));
+            var safeName = string.Concat(
+                testName.Select(c => char.IsLetterOrDigit(c) || c is '_' or '-' ? c : '_')
+            );
             var timestamp = DateTime.UtcNow.ToString("yyyyMMdd_HHmmss");
             var basePath = Path.Combine(directory, $"{safeName}_{timestamp}");
 
@@ -245,7 +306,11 @@ internal static class UiTestHelpers
 
             try
             {
-                await File.WriteAllTextAsync($"{basePath}.xml", driver.PageSource ?? string.Empty, Encoding.UTF8);
+                await File.WriteAllTextAsync(
+                    $"{basePath}.xml",
+                    driver.PageSource ?? string.Empty,
+                    Encoding.UTF8
+                );
             }
             catch
             {

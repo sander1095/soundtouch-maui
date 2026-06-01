@@ -25,9 +25,11 @@ public sealed class EmulatorFixture : IAsyncLifetime
 
     public async Task<XDocument> GetInfoDocumentAsync() => XDocument.Parse(await GetInfoXmlAsync());
 
-    public async Task<XDocument> GetNowPlayingDocumentAsync() => XDocument.Parse(await GetNowPlayingXmlAsync());
+    public async Task<XDocument> GetNowPlayingDocumentAsync() =>
+        XDocument.Parse(await GetNowPlayingXmlAsync());
 
-    public async Task<XDocument> GetVolumeDocumentAsync() => XDocument.Parse(await GetVolumeXmlAsync());
+    public async Task<XDocument> GetVolumeDocumentAsync() =>
+        XDocument.Parse(await GetVolumeXmlAsync());
 
     /// <summary>
     /// Forces the emulator into a known starting state for the next test:
@@ -56,22 +58,40 @@ public sealed class EmulatorFixture : IAsyncLifetime
     public async Task SetVolumeAsync(int level)
     {
         var clamped = Math.Clamp(level, 0, 100);
-        using var content = new StringContent($"<volume>{clamped}</volume>", Encoding.UTF8, "application/xml");
-        using var response = await HttpClient.PostAsync($"http://127.0.0.1:{UiTestEnvironment.HttpPort}/volume", content);
+        using var content = new StringContent(
+            $"<volume>{clamped}</volume>",
+            Encoding.UTF8,
+            "application/xml"
+        );
+        using var response = await HttpClient.PostAsync(
+            $"http://127.0.0.1:{UiTestEnvironment.HttpPort}/volume",
+            content
+        );
         response.EnsureSuccessStatusCode();
     }
 
     public async Task PressKeyAsync(string keyName)
     {
-        using var content = new StringContent($"<key state=\"press\" sender=\"UITest\">{keyName}</key>", Encoding.UTF8, "application/xml");
-        using var response = await HttpClient.PostAsync($"http://127.0.0.1:{UiTestEnvironment.HttpPort}/key", content);
+        using var content = new StringContent(
+            $"<key state=\"press\" sender=\"UITest\">{keyName}</key>",
+            Encoding.UTF8,
+            "application/xml"
+        );
+        using var response = await HttpClient.PostAsync(
+            $"http://127.0.0.1:{UiTestEnvironment.HttpPort}/key",
+            content
+        );
         response.EnsureSuccessStatusCode();
     }
 
     private async Task<bool> IsStandbyAsync()
     {
         var document = await GetNowPlayingDocumentAsync();
-        return string.Equals(document.Root?.Attribute("source")?.Value, "STANDBY", StringComparison.OrdinalIgnoreCase);
+        return string.Equals(
+            document.Root?.Attribute("source")?.Value,
+            "STANDBY",
+            StringComparison.OrdinalIgnoreCase
+        );
     }
 
     public async Task DisposeAsync()
@@ -118,29 +138,32 @@ public sealed class EmulatorFixture : IAsyncLifetime
                 StartInfo = new ProcessStartInfo
                 {
                     FileName = "dotnet",
-                    Arguments = $"run --project \"{UiTestEnvironment.EmulatorProjectPath}\" -- --http-port {UiTestEnvironment.HttpPort} --ws-port {UiTestEnvironment.WsPort}",
+                    Arguments =
+                        $"run --project \"{UiTestEnvironment.EmulatorProjectPath}\" -- --http-port {UiTestEnvironment.HttpPort} --ws-port {UiTestEnvironment.WsPort}",
                     UseShellExecute = false,
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
                     CreateNoWindow = true,
                     WorkingDirectory = UiTestEnvironment.RepositoryRoot,
-                    Environment =
-                    {
-                        ["ASPNETCORE_ENVIRONMENT"] = "Development"
-                    }
-                }
+                    Environment = { ["ASPNETCORE_ENVIRONMENT"] = "Development" },
+                },
             };
 
             try
             {
                 if (!s_emulatorProcess.Start())
                 {
-                    throw new InvalidOperationException("Failed to start the SoundTouch emulator process.");
+                    throw new InvalidOperationException(
+                        "Failed to start the SoundTouch emulator process."
+                    );
                 }
             }
             catch (Exception ex)
             {
-                throw new InvalidOperationException("Failed to start the SoundTouch emulator process.", ex);
+                throw new InvalidOperationException(
+                    "Failed to start the SoundTouch emulator process.",
+                    ex
+                );
             }
 
             s_ownsEmulatorProcess = true;
@@ -155,8 +178,8 @@ public sealed class EmulatorFixture : IAsyncLifetime
         }
     }
 
-    private static Task<string> GetXmlAsync(string path)
-        => HttpClient.GetStringAsync($"http://127.0.0.1:{UiTestEnvironment.HttpPort}{path}");
+    private static Task<string> GetXmlAsync(string path) =>
+        HttpClient.GetStringAsync($"http://127.0.0.1:{UiTestEnvironment.HttpPort}{path}");
 
     private static async Task WaitUntilReadyAsync()
     {
@@ -171,7 +194,9 @@ public sealed class EmulatorFixture : IAsyncLifetime
             if (s_emulatorProcess is { HasExited: true } exited)
             {
                 var error = await exited.StandardError.ReadToEndAsync();
-                throw new InvalidOperationException($"Emulator exited before becoming ready. {error}".Trim());
+                throw new InvalidOperationException(
+                    $"Emulator exited before becoming ready. {error}".Trim()
+                );
             }
 
             await Task.Delay(500);
@@ -184,7 +209,9 @@ public sealed class EmulatorFixture : IAsyncLifetime
     {
         try
         {
-            using var response = await HttpClient.GetAsync($"http://127.0.0.1:{UiTestEnvironment.HttpPort}/info");
+            using var response = await HttpClient.GetAsync(
+                $"http://127.0.0.1:{UiTestEnvironment.HttpPort}/info"
+            );
             return response.IsSuccessStatusCode;
         }
         catch
@@ -210,7 +237,13 @@ internal static class UiTestEnvironment
 
     public static string RepositoryRoot => s_repositoryRoot ??= FindRepositoryRoot();
 
-    public static string EmulatorProjectPath => Path.Combine(RepositoryRoot, "src", "SoundTouchMaui.Emulator", "SoundTouchMaui.Emulator.csproj");
+    public static string EmulatorProjectPath =>
+        Path.Combine(
+            RepositoryRoot,
+            "src",
+            "SoundTouchMaui.Emulator",
+            "SoundTouchMaui.Emulator.csproj"
+        );
 
     /// <summary>
     /// Located dynamically because the bundle name reflects the project's <c>ApplicationTitle</c>
@@ -226,7 +259,10 @@ internal static class UiTestEnvironment
             dir = dir.Parent;
         }
 
-        return dir?.FullName ?? throw new DirectoryNotFoundException("Could not locate the repository root from the UI test output directory.");
+        return dir?.FullName
+            ?? throw new DirectoryNotFoundException(
+                "Could not locate the repository root from the UI test output directory."
+            );
     }
 
     private static string FindAppBundle()
@@ -238,13 +274,15 @@ internal static class UiTestEnvironment
             "bin",
             "Debug",
             "net10.0-maccatalyst",
-            "maccatalyst-arm64");
+            "maccatalyst-arm64"
+        );
 
         if (!Directory.Exists(binDir))
         {
             throw new DirectoryNotFoundException(
-                $"Mac Catalyst output directory not found at {binDir}. Build it with: " +
-                "dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-maccatalyst /p:_RequireCodeSigning=false");
+                $"Mac Catalyst output directory not found at {binDir}. Build it with: "
+                    + "dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-maccatalyst /p:_RequireCodeSigning=false"
+            );
         }
 
         var bundles = Directory.EnumerateDirectories(binDir, "*.app").ToList();
@@ -252,14 +290,16 @@ internal static class UiTestEnvironment
         {
             throw new FileNotFoundException(
                 $"No .app bundle found in {binDir}. Build the Mac Catalyst target before running UI tests.",
-                binDir);
+                binDir
+            );
         }
 
         if (bundles.Count > 1)
         {
             throw new InvalidOperationException(
-                $"Found multiple .app bundles in {binDir}: {string.Join(", ", bundles.Select(Path.GetFileName))}. " +
-                "Clean the bin directory and rebuild.");
+                $"Found multiple .app bundles in {binDir}: {string.Join(", ", bundles.Select(Path.GetFileName))}. "
+                    + "Clean the bin directory and rebuild."
+            );
         }
 
         return bundles[0];

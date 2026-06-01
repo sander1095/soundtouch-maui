@@ -1,0 +1,10 @@
+{
+  "tasks": [
+    {
+      "name": "dotnet-csharpier",
+      "command": "dotnet",
+      "args": ["csharpier", "check", "."],
+      "include": ["**/*.cs"]
+    }
+  ]
+}

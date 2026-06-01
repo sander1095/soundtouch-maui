@@ -15,7 +15,8 @@ public static class XmlHelper
         Indent = false,
     };
 
-    public static string Serialize<T>(T value) where T : class
+    public static string Serialize<T>(T value)
+        where T : class
     {
         var serializer = XmlSerializerCache<T>.Instance;
         using var stringWriter = new StringWriter();

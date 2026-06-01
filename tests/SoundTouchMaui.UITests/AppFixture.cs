@@ -32,17 +32,16 @@ public sealed class AppFixture : IAsyncLifetime
         }
 
         var appPath = UiTestEnvironment.AppBundlePath;
-        var options = new AppiumOptions
-        {
-            PlatformName = "mac",
-            AutomationName = "mac2"
-        };
+        var options = new AppiumOptions { PlatformName = "mac", AutomationName = "mac2" };
 
         options.AddAdditionalAppiumOption("appPath", appPath);
         options.AddAdditionalAppiumOption("newCommandTimeout", 120);
         options.AddAdditionalAppiumOption("bundleId", UiTestEnvironment.BundleId);
 
-        Driver = new MacDriver(new Uri($"http://127.0.0.1:{UiTestEnvironment.AppiumPort}"), options);
+        Driver = new MacDriver(
+            new Uri($"http://127.0.0.1:{UiTestEnvironment.AppiumPort}"),
+            options
+        );
         Driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromMilliseconds(250);
 
         await Task.Delay(2_000);
@@ -87,8 +86,8 @@ public sealed class AppFixture : IAsyncLifetime
                 UseShellExecute = false,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
-                CreateNoWindow = true
-            }
+                CreateNoWindow = true,
+            },
         };
 
         try
@@ -101,9 +100,10 @@ public sealed class AppFixture : IAsyncLifetime
         catch (Exception ex)
         {
             throw new InvalidOperationException(
-                "Failed to start Appium. Install it with `npm install -g appium` and `appium driver install mac2`. " +
-                "See CONTRIBUTING.md for the full UI-test setup.",
-                ex);
+                "Failed to start Appium. Install it with `npm install -g appium` and `appium driver install mac2`. "
+                    + "See CONTRIBUTING.md for the full UI-test setup.",
+                ex
+            );
         }
 
         _ownsAppiumProcess = true;
@@ -121,7 +121,9 @@ public sealed class AppFixture : IAsyncLifetime
             if (_appiumProcess is { HasExited: true } exited)
             {
                 var error = await exited.StandardError.ReadToEndAsync();
-                throw new InvalidOperationException($"Appium exited before becoming ready. {error}".Trim());
+                throw new InvalidOperationException(
+                    $"Appium exited before becoming ready. {error}".Trim()
+                );
             }
 
             await Task.Delay(500);
@@ -134,7 +136,9 @@ public sealed class AppFixture : IAsyncLifetime
     {
         try
         {
-            using var response = await HttpClient.GetAsync($"http://127.0.0.1:{UiTestEnvironment.AppiumPort}/status");
+            using var response = await HttpClient.GetAsync(
+                $"http://127.0.0.1:{UiTestEnvironment.AppiumPort}/status"
+            );
             return response.IsSuccessStatusCode;
         }
         catch
@@ -181,7 +185,9 @@ public sealed class AppFixture : IAsyncLifetime
         // The container directory has restrictive ACLs but the inner plist is owner-writable.
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var containerRoot = Path.Combine(home, "Library", "Containers", bundleId);
-        TryDelete(Path.Combine(containerRoot, "Data", "Library", "Preferences", $"{bundleId}.plist"));
+        TryDelete(
+            Path.Combine(containerRoot, "Data", "Library", "Preferences", $"{bundleId}.plist")
+        );
         TryDelete(Path.Combine(home, "Library", "Preferences", $"{bundleId}.plist"));
 
         TryDeleteDirectoryContents(Path.Combine(containerRoot, "Data", "Library", "Caches"));
@@ -224,8 +230,12 @@ public sealed class AppFixture : IAsyncLifetime
                 File.Delete(path);
             }
         }
-        catch (IOException) { /* sandbox ACLs — best-effort */ }
-        catch (UnauthorizedAccessException) { /* sandbox ACLs — best-effort */ }
+        catch (IOException)
+        { /* sandbox ACLs — best-effort */
+        }
+        catch (UnauthorizedAccessException)
+        { /* sandbox ACLs — best-effort */
+        }
     }
 
     private static void TryDeleteDirectoryContents(string path)
@@ -250,11 +260,19 @@ public sealed class AppFixture : IAsyncLifetime
                         File.Delete(entry);
                     }
                 }
-                catch (IOException) { /* sandbox ACLs — best-effort */ }
-                catch (UnauthorizedAccessException) { /* sandbox ACLs — best-effort */ }
+                catch (IOException)
+                { /* sandbox ACLs — best-effort */
+                }
+                catch (UnauthorizedAccessException)
+                { /* sandbox ACLs — best-effort */
+                }
             }
         }
-        catch (IOException) { /* sandbox ACLs — best-effort */ }
-        catch (UnauthorizedAccessException) { /* sandbox ACLs — best-effort */ }
+        catch (IOException)
+        { /* sandbox ACLs — best-effort */
+        }
+        catch (UnauthorizedAccessException)
+        { /* sandbox ACLs — best-effort */
+        }
     }
 }

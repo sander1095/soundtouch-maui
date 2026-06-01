@@ -45,7 +45,8 @@ public partial class SetupViewModel : ObservableObject
 
     public string ManualToggleLabel => ShowManualEntry ? "Hide manual fields" : "Manual connect";
     public string EmptyDiscoveryTitle => "No speakers found yet";
-    public string EmptyDiscoveryMessage => "Tap Scan network again or use Manual connect if you already know the speaker IP.";
+    public string EmptyDiscoveryMessage =>
+        "Tap Scan network again or use Manual connect if you already know the speaker IP.";
 
     public bool CanConnect =>
         !IsBusy
@@ -54,7 +55,11 @@ public partial class SetupViewModel : ObservableObject
         && p > 0
         && p <= 65535;
 
-    public SetupViewModel(SoundTouchClient client, DiscoveryService discovery, ILogger<SetupViewModel> logger)
+    public SetupViewModel(
+        SoundTouchClient client,
+        DiscoveryService discovery,
+        ILogger<SetupViewModel> logger
+    )
     {
         _client = client;
         _discovery = discovery;
@@ -70,7 +75,8 @@ public partial class SetupViewModel : ObservableObject
     [RelayCommand]
     public async Task ScanAsync()
     {
-        if (IsScanning) return;
+        if (IsScanning)
+            return;
         IsScanning = true;
         DiscoveredDevices.Clear();
         ScanMessage = "Looking for SoundTouch speakers…";
@@ -81,9 +87,10 @@ public partial class SetupViewModel : ObservableObject
             {
                 DiscoveredDevices.Add(d);
             }
-            ScanMessage = DiscoveredDevices.Count > 0
-                ? $"Found {DiscoveredDevices.Count} speaker{(DiscoveredDevices.Count == 1 ? "" : "s")}."
-                : "No speakers found on this network. Try Manual connect.";
+            ScanMessage =
+                DiscoveredDevices.Count > 0
+                    ? $"Found {DiscoveredDevices.Count} speaker{(DiscoveredDevices.Count == 1 ? "" : "s")}."
+                    : "No speakers found on this network. Try Manual connect.";
         }
         catch (Exception ex)
         {
@@ -99,7 +106,8 @@ public partial class SetupViewModel : ObservableObject
     [RelayCommand]
     public async Task SelectDeviceAsync(DiscoveredDevice? device)
     {
-        if (device is null) return;
+        if (device is null)
+            return;
         Host = device.Host;
         Port = device.Port.ToString();
         await ConnectAsync();

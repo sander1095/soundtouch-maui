@@ -26,9 +26,33 @@ public sealed class SpeakerState
 
         _sources =
         [
-            new SourceItemModel { Source = "AUX", SourceAccount = string.Empty, Status = "READY", IsLocal = true, MultiRoomAllowed = true, DisplayName = "AUX IN" },
-            new SourceItemModel { Source = "BLUETOOTH", SourceAccount = string.Empty, Status = "READY", IsLocal = true, MultiRoomAllowed = true, DisplayName = "Bluetooth" },
-            new SourceItemModel { Source = "TUNEIN", SourceAccount = string.Empty, Status = "READY", IsLocal = false, MultiRoomAllowed = true, DisplayName = "TuneIn" },
+            new SourceItemModel
+            {
+                Source = "AUX",
+                SourceAccount = string.Empty,
+                Status = "READY",
+                IsLocal = true,
+                MultiRoomAllowed = true,
+                DisplayName = "AUX IN",
+            },
+            new SourceItemModel
+            {
+                Source = "BLUETOOTH",
+                SourceAccount = string.Empty,
+                Status = "READY",
+                IsLocal = true,
+                MultiRoomAllowed = true,
+                DisplayName = "Bluetooth",
+            },
+            new SourceItemModel
+            {
+                Source = "TUNEIN",
+                SourceAccount = string.Empty,
+                Status = "READY",
+                IsLocal = false,
+                MultiRoomAllowed = true,
+                DisplayName = "TuneIn",
+            },
         ];
 
         _presets = new Dictionary<int, ContentItemModel?>
@@ -96,14 +120,14 @@ public sealed class SpeakerState
                     ComponentCategory = "SCM",
                     SoftwareVersion = "1.0.0.0",
                     SerialNumber = DeviceId,
-                }
+                },
             },
             NetworkInfo = new NetworkInfoModel
             {
                 Type = "WIFI",
                 MacAddress = "00:11:22:33:44:55",
                 IpAddress = "127.0.0.1",
-            }
+            },
         };
     }
 
@@ -149,10 +173,11 @@ public sealed class SpeakerState
         {
             return new PresetsResponse
             {
-                Presets = Enumerable.Range(1, 6)
+                Presets = Enumerable
+                    .Range(1, 6)
                     .Where(i => _presets[i] is not null)
                     .Select(i => new PresetModel { Id = i, ContentItem = _presets[i] })
-                    .ToList()
+                    .ToList(),
             };
         }
     }
@@ -161,11 +186,7 @@ public sealed class SpeakerState
     {
         lock (_gate)
         {
-            return new SourcesResponse
-            {
-                DeviceId = DeviceId,
-                SourceItems = _sources.ToList()
-            };
+            return new SourcesResponse { DeviceId = DeviceId, SourceItems = _sources.ToList() };
         }
     }
 
@@ -247,7 +268,11 @@ public sealed class SpeakerState
         lock (_gate)
         {
             var normalized = NormalizeContentItem(contentItem);
-            _nowPlaying = string.Equals(normalized.Source, "STANDBY", StringComparison.OrdinalIgnoreCase)
+            _nowPlaying = string.Equals(
+                normalized.Source,
+                "STANDBY",
+                StringComparison.OrdinalIgnoreCase
+            )
                 ? CreateStandbyState()
                 : CreateNowPlayingState(normalized, "PLAY_STATE");
 
@@ -282,7 +307,9 @@ public sealed class SpeakerState
         {
             if (_lastActiveNowPlaying is null)
             {
-                _logger.LogInformation("Playback toggle ignored because no last active content exists");
+                _logger.LogInformation(
+                    "Playback toggle ignored because no last active content exists"
+                );
                 return SpeakerUpdate.None;
             }
 
@@ -292,7 +319,11 @@ public sealed class SpeakerState
             return CreateUpdateLocked(nowPlayingChanged: true);
         }
 
-        var nextStatus = string.Equals(_nowPlaying.PlayStatus, "PLAY_STATE", StringComparison.OrdinalIgnoreCase)
+        var nextStatus = string.Equals(
+            _nowPlaying.PlayStatus,
+            "PLAY_STATE",
+            StringComparison.OrdinalIgnoreCase
+        )
             ? "PAUSE_STATE"
             : "PLAY_STATE";
 
@@ -326,8 +357,14 @@ public sealed class SpeakerState
 
     private SpeakerUpdate StopPlaybackLocked()
     {
-        if (string.Equals(_nowPlaying.Source, "STANDBY", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(_nowPlaying.PlayStatus, "STOP_STATE", StringComparison.OrdinalIgnoreCase))
+        if (
+            string.Equals(_nowPlaying.Source, "STANDBY", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(
+                _nowPlaying.PlayStatus,
+                "STOP_STATE",
+                StringComparison.OrdinalIgnoreCase
+            )
+        )
         {
             return SpeakerUpdate.None;
         }
@@ -382,16 +419,28 @@ public sealed class SpeakerState
         }
 
         _recents.RemoveAll(existing =>
-            string.Equals(existing.ContentItem.Source, contentItem.Source, StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(existing.ContentItem.Location, contentItem.Location, StringComparison.OrdinalIgnoreCase));
+            string.Equals(
+                existing.ContentItem.Source,
+                contentItem.Source,
+                StringComparison.OrdinalIgnoreCase
+            )
+            && string.Equals(
+                existing.ContentItem.Location,
+                contentItem.Location,
+                StringComparison.OrdinalIgnoreCase
+            )
+        );
 
-        _recents.Insert(0, new RecentModel
-        {
-            DeviceId = DeviceId,
-            UtcTime = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
-            Id = Interlocked.Increment(ref _nextRecentId).ToString(),
-            ContentItem = contentItem,
-        });
+        _recents.Insert(
+            0,
+            new RecentModel
+            {
+                DeviceId = DeviceId,
+                UtcTime = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                Id = Interlocked.Increment(ref _nextRecentId).ToString(),
+                ContentItem = contentItem,
+            }
+        );
 
         if (_recents.Count > 10)
         {
@@ -404,18 +453,22 @@ public sealed class SpeakerState
         bool bassChanged = false,
         bool nowPlayingChanged = false,
         bool presetsChanged = false,
-        bool recentsChanged = false)
+        bool recentsChanged = false
+    )
     {
         return new SpeakerUpdate(
             volumeChanged ? XmlHelper.Serialize(BuildVolumeResponse(includeDeviceId: false)) : null,
             bassChanged ? XmlHelper.Serialize(BuildBassResponse(includeDeviceId: false)) : null,
-            nowPlayingChanged ? XmlHelper.Serialize(BuildNowPlayingResponse(_nowPlaying, includeDeviceId: false)) : null,
+            nowPlayingChanged
+                ? XmlHelper.Serialize(BuildNowPlayingResponse(_nowPlaying, includeDeviceId: false))
+                : null,
             presetsChanged ? XmlHelper.Serialize(GetPresets()) : null,
-            recentsChanged ? XmlHelper.Serialize(GetRecents()) : null);
+            recentsChanged ? XmlHelper.Serialize(GetRecents()) : null
+        );
     }
 
-    private VolumeResponse BuildVolumeResponse(bool includeDeviceId)
-        => new()
+    private VolumeResponse BuildVolumeResponse(bool includeDeviceId) =>
+        new()
         {
             DeviceId = includeDeviceId ? DeviceId : string.Empty,
             TargetVolume = _targetVolume,
@@ -423,16 +476,19 @@ public sealed class SpeakerState
             MuteEnabled = _muteEnabled,
         };
 
-    private BassResponse BuildBassResponse(bool includeDeviceId)
-        => new()
+    private BassResponse BuildBassResponse(bool includeDeviceId) =>
+        new()
         {
             DeviceId = includeDeviceId ? DeviceId : string.Empty,
             TargetBass = _targetBass,
             ActualBass = _actualBass,
         };
 
-    private static NowPlayingResponse BuildNowPlayingResponse(NowPlayingState nowPlaying, bool includeDeviceId)
-        => new()
+    private static NowPlayingResponse BuildNowPlayingResponse(
+        NowPlayingState nowPlaying,
+        bool includeDeviceId
+    ) =>
+        new()
         {
             DeviceId = includeDeviceId ? DeviceId : string.Empty,
             Source = nowPlaying.Source,
@@ -447,8 +503,8 @@ public sealed class SpeakerState
             StreamType = nowPlaying.StreamType,
         };
 
-    private static NowPlayingState CreateStandbyState()
-        => new(
+    private static NowPlayingState CreateStandbyState() =>
+        new(
             "STANDBY",
             string.Empty,
             new ContentItemModel { Source = "STANDBY" },
@@ -459,9 +515,13 @@ public sealed class SpeakerState
             string.Empty,
             "INVALID",
             "STOP_STATE",
-            string.Empty);
+            string.Empty
+        );
 
-    private static NowPlayingState CreateNowPlayingState(ContentItemModel contentItem, string playStatus)
+    private static NowPlayingState CreateNowPlayingState(
+        ContentItemModel contentItem,
+        string playStatus
+    )
     {
         return new NowPlayingState(
             contentItem.Source,
@@ -474,13 +534,18 @@ public sealed class SpeakerState
             contentItem.ContainerArt ?? string.Empty,
             string.IsNullOrWhiteSpace(contentItem.ContainerArt) ? "INVALID" : "SHOW",
             playStatus,
-            string.Empty);
+            string.Empty
+        );
     }
 
     private static ContentItemModel NormalizeContentItem(ContentItemModel contentItem)
     {
-        var source = string.IsNullOrWhiteSpace(contentItem.Source) ? "UNKNOWN" : contentItem.Source.Trim();
-        var itemName = string.IsNullOrWhiteSpace(contentItem.ItemName) ? source : contentItem.ItemName.Trim();
+        var source = string.IsNullOrWhiteSpace(contentItem.Source)
+            ? "UNKNOWN"
+            : contentItem.Source.Trim();
+        var itemName = string.IsNullOrWhiteSpace(contentItem.ItemName)
+            ? source
+            : contentItem.ItemName.Trim();
         return new ContentItemModel
         {
             Source = source,
@@ -499,16 +564,17 @@ public sealed record SpeakerUpdate(
     string? BassXml,
     string? NowPlayingXml,
     string? PresetsXml,
-    string? RecentsXml)
+    string? RecentsXml
+)
 {
     public static SpeakerUpdate None { get; } = new(null, null, null, null, null);
 
     public bool HasChanges =>
-        VolumeXml is not null ||
-        BassXml is not null ||
-        NowPlayingXml is not null ||
-        PresetsXml is not null ||
-        RecentsXml is not null;
+        VolumeXml is not null
+        || BassXml is not null
+        || NowPlayingXml is not null
+        || PresetsXml is not null
+        || RecentsXml is not null;
 }
 
 public sealed record NowPlayingState(
@@ -522,4 +588,5 @@ public sealed record NowPlayingState(
     string Art,
     string ArtImageStatus,
     string PlayStatus,
-    string StreamType);
+    string StreamType
+);
