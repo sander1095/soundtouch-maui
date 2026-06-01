@@ -112,7 +112,7 @@ app.MapGet("/bassCapabilities", (SpeakerState state) => Xml(state.GetBassCapabil
     .Produces<BassCapabilitiesResponse>(200, "application/xml");
 app.MapGet("/presets", (SpeakerState state) => Xml(state.GetPresets()))
     .WithName("GetPresets")
-    .WithDescription("Returns the 6 preset slots (populated and empty).")
+    .WithDescription("Returns populated preset slots only (empty slots are omitted).")
     .Produces<PresetsResponse>(200, "application/xml");
 app.MapGet("/sources", (SpeakerState state) => Xml(state.GetSources()))
     .WithName("GetSources")

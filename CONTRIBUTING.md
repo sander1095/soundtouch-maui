@@ -13,7 +13,7 @@ see [`src/SoundTouchMaui.Emulator/README.md`](src/SoundTouchMaui.Emulator/README
 
 | Tool                  | Version            | How to install / verify |
 |-----------------------|--------------------|--------------------------|
-| .NET SDK              | 10.0.300 or newer  | `dotnet --version` |
+| .NET SDK              | 10.0.107 or newer  | `dotnet --version` (pinned via `global.json`) |
 | MAUI workload         | Matching .NET 10   | `dotnet workload install maui` |
 | Xcode                 | Latest (for Mac Catalyst / iOS) | Mac App Store, then `sudo xcodebuild -license accept` |
 | Android SDK + JDK 17+ | (only for Android targets) | `ANDROID_HOME` set; `adb` on PATH |
@@ -228,7 +228,7 @@ SoundTouchMaui/
 │   ├── SoundTouchMaui.Tests/    # XML / browse-model unit tests (runs on Linux too)
 │   └── SoundTouchMaui.UITests/  # Appium-driven Mac Catalyst UI tests
 ├── docs/                        # ADRs and README screenshots
-└── .github/workflows/           # CI: ui-tests.yml
+└── .github/workflows/           # CI: ci.yml (format + tests + release builds)
 ```
 
 ---
@@ -255,4 +255,4 @@ SoundTouchMaui/
    UI tests too (`dotnet test tests/SoundTouchMaui.UITests`). They take
    a couple of minutes locally.
 4. Open a PR against `main`. GitHub Actions will run unit + UI tests on
-   `macos-15`; the workflow lives at `.github/workflows/ui-tests.yml`.
+   `macos-15`; the workflow lives at `.github/workflows/ci.yml`.

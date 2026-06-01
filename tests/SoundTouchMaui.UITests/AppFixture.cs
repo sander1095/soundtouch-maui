@@ -71,9 +71,25 @@ public sealed class AppFixture : IAsyncLifetime
             return;
         }
 
+        // If we already started a process that is still running, wait for it to
+        // become ready rather than returning immediately. Returning early here
+        // could cause MacDriver creation to race against Appium's startup.
         if (_appiumProcess is { HasExited: false })
         {
-            return;
+            var deadline = DateTime.UtcNow.AddSeconds(30);
+            while (DateTime.UtcNow < deadline)
+            {
+                if (await IsAppiumReadyAsync())
+                {
+                    return;
+                }
+
+                await Task.Delay(500);
+            }
+
+            throw new TimeoutException(
+                "Appium process is running but did not become ready within 30 seconds."
+            );
         }
 
         _appiumProcess?.Dispose();

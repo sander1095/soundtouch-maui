@@ -10,7 +10,7 @@ name: Publish to stores
 #       Console → Setup → API access → Create new service account.
 #    2. Download the JSON key and store it as secret GOOGLE_PLAY_SERVICE_ACCOUNT_JSON.
 #    3. Ensure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
-#       ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD are also set (same as release.yml).
+#       ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD are also set (same as ci.yml's build-android job).
 #
 #  iOS / Mac Catalyst (App Store / TestFlight)
 #    Follow the steps in issue #41 first:

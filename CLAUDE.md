@@ -92,8 +92,7 @@ xUnit collection fixtures bring up the full stack: `EmulatorFixture` starts the 
 
 | Workflow | Trigger | Jobs |
 |---|---|---|
-| `ci.yml` | PRs + pushes to `main` | `format`, `unit-tests`, `ui-tests` |
-| `release.yml` | Push to `main` | `test`, `build-android`, `build-windows` (iOS/macOS commented — needs Apple signing, see [#41](https://github.com/sander1095/soundtouch-maui/issues/41)) |
+| `ci.yml` | PRs + pushes to `main` | `format`, `unit-tests`, `ui-tests` (always); `build-android`, `build-windows` (push to `main` only, after all tests pass; iOS/macOS commented — see [#41](https://github.com/sander1095/soundtouch-maui/issues/41)) |
 | `publish-stores.yml` | Manual dispatch or `v*` tag | `publish-android` → Play Store (iOS/macOS/Windows commented) |
 
 To block PR merges, add `CI / Format check (CSharpier)`, `CI / Unit tests`, and `CI / UI tests (Mac Catalyst + Appium)` as required status checks in branch protection.

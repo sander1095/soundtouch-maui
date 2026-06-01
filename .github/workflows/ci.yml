@@ -129,11 +129,14 @@ jobs:
           appium driver install mac2
 
       - name: Grant accessibility permissions
+        # Use `which node` so the TCC entry matches the actual binary path installed
+        # by actions/setup-node (which may not be /usr/local/bin/node on all runners).
         run: |
+          NODE_PATH=$(which node)
           sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" \
             "INSERT OR REPLACE INTO access \
              (service, client, client_type, auth_value, auth_reason, auth_version) \
-             VALUES ('kTCCServiceAccessibility', '/usr/local/bin/node', 1, 2, 0, 1);"
+             VALUES ('kTCCServiceAccessibility', '${NODE_PATH}', 1, 2, 0, 1);"
 
       - name: Start Appium server
         run: appium --log appium.log > /dev/null 2>&1 &
@@ -224,9 +227,18 @@ jobs:
         run: dotnet workload install maui-android
 
       - name: Decode keystore
-        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > release.keystore
+        id: keystore
+        run: |
+          if [ -z "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+            echo "::warning::ANDROID_KEYSTORE_BASE64 not set — skipping Android signing steps"
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > release.keystore
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Publish APK
+        if: steps.keystore.outputs.available == 'true'
         run: |
           dotnet publish src/SoundTouch.Maui/SoundTouchMaui.csproj \
             -f net10.0-android -c Release \
@@ -238,6 +250,7 @@ jobs:
             -p:AndroidSigningStorePass="${{ secrets.ANDROID_KEYSTORE_PASSWORD }}"
 
       - name: Publish AAB
+        if: steps.keystore.outputs.available == 'true'
         run: |
           dotnet publish src/SoundTouch.Maui/SoundTouchMaui.csproj \
             -f net10.0-android -c Release \
@@ -249,6 +262,7 @@ jobs:
             -p:AndroidSigningStorePass="${{ secrets.ANDROID_KEYSTORE_PASSWORD }}"
 
       - name: Upload Android artifacts
+        if: steps.keystore.outputs.available == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: android

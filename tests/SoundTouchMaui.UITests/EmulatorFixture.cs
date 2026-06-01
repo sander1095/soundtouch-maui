@@ -267,37 +267,42 @@ internal static class UiTestEnvironment
 
     private static string FindAppBundle()
     {
-        var binDir = Path.Combine(
+        // Search all RID sub-folders (arm64, x64, …) so the fixture works regardless
+        // of which architecture was used to build the Mac Catalyst app.
+        var maccatalystDir = Path.Combine(
             RepositoryRoot,
             "src",
             "SoundTouch.Maui",
             "bin",
             "Debug",
-            "net10.0-maccatalyst",
-            "maccatalyst-arm64"
+            "net10.0-maccatalyst"
         );
 
-        if (!Directory.Exists(binDir))
+        if (!Directory.Exists(maccatalystDir))
         {
             throw new DirectoryNotFoundException(
-                $"Mac Catalyst output directory not found at {binDir}. Build it with: "
+                $"Mac Catalyst output directory not found at {maccatalystDir}. Build it with: "
                     + "dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-maccatalyst /p:_RequireCodeSigning=false"
             );
         }
 
-        var bundles = Directory.EnumerateDirectories(binDir, "*.app").ToList();
+        var bundles = Directory
+            .EnumerateDirectories(maccatalystDir, "*.app", SearchOption.AllDirectories)
+            .Where(p => !p.Contains("/publish/"))
+            .ToList();
+
         if (bundles.Count == 0)
         {
             throw new FileNotFoundException(
-                $"No .app bundle found in {binDir}. Build the Mac Catalyst target before running UI tests.",
-                binDir
+                $"No .app bundle found under {maccatalystDir}. Build the Mac Catalyst target before running UI tests.",
+                maccatalystDir
             );
         }
 
         if (bundles.Count > 1)
         {
             throw new InvalidOperationException(
-                $"Found multiple .app bundles in {binDir}: {string.Join(", ", bundles.Select(Path.GetFileName))}. "
+                $"Found multiple .app bundles under {maccatalystDir}: {string.Join(", ", bundles.Select(Path.GetFileName))}. "
                     + "Clean the bin directory and rebuild."
             );
         }
