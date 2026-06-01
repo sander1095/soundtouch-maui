@@ -82,37 +82,30 @@ jobs:
   ui-tests:
     name: UI tests (Mac Catalyst + Appium)
     needs: unit-tests
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: true
 
-      - name: Select Xcode 26.3
-        # macos-15 runners ship with multiple Xcode versions. 26.3 is the highest currently
-        # available that aligns with the pinned MAUI workload (.github/maui-workload-pin.json).
+      - name: Select Xcode 26.5
+        # macos-26 runners default to 26.4.1; select 26.5 to match the current
+        # MAUI workload which requires the iOS 26.5 SDK.
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: "26.3"
+          xcode-version: "26.5"
 
-      - name: Setup .NET 10 (10.0.1xx band)
-        # global.json pins to 10.0.107 (10.0.100 feature band) so that
-        # --from-rollback-file below resolves manifest-10.0.100 packages, which
-        # are the only ones that have the iOS 26.2 SDK versions we need.
+      - name: Setup .NET 10
         uses: actions/setup-dotnet@v4
         with:
-          global-json-file: global.json
+          dotnet-version: 10.0.x
 
       - name: Restore tools
         run: dotnet tool restore
 
-      - name: Install MAUI workload (pinned to iOS 26.2 SDK)
-        # .github/maui-workload-pin.json pins Apple platform SDKs to 26.2.x which
-        # requires only Xcode 26.2+ (satisfied by 26.3 above). Without this pin,
-        # `dotnet workload install maui` fetches the latest manifest which currently
-        # ships iOS 26.5 SDK — requiring Xcode 26.5, not yet available on macos-15 runners.
-        run: dotnet workload install maui --from-rollback-file .github/maui-workload-pin.json
+      - name: Install MAUI workload
+        run: dotnet workload install maui
 
       - name: Build emulator
         run: dotnet build src/SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.csproj -c Release

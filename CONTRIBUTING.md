@@ -13,7 +13,7 @@ see [`src/SoundTouchMaui.Emulator/README.md`](src/SoundTouchMaui.Emulator/README
 
 | Tool                  | Version            | How to install / verify |
 |-----------------------|--------------------|--------------------------|
-| .NET SDK              | 10.0.107 or newer  | `dotnet --version` |
+| .NET SDK              | 10.0 or newer      | `dotnet --version` |
 | MAUI workload         | Matching .NET 10   | `dotnet workload install maui` |
 | Xcode                 | Latest (for Mac Catalyst / iOS) | Mac App Store, then `sudo xcodebuild -license accept` |
 | Android SDK + JDK 17+ | (only for Android targets) | `ANDROID_HOME` set; `adb` on PATH |
