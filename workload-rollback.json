@@ -1,0 +1,13 @@
+{
+  "microsoft.net.sdk.ios": "26.2.10233",
+  "microsoft.net.sdk.maccatalyst": "26.2.10233",
+  "microsoft.net.sdk.macos": "26.2.10233",
+  "microsoft.net.sdk.tvos": "26.2.10233",
+  "microsoft.net.sdk.maui": "10.0.20",
+  "microsoft.net.sdk.android": "36.1.53",
+  "microsoft.net.workload.emscripten.current": "10.0.108",
+  "microsoft.net.workload.emscripten.net6": "10.0.108",
+  "microsoft.net.workload.emscripten.net7": "10.0.108",
+  "microsoft.net.workload.emscripten.net8": "10.0.108",
+  "microsoft.net.workload.emscripten.net9": "10.0.108"
+}
