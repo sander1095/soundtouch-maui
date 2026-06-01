@@ -76,8 +76,8 @@ public sealed class AppFixture : IAsyncLifetime
         // could cause MacDriver creation to race against Appium's startup.
         if (_appiumProcess is { HasExited: false })
         {
-            var deadline = DateTime.UtcNow.AddSeconds(30);
-            while (DateTime.UtcNow < deadline)
+            var readyDeadline = DateTime.UtcNow.AddSeconds(30);
+            while (DateTime.UtcNow < readyDeadline)
             {
                 if (await IsAppiumReadyAsync())
                 {
