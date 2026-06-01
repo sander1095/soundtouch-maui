@@ -1,3 +1,4 @@
+using System.Text;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Appium;
 using Xunit.Abstractions;
@@ -103,13 +104,18 @@ internal static class UiTestHelpers
     {
         var element = await WaitForElementAsync(driver, automationId);
         element.Click();
+
+        // mac2 driver Clear() is unreliable on Entry controls — select-all then type-over replaces the existing value
+        // deterministically. We send the new value first as a no-op when the field is empty.
         try
         {
-            element.Clear();
+            element.SendKeys(Keys.Command + "a" + Keys.Command);
+            element.SendKeys(Keys.Delete);
         }
         catch
         {
-            // mac2 sometimes ignores Clear for text fields; sending new keys still works.
+            // Fall back to Clear() if keyboard shortcuts aren't supported by the underlying control.
+            try { element.Clear(); } catch { /* swallowed — mac2 sometimes throws here too */ }
         }
 
         element.SendKeys(value);
@@ -150,6 +156,38 @@ internal static class UiTestHelpers
         throw new TimeoutException(failureMessage);
     }
 
+    public static string? GetElementText(IWebDriver driver, string automationId)
+    {
+        var elements = driver.FindElements(MobileBy.AccessibilityId(automationId));
+        return elements.Count > 0 ? ReadElementText(elements[0]) : null;
+    }
+
+    /// <summary>
+    /// Returns true if the element exists in the accessibility tree AND is actually displayed
+    /// (not merely accessible-but-hidden). On Mac Catalyst, <c>IsVisible=false</c> views can
+    /// remain in the accessibility tree while their native <c>isHidden</c> flag is set — use
+    /// <see cref="IWebElement.Displayed"/> to distinguish the two states.
+    /// </summary>
+    public static bool IsDisplayed(IWebDriver driver, string automationId)
+    {
+        var elements = driver.FindElements(MobileBy.AccessibilityId(automationId));
+        if (elements.Count == 0) return false;
+        try { return elements[0].Displayed; }
+        catch { return false; }
+    }
+
+    public static async Task WaitForElementDisplayedAsync(IWebDriver driver, string automationId, TimeSpan? timeout = null)
+        => await WaitUntilAsync(
+            () => Task.FromResult(IsDisplayed(driver, automationId)),
+            $"Timed out waiting for '{automationId}' to be displayed.",
+            timeout);
+
+    public static async Task WaitForElementNotDisplayedAsync(IWebDriver driver, string automationId, TimeSpan? timeout = null)
+        => await WaitUntilAsync(
+            () => Task.FromResult(!IsDisplayed(driver, automationId)),
+            $"Timed out waiting for '{automationId}' to stop being displayed.",
+            timeout);
+
     public static IReadOnlyCollection<IWebElement> FindElementsByText(IWebDriver driver, string text)
     {
         var literal = ToXPathLiteral(text);
@@ -174,6 +212,50 @@ internal static class UiTestHelpers
         }
 
         return null;
+    }
+
+    public static async Task CaptureFailureArtifactsAsync(IWebDriver? driver, string testName)
+    {
+        if (driver is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var directory = Path.Combine(AppContext.BaseDirectory, "artifacts");
+            Directory.CreateDirectory(directory);
+
+            var safeName = string.Concat(testName.Select(c => char.IsLetterOrDigit(c) || c is '_' or '-' ? c : '_'));
+            var timestamp = DateTime.UtcNow.ToString("yyyyMMdd_HHmmss");
+            var basePath = Path.Combine(directory, $"{safeName}_{timestamp}");
+
+            if (driver is ITakesScreenshot screenshotTaker)
+            {
+                try
+                {
+                    var screenshot = screenshotTaker.GetScreenshot();
+                    screenshot.SaveAsFile($"{basePath}.png");
+                }
+                catch
+                {
+                    // Best-effort — the driver may be in an unhealthy state.
+                }
+            }
+
+            try
+            {
+                await File.WriteAllTextAsync($"{basePath}.xml", driver.PageSource ?? string.Empty, Encoding.UTF8);
+            }
+            catch
+            {
+                // Best-effort — page source isn't always available after a failed session.
+            }
+        }
+        catch
+        {
+            // Artifact capture must never mask the original test failure.
+        }
     }
 
     private static string? SafeGetAttribute(IWebElement element, string attribute)

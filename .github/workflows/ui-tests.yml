@@ -89,8 +89,10 @@ jobs:
           exit 1
 
       - name: Start emulator
+        # WebSocket port stays on 8080 because the MAUI app's SoundTouchWebSocket hardcodes that port.
+        # HTTP port is moved to 18090 to avoid colliding with anything else on a default install.
         run: |
-          dotnet run --project src/SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.csproj -c Release -- --http-port 18090 --ws-port 18080 > emulator.log 2>&1 &
+          dotnet run --project src/SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.csproj -c Release -- --http-port 18090 --ws-port 8080 > emulator.log 2>&1 &
           echo $! > emulator.pid
 
       - name: Wait for emulator

@@ -31,7 +31,7 @@ public sealed class AppFixture : IAsyncLifetime
             ResetAppState();
         }
 
-        var appPath = FindAppBundle();
+        var appPath = UiTestEnvironment.AppBundlePath;
         var options = new AppiumOptions
         {
             PlatformName = "mac",
@@ -40,6 +40,7 @@ public sealed class AppFixture : IAsyncLifetime
 
         options.AddAdditionalAppiumOption("appPath", appPath);
         options.AddAdditionalAppiumOption("newCommandTimeout", 120);
+        options.AddAdditionalAppiumOption("bundleId", UiTestEnvironment.BundleId);
 
         Driver = new MacDriver(new Uri($"http://127.0.0.1:{UiTestEnvironment.AppiumPort}"), options);
         Driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromMilliseconds(250);
@@ -100,7 +101,8 @@ public sealed class AppFixture : IAsyncLifetime
         catch (Exception ex)
         {
             throw new InvalidOperationException(
-                "Failed to start Appium. Install it with `npm install -g appium` and `appium driver install mac2`.",
+                "Failed to start Appium. Install it with `npm install -g appium` and `appium driver install mac2`. " +
+                "See CONTRIBUTING.md for the full UI-test setup.",
                 ex);
         }
 
@@ -165,38 +167,94 @@ public sealed class AppFixture : IAsyncLifetime
 
     private static void ResetAppState()
     {
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        var candidates = new[]
-        {
-            Path.Combine(home, "Library", "Containers", UiTestEnvironment.BundleId),
-            Path.Combine(home, "Library", "Preferences", $"{UiTestEnvironment.BundleId}.plist"),
-            Path.Combine(home, "Library", "Application Support", UiTestEnvironment.BundleId),
-            Path.Combine(home, "Library", "Caches", UiTestEnvironment.BundleId)
-        };
+        // Critical safety: the app persists `soundtouch.host` / `soundtouch.port` in its sandbox
+        // Preferences plist. If a developer has ever connected to a real Bose speaker, the app
+        // will auto-connect to that saved IP on launch — UI tests must never touch the real
+        // device. Wipe those keys through `defaults`, which goes through cfprefsd and
+        // invalidates its in-memory cache (a raw file delete can be undone by cfprefsd
+        // flushing its cache).
+        var bundleId = UiTestEnvironment.BundleId;
+        TryRunDefaults("delete", bundleId, "soundtouch.host");
+        TryRunDefaults("delete", bundleId, "soundtouch.port");
 
-        foreach (var path in candidates)
+        // Belt-and-braces: also remove the plist files in case `defaults` isn't available.
+        // The container directory has restrictive ACLs but the inner plist is owner-writable.
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var containerRoot = Path.Combine(home, "Library", "Containers", bundleId);
+        TryDelete(Path.Combine(containerRoot, "Data", "Library", "Preferences", $"{bundleId}.plist"));
+        TryDelete(Path.Combine(home, "Library", "Preferences", $"{bundleId}.plist"));
+
+        TryDeleteDirectoryContents(Path.Combine(containerRoot, "Data", "Library", "Caches"));
+        TryDeleteDirectoryContents(Path.Combine(home, "Library", "Caches", bundleId));
+    }
+
+    private static void TryRunDefaults(params string[] arguments)
+    {
+        try
         {
-            if (Directory.Exists(path))
+            var startInfo = new ProcessStartInfo
             {
-                Directory.Delete(path, recursive: true);
+                FileName = "defaults",
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true,
+            };
+
+            foreach (var argument in arguments)
+            {
+                startInfo.ArgumentList.Add(argument);
             }
-            else if (File.Exists(path))
+
+            using var process = Process.Start(startInfo);
+            process?.WaitForExit(5_000);
+        }
+        catch
+        {
+            // `defaults` is best-effort; the file-level delete still applies.
+        }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
             {
                 File.Delete(path);
             }
         }
+        catch (IOException) { /* sandbox ACLs — best-effort */ }
+        catch (UnauthorizedAccessException) { /* sandbox ACLs — best-effort */ }
     }
 
-    private static string FindAppBundle()
+    private static void TryDeleteDirectoryContents(string path)
     {
-        var appPath = UiTestEnvironment.AppBundlePath;
-        if (!Directory.Exists(appPath))
+        try
         {
-            throw new FileNotFoundException(
-                $"App bundle not found at {appPath}. Build it with: dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-maccatalyst /p:_RequireCodeSigning=false",
-                appPath);
-        }
+            if (!Directory.Exists(path))
+            {
+                return;
+            }
 
-        return appPath;
+            foreach (var entry in Directory.EnumerateFileSystemEntries(path))
+            {
+                try
+                {
+                    if (Directory.Exists(entry))
+                    {
+                        Directory.Delete(entry, recursive: true);
+                    }
+                    else
+                    {
+                        File.Delete(entry);
+                    }
+                }
+                catch (IOException) { /* sandbox ACLs — best-effort */ }
+                catch (UnauthorizedAccessException) { /* sandbox ACLs — best-effort */ }
+            }
+        }
+        catch (IOException) { /* sandbox ACLs — best-effort */ }
+        catch (UnauthorizedAccessException) { /* sandbox ACLs — best-effort */ }
     }
 }
