@@ -101,6 +101,9 @@ jobs:
         with:
           global-json-file: global.json
 
+      - name: Restore tools
+        run: dotnet tool restore
+
       - name: Install MAUI workload (pinned to iOS 26.2 SDK)
         # workload-rollback.json pins Apple platform SDKs to 26.2.x which requires
         # only Xcode 26.2+ (satisfied by 26.3 above). Without this pin, `dotnet workload
