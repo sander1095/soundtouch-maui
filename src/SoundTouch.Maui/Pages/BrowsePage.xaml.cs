@@ -34,9 +34,11 @@ public partial class BrowsePage : ContentPage
 
     private void ApplyAdaptiveLayout(double width)
     {
-        if (width <= 0) return;
+        if (width <= 0)
+            return;
         var wide = width >= SidebarBreakpoint;
-        if (_layoutInitialized && wide == _isWideLayout) return;
+        if (_layoutInitialized && wide == _isWideLayout)
+            return;
         _isWideLayout = wide;
         _layoutInitialized = true;
 

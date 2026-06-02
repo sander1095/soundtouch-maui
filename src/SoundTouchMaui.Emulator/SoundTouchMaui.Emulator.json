@@ -1,0 +1,695 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "SoundTouchMaui.Emulator | v1",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/info": {
+      "get": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Returns speaker identity, components, and network info.",
+        "operationId": "GetInfo",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/InfoResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/now_playing": {
+      "get": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Returns current playback state including source, track, art, and play status.",
+        "operationId": "GetNowPlaying",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/NowPlayingResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/volume": {
+      "get": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Returns current volume level and mute state.",
+        "operationId": "GetVolume",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/VolumeResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Set volume level (0-100).",
+        "operationId": "PostVolume",
+        "requestBody": {
+          "content": {
+            "application/xml": {
+              "schema": {
+                "$ref": "#/components/schemas/VolumeSetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/bass": {
+      "get": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Returns current bass level.",
+        "operationId": "GetBass",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/BassResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Set bass level (-9 to 0).",
+        "operationId": "PostBass",
+        "requestBody": {
+          "content": {
+            "application/xml": {
+              "schema": {
+                "$ref": "#/components/schemas/BassSetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/bassCapabilities": {
+      "get": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Returns bass range (min/max/default) and availability.",
+        "operationId": "GetBassCapabilities",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/BassCapabilitiesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/presets": {
+      "get": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Returns the 6 preset slots (populated and empty).",
+        "operationId": "GetPresets",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresetsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sources": {
+      "get": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Returns available input sources (AUX, Bluetooth, TuneIn, etc.).",
+        "operationId": "GetSources",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recents": {
+      "get": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Returns recently played items.",
+        "operationId": "GetRecents",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecentsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/key": {
+      "post": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Send a key press/release (PLAY, PAUSE, VOLUME_UP, PRESET_1, etc.).",
+        "operationId": "PostKey",
+        "requestBody": {
+          "content": {
+            "application/xml": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/select": {
+      "post": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Select a content item to play (source, location, etc.).",
+        "operationId": "PostSelect",
+        "requestBody": {
+          "content": {
+            "application/xml": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentItemModel"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/storePreset": {
+      "post": {
+        "tags": [
+          "SoundTouchMaui.Emulator"
+        ],
+        "description": "Store a ContentItem into a preset slot (1-6).",
+        "operationId": "PostStorePreset",
+        "requestBody": {
+          "content": {
+            "application/xml": {
+              "schema": {
+                "$ref": "#/components/schemas/PresetStoreRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ArtModel": {
+        "type": "object",
+        "properties": {
+          "artImageStatus": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "BassCapabilitiesResponse": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "bassAvailable": {
+            "type": "boolean"
+          },
+          "bassMin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "bassMax": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "bassDefault": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "BassResponse": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "targetBass": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "actualBass": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "BassSetRequest": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ComponentModel": {
+        "type": "object",
+        "properties": {
+          "componentCategory": {
+            "type": "string"
+          },
+          "softwareVersion": {
+            "type": "string"
+          },
+          "serialNumber": {
+            "type": "string"
+          }
+        }
+      },
+      "ComponentsModel": {
+        "type": "object",
+        "properties": {
+          "component": {
+            "$ref": "#/components/schemas/ComponentModel"
+          }
+        }
+      },
+      "ContentItemModel": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "sourceAccount": {
+            "type": "string"
+          },
+          "isPresetable": {
+            "type": "boolean"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "containerArt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "InfoResponse": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "margeAccountUUID": {
+            "type": "string"
+          },
+          "margeURL": {
+            "type": "string"
+          },
+          "components": {
+            "$ref": "#/components/schemas/ComponentsModel"
+          },
+          "networkInfo": {
+            "$ref": "#/components/schemas/NetworkInfoModel"
+          }
+        }
+      },
+      "KeyRequest": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "sender": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      },
+      "NetworkInfoModel": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "macAddress": {
+            "type": "string"
+          },
+          "ipAddress": {
+            "type": "string"
+          }
+        }
+      },
+      "NowPlayingResponse": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "sourceAccount": {
+            "type": "string"
+          },
+          "contentItem": {
+            "$ref": "#/components/schemas/ContentItemModel"
+          },
+          "track": {
+            "type": "string"
+          },
+          "artist": {
+            "type": "string"
+          },
+          "album": {
+            "type": "string"
+          },
+          "stationName": {
+            "type": "string"
+          },
+          "art": {
+            "$ref": "#/components/schemas/ArtModel"
+          },
+          "playStatus": {
+            "type": "string"
+          },
+          "streamType": {
+            "type": "string"
+          }
+        }
+      },
+      "PresetModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "contentItem": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContentItemModel"
+              }
+            ]
+          }
+        }
+      },
+      "PresetsResponse": {
+        "type": "object",
+        "properties": {
+          "presets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PresetModel"
+            }
+          }
+        }
+      },
+      "PresetStoreRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "contentItem": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContentItemModel"
+              }
+            ]
+          }
+        }
+      },
+      "RecentModel": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "utcTime": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "id": {
+            "type": "string"
+          },
+          "contentItem": {
+            "$ref": "#/components/schemas/ContentItemModel"
+          }
+        }
+      },
+      "RecentsResponse": {
+        "type": "object",
+        "properties": {
+          "recents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecentModel"
+            }
+          }
+        }
+      },
+      "SourceItemModel": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "sourceAccount": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "isLocal": {
+            "type": "boolean"
+          },
+          "multiRoomAllowed": {
+            "type": "boolean"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        }
+      },
+      "SourcesResponse": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "sourceItems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceItemModel"
+            }
+          }
+        }
+      },
+      "VolumeResponse": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "targetVolume": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "actualVolume": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "muteEnabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "VolumeSetRequest": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "SoundTouchMaui.Emulator"
+    }
+  ]
+}

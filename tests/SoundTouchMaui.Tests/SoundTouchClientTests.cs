@@ -12,7 +12,8 @@ public sealed class SoundTouchClientTests
         var requests = new List<HttpRequestMessage>();
         var client = new SoundTouchClient(
             new TestHttpClientFactory(new HttpClient(new RecordingHandler(requests))),
-            NullLogger<SoundTouchClient>.Instance);
+            NullLogger<SoundTouchClient>.Instance
+        );
 
         client.Configure("speaker.local", 8090);
 
@@ -24,14 +25,21 @@ public sealed class SoundTouchClientTests
             {
                 Assert.Equal(HttpMethod.Post, press.Method);
                 Assert.Equal("http://speaker.local:8090/key", press.RequestUri?.ToString());
-                Assert.Equal("<key state=\"press\" sender=\"Gabbo\">POWER</key>", press.Content!.ReadAsStringAsync().Result);
+                Assert.Equal(
+                    "<key state=\"press\" sender=\"Gabbo\">POWER</key>",
+                    press.Content!.ReadAsStringAsync().Result
+                );
             },
             release =>
             {
                 Assert.Equal(HttpMethod.Post, release.Method);
                 Assert.Equal("http://speaker.local:8090/key", release.RequestUri?.ToString());
-                Assert.Equal("<key state=\"release\" sender=\"Gabbo\">POWER</key>", release.Content!.ReadAsStringAsync().Result);
-            });
+                Assert.Equal(
+                    "<key state=\"release\" sender=\"Gabbo\">POWER</key>",
+                    release.Content!.ReadAsStringAsync().Result
+                );
+            }
+        );
     }
 
     private sealed class TestHttpClientFactory(HttpClient client) : IHttpClientFactory
@@ -41,7 +49,10 @@ public sealed class SoundTouchClientTests
 
     private sealed class RecordingHandler(List<HttpRequestMessage> requests) : HttpMessageHandler
     {
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
         {
             var clone = new HttpRequestMessage(request.Method, request.RequestUri);
 

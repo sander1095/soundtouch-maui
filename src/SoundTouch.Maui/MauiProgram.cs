@@ -25,14 +25,20 @@ public static class MauiProgram
         // Centralised HttpClient configuration. The speaker on the LAN is
         // typically faster than the WAN call out to radio-browser.info, so
         // the two clients get different timeouts.
-        builder.Services.AddHttpClient(SoundTouchClient.HttpClientName, c =>
-        {
-            c.Timeout = TimeSpan.FromSeconds(10);
-        });
-        builder.Services.AddHttpClient(BrowseService.HttpClientName, c =>
-        {
-            c.Timeout = TimeSpan.FromSeconds(15);
-        });
+        builder.Services.AddHttpClient(
+            SoundTouchClient.HttpClientName,
+            c =>
+            {
+                c.Timeout = TimeSpan.FromSeconds(10);
+            }
+        );
+        builder.Services.AddHttpClient(
+            BrowseService.HttpClientName,
+            c =>
+            {
+                c.Timeout = TimeSpan.FromSeconds(15);
+            }
+        );
 
         builder.Services.AddSingleton<SoundTouchClient>();
         builder.Services.AddSingleton<SoundTouchWebSocket>();

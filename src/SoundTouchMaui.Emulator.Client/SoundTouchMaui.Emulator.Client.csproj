@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+  <!-- Generate the API client from the emulator's OpenAPI spec at build time using dotnet tool -->
+  <Target Name="GenerateApiClient" BeforeTargets="CoreCompile" Inputs="$(MSBuildProjectDirectory)/../SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.json" Outputs="$(MSBuildProjectDirectory)/Generated/SoundTouchEmulatorClient.cs">
+    <MakeDir Directories="$(MSBuildProjectDirectory)/Generated" />
+    <Exec Command="dotnet nswag openapi2csclient /input:$(MSBuildProjectDirectory)/../SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.json /output:$(MSBuildProjectDirectory)/Generated/SoundTouchEmulatorClient.cs /namespace:SoundTouchMaui.Emulator.Client /className:SoundTouchEmulatorClient /generateClientInterfaces:true /useBaseUrl:false /injectHttpClient:true" WorkingDirectory="$(MSBuildThisFileDirectory)/../.." />
+  </Target>
+
+</Project>

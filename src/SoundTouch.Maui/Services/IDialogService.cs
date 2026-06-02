@@ -8,7 +8,12 @@ namespace SoundTouchMaui.Services;
 // fake that returns canned answers.
 public interface IDialogService
 {
-    Task<bool> ConfirmAsync(string title, string message, string accept = "OK", string cancel = "Cancel");
+    Task<bool> ConfirmAsync(
+        string title,
+        string message,
+        string accept = "OK",
+        string cancel = "Cancel"
+    );
 
     Task<string?> ChooseAsync(string title, string cancel, params string[] choices);
 
@@ -17,7 +22,12 @@ public interface IDialogService
 
 internal sealed class DialogService : IDialogService
 {
-    public Task<bool> ConfirmAsync(string title, string message, string accept = "OK", string cancel = "Cancel")
+    public Task<bool> ConfirmAsync(
+        string title,
+        string message,
+        string accept = "OK",
+        string cancel = "Cancel"
+    )
     {
         var page = ResolvePage();
         return page is null
@@ -28,7 +38,8 @@ internal sealed class DialogService : IDialogService
     public async Task<string?> ChooseAsync(string title, string cancel, params string[] choices)
     {
         var page = ResolvePage();
-        if (page is null) return null;
+        if (page is null)
+            return null;
         var picked = await page.DisplayActionSheetAsync(title, cancel, null, choices);
         return string.IsNullOrEmpty(picked) || picked == cancel ? null : picked;
     }
@@ -45,10 +56,12 @@ internal sealed class DialogService : IDialogService
     private static Page? ResolvePage()
     {
         var app = Application.Current;
-        if (app is null) return null;
+        if (app is null)
+            return null;
         foreach (var w in app.Windows)
         {
-            if (w?.Page is { } p) return p;
+            if (w?.Page is { } p)
+                return p;
         }
         return null;
     }

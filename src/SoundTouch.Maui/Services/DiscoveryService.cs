@@ -29,7 +29,8 @@ public class DiscoveryService
 
     public async Task<IReadOnlyList<DiscoveredDevice>> ScanAsync(
         TimeSpan? timeout = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default
+    )
     {
         var scanTime = timeout ?? TimeSpan.FromSeconds(4);
 
@@ -38,7 +39,8 @@ public class DiscoveryService
             var responses = await ZeroconfResolver.ResolveAsync(
                 ServiceTypes,
                 scanTime: scanTime,
-                cancellationToken: ct);
+                cancellationToken: ct
+            );
 
             var byHost = new Dictionary<string, DiscoveredDevice>(StringComparer.OrdinalIgnoreCase);
 
@@ -46,15 +48,16 @@ public class DiscoveryService
             {
                 // Prefer the speaker's friendly display name (mDNS instance
                 // name strips the service-type suffix automatically).
-                var name = string.IsNullOrWhiteSpace(host.DisplayName) ? host.IPAddress : host.DisplayName;
+                var name = string.IsNullOrWhiteSpace(host.DisplayName)
+                    ? host.IPAddress
+                    : host.DisplayName;
                 var ip = host.IPAddress;
-                if (string.IsNullOrEmpty(ip)) continue;
+                if (string.IsNullOrEmpty(ip))
+                    continue;
                 byHost[ip] = new DiscoveredDevice(name, ip, ControlPort);
             }
 
-            return byHost.Values
-                .OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
-                .ToList();
+            return byHost.Values.OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase).ToList();
         }
         catch (Exception ex)
         {

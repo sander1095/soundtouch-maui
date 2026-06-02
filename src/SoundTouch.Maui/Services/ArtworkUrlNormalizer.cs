@@ -16,18 +16,14 @@ public static class ArtworkUrlNormalizer
         if (!IsTuneInOrRadioTimeHost(uri.Host))
             return url;
 
-        var builder = new UriBuilder(uri)
-        {
-            Scheme = Uri.UriSchemeHttps,
-            Port = -1,
-        };
+        var builder = new UriBuilder(uri) { Scheme = Uri.UriSchemeHttps, Port = -1 };
 
         return builder.Uri.AbsoluteUri;
     }
 
-    private static bool IsTuneInOrRadioTimeHost(string host)
-        => string.Equals(host, "tunein.com", StringComparison.OrdinalIgnoreCase)
-            || host.EndsWith(".tunein.com", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(host, "radiotime.com", StringComparison.OrdinalIgnoreCase)
-            || host.EndsWith(".radiotime.com", StringComparison.OrdinalIgnoreCase);
+    private static bool IsTuneInOrRadioTimeHost(string host) =>
+        string.Equals(host, "tunein.com", StringComparison.OrdinalIgnoreCase)
+        || host.EndsWith(".tunein.com", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(host, "radiotime.com", StringComparison.OrdinalIgnoreCase)
+        || host.EndsWith(".radiotime.com", StringComparison.OrdinalIgnoreCase);
 }

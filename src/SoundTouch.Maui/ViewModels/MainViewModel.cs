@@ -93,8 +93,14 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private bool _invalidSourceDetected;
 
-    public MainViewModel(SoundTouchClient client, SoundTouchWebSocket webSocket, IDialogService dialogs,
-        SpeakerStateTracker stateTracker, SpeakerRecovery recovery, ILogger<MainViewModel> logger)
+    public MainViewModel(
+        SoundTouchClient client,
+        SoundTouchWebSocket webSocket,
+        IDialogService dialogs,
+        SpeakerStateTracker stateTracker,
+        SpeakerRecovery recovery,
+        ILogger<MainViewModel> logger
+    )
     {
         _client = client;
         _webSocket = webSocket;
@@ -123,7 +129,8 @@ public partial class MainViewModel : ObservableObject
     {
         using var activity = ClientTelemetry.ActivitySource.StartActivity(
             "soundtouch.ui.fix_button_pressed",
-            ActivityKind.Internal);
+            ActivityKind.Internal
+        );
         activity?.SetTag("soundtouch.ui.page", "main");
 
         try
@@ -133,7 +140,8 @@ public partial class MainViewModel : ObservableObject
             _logger.LogInformation(
                 "Fix speaker action completed: {Action} ({Detail})",
                 outcome.Action,
-                outcome.Detail ?? "(none)");
+                outcome.Detail ?? "(none)"
+            );
             StatusLabel = outcome.Action switch
             {
                 SpeakerRecoveryAction.RestoredSnapshot => "Speaker restored.",
@@ -155,9 +163,7 @@ public partial class MainViewModel : ObservableObject
         MainThread.BeginInvokeOnMainThread(() =>
         {
             WebSocketConnected = connected;
-            LiveStatusLabel = connected
-                ? "Live updates connected"
-                : "Reconnecting live updates...";
+            LiveStatusLabel = connected ? "Live updates connected" : "Reconnecting live updates...";
         });
     }
 
@@ -227,7 +233,14 @@ public partial class MainViewModel : ObservableObject
 
             if (!string.IsNullOrWhiteSpace(SettingsService.Host))
             {
-                if (!_webSocket.IsConnected || !string.Equals(_webSocket.Host, SettingsService.Host, StringComparison.OrdinalIgnoreCase))
+                if (
+                    !_webSocket.IsConnected
+                    || !string.Equals(
+                        _webSocket.Host,
+                        SettingsService.Host,
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                )
                 {
                     LiveStatusLabel = "Connecting live updates...";
                 }
@@ -255,7 +268,10 @@ public partial class MainViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(host))
             return;
 
-        if (_webSocket.IsConnected && string.Equals(_webSocket.Host, host, StringComparison.OrdinalIgnoreCase))
+        if (
+            _webSocket.IsConnected
+            && string.Equals(_webSocket.Host, host, StringComparison.OrdinalIgnoreCase)
+        )
             return;
 
         try
@@ -265,7 +281,9 @@ public partial class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "WebSocket connection failed; real-time updates unavailable.");
-            await MainThread.InvokeOnMainThreadAsync(() => LiveStatusLabel = "Live updates unavailable");
+            await MainThread.InvokeOnMainThreadAsync(() =>
+                LiveStatusLabel = "Live updates unavailable"
+            );
         }
     }
 
@@ -277,7 +295,11 @@ public partial class MainViewModel : ObservableObject
         var rawStation = now.StationName ?? string.Empty;
         // Radio sources commonly echo the station name into both Track
         // and StationName. Dedupe so the hero card doesn't repeat itself.
-        Track = string.Equals(rawTrack.Trim(), rawStation.Trim(), StringComparison.OrdinalIgnoreCase)
+        Track = string.Equals(
+            rawTrack.Trim(),
+            rawStation.Trim(),
+            StringComparison.OrdinalIgnoreCase
+        )
             ? string.Empty
             : rawTrack;
         Artist = now.Artist ?? string.Empty;
@@ -288,10 +310,11 @@ public partial class MainViewModel : ObservableObject
         ArtUrl = ArtworkUrlNormalizer.Normalize(now.Art?.Url);
 
         _currentContentItem = now.ContentItem;
-        CanSavePreset = !now.IsStandby
-                        && now.ContentItem is not null
-                        && now.ContentItem.IsPresetable
-                        && !string.IsNullOrWhiteSpace(now.ContentItem.Location);
+        CanSavePreset =
+            !now.IsStandby
+            && now.ContentItem is not null
+            && now.ContentItem.IsPresetable
+            && !string.IsNullOrWhiteSpace(now.ContentItem.Location);
     }
 
     [RelayCommand]
@@ -306,9 +329,7 @@ public partial class MainViewModel : ObservableObject
         for (var i = 0; i < 6; i++)
         {
             var existing = Presets.FirstOrDefault(p => p.Id == i + 1);
-            var name = existing is null || existing.IsEmpty
-                ? "(empty)"
-                : existing.Title;
+            var name = existing is null || existing.IsEmpty ? "(empty)" : existing.Title;
             labels[i] = $"Preset {i + 1} — {name}";
         }
 
@@ -319,13 +340,16 @@ public partial class MainViewModel : ObservableObject
         var picked = await _dialogs.ChooseAsync(
             $"Save \"{newName}\" to which preset?",
             "Cancel",
-            labels);
+            labels
+        );
 
-        if (picked is null) return;
+        if (picked is null)
+            return;
 
         // Parse the leading "Preset N — ..." back to N.
         var idx = Array.IndexOf(labels, picked);
-        if (idx < 0) return;
+        if (idx < 0)
+            return;
         var slot = idx + 1;
 
         // Confirm overwrite when the slot already has content.
@@ -336,8 +360,10 @@ public partial class MainViewModel : ObservableObject
                 $"Overwrite preset {slot}?",
                 $"Replace \"{existingItem.Title}\" with \"{newName}\"?",
                 "Save",
-                "Cancel");
-            if (!overwrite) return;
+                "Cancel"
+            );
+            if (!overwrite)
+                return;
         }
 
         using var activity = StartSpeakerAction(
@@ -351,7 +377,8 @@ public partial class MainViewModel : ObservableObject
                 {
                     currentActivity.SetTag("soundtouch.content.source", _currentContentItem.Source);
                 }
-            });
+            }
+        );
         IsBusy = true;
         ErrorMessage = string.Empty;
         try
@@ -362,7 +389,8 @@ public partial class MainViewModel : ObservableObject
                 "Speaker action {SpeakerAction} completed for preset {PresetId} with content {ContentTitle}",
                 "soundtouch.preset.store",
                 slot,
-                newName);
+                newName
+            );
             StatusLabel = $"Saved to preset {slot}";
             await Task.Delay(400);
             await LoadPresetsAsync();
@@ -374,7 +402,8 @@ public partial class MainViewModel : ObservableObject
                 ex,
                 "Speaker action {SpeakerAction} failed for preset {PresetId}",
                 "soundtouch.preset.store",
-                slot);
+                slot
+            );
             ErrorMessage = $"Save preset failed: {ex.Message}";
         }
         finally
@@ -395,20 +424,35 @@ public partial class MainViewModel : ObservableObject
             {
                 var p = presets.PresetList.FirstOrDefault(x => x.Id == i);
                 var presetItem = p?.ContentItem;
-                presetItems.Add(new PresetViewItem
-                {
-                    Id = i,
-                    Title = presetItem?.ItemName ?? $"Preset {i}",
-                    IsEmpty = presetItem == null
-                              || string.IsNullOrEmpty(presetItem.ItemName),
-                    IsCurrent = presetItem is not null
-                                && !string.IsNullOrEmpty(presetItem.ItemName)
-                                && (
-                                    (!string.IsNullOrEmpty(currentLocation)
-                                        && string.Equals(presetItem.Location, currentLocation, StringComparison.OrdinalIgnoreCase))
-                                    || (!string.IsNullOrEmpty(currentItemName)
-                                        && string.Equals(presetItem.ItemName, currentItemName, StringComparison.OrdinalIgnoreCase))),
-                });
+                presetItems.Add(
+                    new PresetViewItem
+                    {
+                        Id = i,
+                        Title = presetItem?.ItemName ?? $"Preset {i}",
+                        IsEmpty = presetItem == null || string.IsNullOrEmpty(presetItem.ItemName),
+                        IsCurrent =
+                            presetItem is not null
+                            && !string.IsNullOrEmpty(presetItem.ItemName)
+                            && (
+                                (
+                                    !string.IsNullOrEmpty(currentLocation)
+                                    && string.Equals(
+                                        presetItem.Location,
+                                        currentLocation,
+                                        StringComparison.OrdinalIgnoreCase
+                                    )
+                                )
+                                || (
+                                    !string.IsNullOrEmpty(currentItemName)
+                                    && string.Equals(
+                                        presetItem.ItemName,
+                                        currentItemName,
+                                        StringComparison.OrdinalIgnoreCase
+                                    )
+                                )
+                            ),
+                    }
+                );
             }
 
             await MainThread.InvokeOnMainThreadAsync(() =>
@@ -429,7 +473,11 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task PlayPauseAsync()
     {
-        await SafeAsync(() => _client.PlayPauseAsync(), "Play/Pause", "soundtouch.transport.play_pause");
+        await SafeAsync(
+            () => _client.PlayPauseAsync(),
+            "Play/Pause",
+            "soundtouch.transport.play_pause"
+        );
     }
 
     [RelayCommand]
@@ -441,7 +489,9 @@ public partial class MainViewModel : ObservableObject
         using var activity = StartSpeakerAction(
             wasStandby ? "soundtouch.transport.power_on" : "soundtouch.transport.power_off",
             wasStandby ? "Turn on" : "Turn off",
-            currentActivity => currentActivity.SetTag("soundtouch.speaker.previous_standby", wasStandby));
+            currentActivity =>
+                currentActivity.SetTag("soundtouch.speaker.previous_standby", wasStandby)
+        );
 
         IsBusy = true;
         ErrorMessage = string.Empty;
@@ -454,7 +504,8 @@ public partial class MainViewModel : ObservableObject
             _logger.LogInformation(
                 "Speaker action {SpeakerAction} completed against {SpeakerBaseUrl}",
                 wasStandby ? "soundtouch.transport.power_on" : "soundtouch.transport.power_off",
-                _client.BaseUrl);
+                _client.BaseUrl
+            );
             StatusLabel = IsStandby ? "Standby requested" : "Wake requested";
             await Task.Delay(IsStandby ? 1200 : 800);
             IsBusy = false;
@@ -469,7 +520,8 @@ public partial class MainViewModel : ObservableObject
                 ex,
                 "Speaker action {SpeakerAction} failed against {SpeakerBaseUrl}",
                 wasStandby ? "soundtouch.transport.power_on" : "soundtouch.transport.power_off",
-                _client.BaseUrl);
+                _client.BaseUrl
+            );
             ErrorMessage = $"{(wasStandby ? "Turn on" : "Turn off")} failed: {ex.Message}";
         }
         finally
@@ -486,7 +538,11 @@ public partial class MainViewModel : ObservableObject
         // confirm/correct the value — no spinner needed.
         VolumeLevel = Math.Min(100, VolumeLevel + 1);
         _lastLocalVolumeEdit = DateTime.UtcNow;
-        await SafeOneShotAsync(() => _client.VolumeUpAsync(), "Volume up", "soundtouch.volume.increment");
+        await SafeOneShotAsync(
+            () => _client.VolumeUpAsync(),
+            "Volume up",
+            "soundtouch.volume.increment"
+        );
     }
 
     [RelayCommand]
@@ -494,7 +550,11 @@ public partial class MainViewModel : ObservableObject
     {
         VolumeLevel = Math.Max(0, VolumeLevel - 1);
         _lastLocalVolumeEdit = DateTime.UtcNow;
-        await SafeOneShotAsync(() => _client.VolumeDownAsync(), "Volume down", "soundtouch.volume.decrement");
+        await SafeOneShotAsync(
+            () => _client.VolumeDownAsync(),
+            "Volume down",
+            "soundtouch.volume.decrement"
+        );
     }
 
     // Slider coalescing — rapid drags update the "pending" target and
@@ -514,7 +574,8 @@ public partial class MainViewModel : ObservableObject
 
     private async Task DrainVolumeAsync()
     {
-        if (_volumeSendInFlight) return;
+        if (_volumeSendInFlight)
+            return;
         _volumeSendInFlight = true;
         try
         {
@@ -525,7 +586,8 @@ public partial class MainViewModel : ObservableObject
                     () => _client.SetVolumeAsync(target),
                     $"Volume {target}",
                     "soundtouch.volume.set",
-                    activity => activity.SetTag("soundtouch.volume.level", target));
+                    activity => activity.SetTag("soundtouch.volume.level", target)
+                );
             }
         }
         finally
@@ -545,7 +607,8 @@ public partial class MainViewModel : ObservableObject
             () => _client.SelectPresetAsync(preset.Id),
             $"Preset {preset.Id}",
             "soundtouch.preset.select",
-            activity => activity.SetTag("soundtouch.preset.id", preset.Id));
+            activity => activity.SetTag("soundtouch.preset.id", preset.Id)
+        );
     }
 
     [RelayCommand]
@@ -570,7 +633,8 @@ public partial class MainViewModel : ObservableObject
         Func<Task> action,
         string label,
         string activityName,
-        Action<Activity>? enrich = null)
+        Action<Activity>? enrich = null
+    )
     {
         if (IsBusy)
             return;
@@ -584,7 +648,8 @@ public partial class MainViewModel : ObservableObject
             _logger.LogInformation(
                 "Speaker action {SpeakerAction} completed against {SpeakerBaseUrl}",
                 activityName,
-                _client.BaseUrl);
+                _client.BaseUrl
+            );
             StatusLabel = $"{label} sent";
             await Task.Delay(400);
             IsBusy = false;
@@ -598,7 +663,8 @@ public partial class MainViewModel : ObservableObject
                 ex,
                 "Speaker action {SpeakerAction} failed against {SpeakerBaseUrl}",
                 activityName,
-                _client.BaseUrl);
+                _client.BaseUrl
+            );
             ErrorMessage = $"{label} failed: {ex.Message}";
         }
         finally
@@ -611,7 +677,8 @@ public partial class MainViewModel : ObservableObject
         Func<Task> action,
         string label,
         string activityName,
-        Action<Activity>? enrich = null)
+        Action<Activity>? enrich = null
+    )
     {
         using var activity = StartSpeakerAction(activityName, label, enrich);
         ErrorMessage = string.Empty;
@@ -622,7 +689,8 @@ public partial class MainViewModel : ObservableObject
             _logger.LogInformation(
                 "Speaker action {SpeakerAction} completed against {SpeakerBaseUrl}",
                 activityName,
-                _client.BaseUrl);
+                _client.BaseUrl
+            );
             StatusLabel = $"{label} sent";
         }
         catch (Exception ex)
@@ -632,7 +700,8 @@ public partial class MainViewModel : ObservableObject
                 ex,
                 "Speaker action {SpeakerAction} failed against {SpeakerBaseUrl}",
                 activityName,
-                _client.BaseUrl);
+                _client.BaseUrl
+            );
             ErrorMessage = $"{label} failed: {ex.Message}";
         }
     }
@@ -640,13 +709,15 @@ public partial class MainViewModel : ObservableObject
     private Activity? StartSpeakerAction(
         string activityName,
         string label,
-        Action<Activity>? enrich = null)
+        Action<Activity>? enrich = null
+    )
     {
         var activity = ClientTelemetry.StartSpeakerAction(activityName, _client.BaseUrl, enrich);
         _logger.LogInformation(
             "Speaker action {SpeakerAction} started against {SpeakerBaseUrl}",
             activityName,
-            _client.BaseUrl);
+            _client.BaseUrl
+        );
         activity?.SetTag("soundtouch.action.label", label);
         return activity;
     }
@@ -666,4 +737,3 @@ public partial class PresetViewItem : ObservableObject
     [ObservableProperty]
     private bool _isCurrent;
 }
-
