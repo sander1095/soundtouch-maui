@@ -32,6 +32,8 @@ Resources are typically defined in an AppHost such as, `AppHost.cs`, `apphost.ts
 
 1. Confirm that the workspace is an Aspire app and identify the AppHost.
 2. Start the app with `aspire start`. Use `--isolated` in git worktrees or whenever shared local state would be risky.
+   - If the AppHost includes MAUI iOS simulator or Android emulator resources that use `WithOtlpDevTunnel()`, install the Microsoft DevTunnel CLI first and sign in before starting the AppHost.
+   - On Windows, prefer the Microsoft Learn flow: `winget install Microsoft.devtunnel`, then `devtunnel user login`. See https://learn.microsoft.com/en-us/azure/developer/dev-tunnels/get-started?tabs=windows for the current install and PATH guidance.
 3. Use `aspire wait <resource>` before interacting with a resource that needs to be healthy.
 4. Inspect state with `aspire describe`, then use `aspire otel logs`, `aspire logs`, `aspire otel traces`, and `aspire export` before making code changes. Display returned data using the formatting rules in [references/monitoring.md](references/monitoring.md).
 5. Before adding an integration, introducing a custom dashboard/resource command, or using an unfamiliar AppHost API, use `aspire docs search <topic>` and `aspire docs get <slug>` for workflow guidance, then use `aspire docs api search <query> --language csharp|typescript` and `aspire docs api get <id>` when you need the API reference entry itself.
@@ -61,6 +63,7 @@ When the AppHost is `apphost.ts`, the `.modules/` folder at the project root con
 - Re-running `aspire start` is the restart path. In git worktrees, `aspire start --isolated` is both the start and restart command. Do not combine `aspire stop` and `aspire run`.
 - Use `--apphost <path>` when the workspace has multiple AppHosts or discovery is ambiguous.
 - Use `--format Json` when another tool or script needs machine-readable output.
+- If `aspire start` fails because `devtunnel` is missing for MAUI simulator or emulator resources, install it instead of disabling the resource. On Windows, use `winget install Microsoft.devtunnel` and then `devtunnel user login`.
 - Do not guess the integration or command shape for unfamiliar AppHost changes. Use `aspire docs search` and `aspire docs get` for the documented pattern, then use `aspire docs api search` and `aspire docs api get` when you need the specific reference entry.
 - For unfamiliar C# AppHost APIs, use Aspire API docs as the primary reference and, if available, use `dotnet-inspect` only to inspect local symbols, overloads, and builder chains.
 - Never install the obsolete Aspire workload.

@@ -39,6 +39,15 @@ This repository already includes:
    xcrun simctl launch booted com.stenbrinke.aftertouchmobile
    ```
 
+   If you start the app through the Aspire AppHost instead of launching the MAUI target directly, install and authenticate the Microsoft DevTunnel CLI first for the iOS simulator and Android emulator resources:
+
+   ```powershell
+   winget install Microsoft.devtunnel
+   devtunnel user login
+   ```
+
+   See https://learn.microsoft.com/en-us/azure/developer/dev-tunnels/get-started?tabs=windows for the current Windows install instructions and PATH guidance.
+
 3. Confirm the running agent is visible:
 
    ```bash
