@@ -20,6 +20,7 @@ see [`src/SoundTouchMaui.Emulator/README.md`](src/SoundTouchMaui.Emulator/README
 | Node.js               | 20 or newer (for UI tests) | `node --version` |
 | Appium                | 2.x (for UI tests) | `npm install -g appium` |
 | Appium mac2 driver    | latest             | `appium driver install mac2` |
+| Microsoft DevTunnel CLI | latest (for Aspire-hosted iOS/Android MAUI resources) | Windows: `winget install Microsoft.devtunnel`, then `devtunnel user login` |
 
 Verify the .NET toolchain after install:
 
@@ -31,6 +32,11 @@ dotnet workload list
 > Aspire workflows (AppHost, dashboard) require the `aspire` global tool —
 > install it with `dotnet tool install -g Aspire.Cli`. Day-to-day app work
 > does not need it.
+>
+> If you start the Aspire AppHost and want the iOS simulator or Android emulator
+> resources to start cleanly, install and authenticate the Microsoft DevTunnel
+> CLI first. On Windows, use `winget install Microsoft.devtunnel` and then
+> `devtunnel user login`.
 
 ---
 
@@ -209,6 +215,19 @@ dotnet maui devflow mcp    # start the MCP server used by AI agents
 
 The DevFlow agent registers itself only in `DEBUG` builds. Mac Catalyst
 and iOS Simulator are the best-supported local targets.
+
+If you launch MAUI targets through the Aspire AppHost instead of starting the
+platform build directly, the AppHost's iOS simulator and Android emulator
+resources require the Microsoft DevTunnel CLI for OTLP forwarding. On Windows,
+install it with:
+
+```powershell
+winget install Microsoft.devtunnel
+devtunnel user login
+```
+
+For the current Windows install and PATH details, see Microsoft Learn:
+https://learn.microsoft.com/en-us/azure/developer/dev-tunnels/get-started?tabs=windows
 
 ---
 

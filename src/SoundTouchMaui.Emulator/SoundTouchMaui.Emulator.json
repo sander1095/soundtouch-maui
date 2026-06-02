@@ -159,7 +159,7 @@
         "tags": [
           "SoundTouchMaui.Emulator"
         ],
-        "description": "Returns the 6 preset slots (populated and empty).",
+        "description": "Returns populated preset slots only (empty slots are omitted).",
         "operationId": "GetPresets",
         "responses": {
           "200": {

@@ -65,6 +65,45 @@ build commands, the speaker emulator, and the Appium-based UI tests.
 
 For release builds and real-device deployment, see [`RELEASE.md`](RELEASE.md).
 
+## AI-assisted visual workflow (DevFlow)
+
+This repo is wired for [.NET MAUI DevFlow](https://learn.microsoft.com/en-us/dotnet/maui/developer-tools/devflow/?view=net-maui-10.0), so a local AI agent can inspect the live visual tree, take screenshots, and interact with the running app instead of guessing from XAML alone.
+
+If you start the Aspire AppHost and enable the iOS simulator or Android emulator resources, install the Microsoft DevTunnel CLI first. Those MAUI resources use Dev Tunnels for OTLP forwarding and will fail to start until `devtunnel` is installed and authenticated.
+
+### Install instructions (Windows)
+
+Microsoft Learn's [Create and host a tunnel](https://learn.microsoft.com/en-us/azure/developer/dev-tunnels/get-started?tabs=windows) guide recommends installing the CLI with Windows Package Manager:
+
+```powershell
+winget install Microsoft.devtunnel
+devtunnel user login
+```
+
+If you choose the direct-download `devtunnel.exe` option from the Microsoft Learn page instead of `winget`, add the directory containing `devtunnel.exe` to `PATH` and restart your terminal before running `aspire start`.
+
+```bash
+# Restore the repo-local MAUI CLI tool manifest
+dotnet tool restore
+
+# Start the app in Debug (Mac Catalyst is the easiest local target)
+dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-maccatalyst /p:_RequireCodeSigning=false
+open src/SoundTouch.Maui/bin/Debug/net10.0-maccatalyst/maccatalyst-arm64/SoundTouchMaui.app
+
+# Confirm the running agent is visible
+dotnet maui devflow list
+
+# Start the MCP server used by AI agents
+dotnet maui devflow mcp
+```
+
+- `.mcp.json` already includes the `maui-devflow` MCP server and the Microsoft Learn MCP server.
+- The Aspire AppHost also defines iOS simulator and Android emulator resources that use `devtunnel` for OTLP forwarding; on Windows install it with `winget install Microsoft.devtunnel`, then run `devtunnel user login`.
+- The DevFlow agent is registered only in `DEBUG` builds.
+- The main Setup, Player, and Browse screens expose stable `AutomationId` values for the primary controls so AI agents can interact with the UI reliably.
+- Per the current DevFlow docs, the best-supported local targets are **Mac Catalyst** and **iOS Simulator**. Android and Windows support are still in progress.
+- GitHub Copilot cloud agents can restore the local tool manifest and repository skills, but live DevFlow "eyes" still require a locally running MAUI app or simulator.
+
 If you just want to try the app without owning a Bose SoundTouch speaker, the
 included emulator is the fastest path:
 [`src/SoundTouchMaui.Emulator/README.md`](src/SoundTouchMaui.Emulator/README.md).

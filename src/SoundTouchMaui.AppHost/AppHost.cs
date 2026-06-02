@@ -48,6 +48,7 @@ var soundtouchWeb = builder
 
 var maui = builder.AddMauiProject("soundtouch-maui", "../SoundTouch.Maui/SoundTouchMaui.csproj");
 
+maui.AddWindowsDevice();
 maui.AddMacCatalystDevice();
 
 // iPhone / iPad / Android targets need the `devtunnel` CLI installed and
