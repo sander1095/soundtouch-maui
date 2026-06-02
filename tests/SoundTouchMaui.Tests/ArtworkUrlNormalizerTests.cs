@@ -5,8 +5,14 @@ namespace SoundTouchMaui.Tests;
 public sealed class ArtworkUrlNormalizerTests
 {
     [Theory]
-    [InlineData("http://cdn-profiles.tunein.com/p123/images/logoq.png", "https://cdn-profiles.tunein.com/p123/images/logoq.png")]
-    [InlineData("http://cdn-radiotime-logos.tunein.com/s31568q.png", "https://cdn-radiotime-logos.tunein.com/s31568q.png")]
+    [InlineData(
+        "http://cdn-profiles.tunein.com/p123/images/logoq.png",
+        "https://cdn-profiles.tunein.com/p123/images/logoq.png"
+    )]
+    [InlineData(
+        "http://cdn-radiotime-logos.tunein.com/s31568q.png",
+        "https://cdn-radiotime-logos.tunein.com/s31568q.png"
+    )]
     [InlineData("http://opml.radiotime.com/logo.png", "https://opml.radiotime.com/logo.png")]
     public void Normalize_ShouldUpgradeKnownTuneInHosts(string input, string expected)
     {

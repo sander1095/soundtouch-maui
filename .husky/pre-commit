@@ -1,0 +1,5 @@
+#!/bin/sh
+# Respect HUSKY=0 before invoking dotnet, so the hook can be bypassed when
+# the pinned SDK version (global.json) is not installed on the local machine.
+[ "${HUSKY}" = "0" ] && exit 0
+dotnet husky run --name "dotnet-csharpier"

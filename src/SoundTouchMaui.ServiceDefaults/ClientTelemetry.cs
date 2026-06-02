@@ -11,7 +11,8 @@ public static class ClientTelemetry
     public static Activity? StartSpeakerAction(
         string activityName,
         string? speakerBaseUrl,
-        Action<Activity>? enrich = null)
+        Action<Activity>? enrich = null
+    )
     {
         var activity = ActivitySource.StartActivity(activityName, ActivityKind.Internal);
         if (activity is null)
@@ -47,12 +48,15 @@ public static class ClientTelemetry
         }
 
         activity.SetStatus(ActivityStatusCode.Error, exception.Message);
-        activity.AddEvent(new ActivityEvent(
-            "exception",
-            tags: new ActivityTagsCollection
-            {
-                ["exception.type"] = exception.GetType().FullName,
-                ["exception.message"] = exception.Message,
-            }));
+        activity.AddEvent(
+            new ActivityEvent(
+                "exception",
+                tags: new ActivityTagsCollection
+                {
+                    ["exception.type"] = exception.GetType().FullName,
+                    ["exception.message"] = exception.Message,
+                }
+            )
+        );
     }
 }

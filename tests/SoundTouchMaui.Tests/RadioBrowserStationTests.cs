@@ -18,15 +18,13 @@ public sealed class RadioBrowserStationTests
 
         var location = station.PlaybackLocation;
 
-        Assert.StartsWith(
-            "http://localhost:8000/custom/v1/playback/",
-            location);
+        Assert.StartsWith("http://localhost:8000/custom/v1/playback/", location);
         Assert.Contains("name=HITRADIO%20RTL%20Dresden", location);
         Assert.Contains("imageUrl=https%3A%2F%2Fexample.com%2Fart.png", location);
 
-        var encoded = location
-            .Replace("http://localhost:8000/custom/v1/playback/", "")
-            .Split('?')[0];
+        var encoded = location.Replace("http://localhost:8000/custom/v1/playback/", "").Split('?')[
+            0
+        ];
         var decodedBytes = Convert.FromBase64String(PadBase64Url(encoded));
         var decoded = Encoding.UTF8.GetString(decodedBytes);
         Assert.Equal(station.UrlResolved, decoded);
@@ -35,13 +33,10 @@ public sealed class RadioBrowserStationTests
     [Fact]
     public void PlaybackLocation_ShouldFallBackToUrl_WhenResolvedMissing()
     {
-        var station = new RadioBrowserStation
-        {
-            Url = "https://stream.example.com/raw",
-        };
+        var station = new RadioBrowserStation { Url = "https://stream.example.com/raw" };
 
-        var encoded = station.PlaybackLocation
-            .Replace("http://localhost:8000/custom/v1/playback/", "")
+        var encoded = station
+            .PlaybackLocation.Replace("http://localhost:8000/custom/v1/playback/", "")
             .Split('?')[0];
         var decoded = Encoding.UTF8.GetString(Convert.FromBase64String(PadBase64Url(encoded)));
         Assert.Equal("https://stream.example.com/raw", decoded);
@@ -62,8 +57,8 @@ public sealed class RadioBrowserStationTests
             Url = "a",
         };
 
-        var encoded = station.PlaybackLocation
-            .Replace("http://localhost:8000/custom/v1/playback/", "")
+        var encoded = station
+            .PlaybackLocation.Replace("http://localhost:8000/custom/v1/playback/", "")
             .Split('?')[0];
         Assert.EndsWith("==", encoded);
     }

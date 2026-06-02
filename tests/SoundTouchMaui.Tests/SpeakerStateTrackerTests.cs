@@ -11,12 +11,14 @@ public sealed class SpeakerStateTrackerTests
     {
         var tracker = CreateTracker();
 
-        tracker.Record(new NowPlaying
-        {
-            Source = "TUNEIN",
-            PlayStatus = "PLAY_STATE",
-            ContentItem = new ContentItem { Source = "TUNEIN", ItemName = "Powerhitz" },
-        });
+        tracker.Record(
+            new NowPlaying
+            {
+                Source = "TUNEIN",
+                PlayStatus = "PLAY_STATE",
+                ContentItem = new ContentItem { Source = "TUNEIN", ItemName = "Powerhitz" },
+            }
+        );
 
         Assert.NotNull(tracker.LastKnownGood);
         Assert.Equal("TUNEIN", tracker.LastKnownGood!.Source);
@@ -30,14 +32,27 @@ public sealed class SpeakerStateTrackerTests
         // PLAY_STATE (good) or INVALID_SOURCE (bad). Snapshotting it
         // would make the Fix button loop right back into the failure.
         var tracker = CreateTracker();
-        tracker.Record(new NowPlaying { Source = "STANDBY", ContentItem = new ContentItem { Source = "STANDBY" } });
+        tracker.Record(
+            new NowPlaying
+            {
+                Source = "STANDBY",
+                ContentItem = new ContentItem { Source = "STANDBY" },
+            }
+        );
 
-        tracker.Record(new NowPlaying
-        {
-            Source = "LOCAL_INTERNET_RADIO",
-            PlayStatus = "BUFFERING_STATE",
-            ContentItem = new ContentItem { Source = "LOCAL_INTERNET_RADIO", ItemName = "About to fail", Location = "http://localhost:8000/custom/v1/playback/dead" },
-        });
+        tracker.Record(
+            new NowPlaying
+            {
+                Source = "LOCAL_INTERNET_RADIO",
+                PlayStatus = "BUFFERING_STATE",
+                ContentItem = new ContentItem
+                {
+                    Source = "LOCAL_INTERNET_RADIO",
+                    ItemName = "About to fail",
+                    Location = "http://localhost:8000/custom/v1/playback/dead",
+                },
+            }
+        );
 
         // Snapshot must still be STANDBY, NOT the doomed BUFFERING state.
         Assert.True(tracker.LastKnownGood!.IsStandby);
@@ -47,12 +62,14 @@ public sealed class SpeakerStateTrackerTests
     public void Record_InvalidSource_DoesNotOverwriteLastKnownGood()
     {
         var tracker = CreateTracker();
-        tracker.Record(new NowPlaying
-        {
-            Source = "LOCAL_INTERNET_RADIO",
-            PlayStatus = "PLAY_STATE",
-            ContentItem = new ContentItem { Source = "LOCAL_INTERNET_RADIO", ItemName = "NPO" },
-        });
+        tracker.Record(
+            new NowPlaying
+            {
+                Source = "LOCAL_INTERNET_RADIO",
+                PlayStatus = "PLAY_STATE",
+                ContentItem = new ContentItem { Source = "LOCAL_INTERNET_RADIO", ItemName = "NPO" },
+            }
+        );
 
         tracker.Record(new NowPlaying { Source = "INVALID_SOURCE" });
 
@@ -68,7 +85,13 @@ public sealed class SpeakerStateTrackerTests
         // speaker later got stuck, Fix should restore to STANDBY (via POWER).
         var tracker = CreateTracker();
 
-        tracker.Record(new NowPlaying { Source = "STANDBY", ContentItem = new ContentItem { Source = "STANDBY" } });
+        tracker.Record(
+            new NowPlaying
+            {
+                Source = "STANDBY",
+                ContentItem = new ContentItem { Source = "STANDBY" },
+            }
+        );
 
         Assert.NotNull(tracker.LastKnownGood);
         Assert.True(tracker.LastKnownGood!.IsStandby);
@@ -91,10 +114,12 @@ public sealed class SpeakerStateTrackerTests
         var events = new List<bool>();
         tracker.InvalidSourceChanged += events.Add;
 
-        tracker.Record(new NowPlaying { Source = "TUNEIN", PlayStatus = "PLAY_STATE" });        // good → good, no event
-        tracker.Record(new NowPlaying { Source = "INVALID_SOURCE" });                            // good → bad, event(true)
-        tracker.Record(new NowPlaying { Source = "INVALID_SOURCE" });                            // bad → bad, no event
-        tracker.Record(new NowPlaying { Source = "LOCAL_INTERNET_RADIO", PlayStatus = "PLAY_STATE" }); // bad → good, event(false)
+        tracker.Record(new NowPlaying { Source = "TUNEIN", PlayStatus = "PLAY_STATE" }); // good → good, no event
+        tracker.Record(new NowPlaying { Source = "INVALID_SOURCE" }); // good → bad, event(true)
+        tracker.Record(new NowPlaying { Source = "INVALID_SOURCE" }); // bad → bad, no event
+        tracker.Record(
+            new NowPlaying { Source = "LOCAL_INTERNET_RADIO", PlayStatus = "PLAY_STATE" }
+        ); // bad → good, event(false)
 
         Assert.Equal([true, false], events);
     }

@@ -40,7 +40,10 @@ public sealed class SpeakerCapabilitiesCatalogTests
     [InlineData("OGG", true)]
     [InlineData("FLAC", false)]
     [InlineData("WMA", false)]
-    public void SupportsCodec_DefaultSpeaker_AcceptsCommonStreamingCodecs(string codec, bool expected)
+    public void SupportsCodec_DefaultSpeaker_AcceptsCommonStreamingCodecs(
+        string codec,
+        bool expected
+    )
     {
         Assert.Equal(expected, SpeakerCapabilities.Default.SupportsCodec(codec));
     }

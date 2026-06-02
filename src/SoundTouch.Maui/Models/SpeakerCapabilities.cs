@@ -9,7 +9,8 @@ namespace SoundTouchMaui.Models;
 public sealed record SpeakerCapabilities(
     IReadOnlyCollection<string> SupportedCodecs,
     bool SupportsHls,
-    bool SupportsIndirectPlaylists)
+    bool SupportsIndirectPlaylists
+)
 {
     // Direct ICY/Shoutcast streams in these codecs are what the SoundTouch
     // firmware reliably plays via a stationurl /select. HLS (m3u8) and
@@ -18,7 +19,8 @@ public sealed record SpeakerCapabilities(
     public static readonly SpeakerCapabilities Default = new(
         SupportedCodecs: new[] { "MP3", "AAC", "AAC+", "OGG" },
         SupportsHls: false,
-        SupportsIndirectPlaylists: false);
+        SupportsIndirectPlaylists: false
+    );
 
     public bool SupportsCodec(string? codec)
     {
@@ -49,15 +51,18 @@ public static class SpeakerCapabilitiesCatalog
     // "SoundTouch 30", "SoundTouch 300", "SoundTouch Portable", "SoundTouch
     // Wave SoundTouch IV", etc. Each entry below is a *substring* check, so
     // "SoundTouch 20 II" matches the "SoundTouch 20" prefix entry.
-    private static readonly IReadOnlyList<(string MatchSubstring, SpeakerCapabilities Caps)> _byType =
+    private static readonly IReadOnlyList<(
+        string MatchSubstring,
+        SpeakerCapabilities Caps
+    )> _byType =
     [
-        ("SoundTouch 10",       SpeakerCapabilities.Default),
-        ("SoundTouch 20",       SpeakerCapabilities.Default),
-        ("SoundTouch 30",       SpeakerCapabilities.Default),
-        ("SoundTouch 300",      SpeakerCapabilities.Default),
+        ("SoundTouch 10", SpeakerCapabilities.Default),
+        ("SoundTouch 20", SpeakerCapabilities.Default),
+        ("SoundTouch 30", SpeakerCapabilities.Default),
+        ("SoundTouch 300", SpeakerCapabilities.Default),
         ("SoundTouch Portable", SpeakerCapabilities.Default),
-        ("SoundTouch Wave",     SpeakerCapabilities.Default),
-        ("SoundTouch SA-",      SpeakerCapabilities.Default),
+        ("SoundTouch Wave", SpeakerCapabilities.Default),
+        ("SoundTouch SA-", SpeakerCapabilities.Default),
         ("SoundTouch Wireless", SpeakerCapabilities.Default),
         ("SoundTouch SoundBar", SpeakerCapabilities.Default),
     ];

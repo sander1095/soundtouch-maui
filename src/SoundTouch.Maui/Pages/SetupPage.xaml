@@ -1,298 +1,347 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:vm="clr-namespace:SoundTouchMaui.ViewModels"
-             xmlns:svc="clr-namespace:SoundTouchMaui.Services"
-             x:Class="SoundTouchMaui.Pages.SetupPage"
-             x:DataType="vm:SetupViewModel"
-             AutomationId="SetupPage"
-             Title="Connect to AfterTouch"
-             BackgroundColor="{AppThemeBinding Light=#F2F3F7, Dark=#0F1014}">
+<ContentPage
+  xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+  xmlns:vm="clr-namespace:SoundTouchMaui.ViewModels"
+  xmlns:svc="clr-namespace:SoundTouchMaui.Services"
+  x:Class="SoundTouchMaui.Pages.SetupPage"
+  x:DataType="vm:SetupViewModel"
+  AutomationId="SetupPage"
+  Title="Connect to AfterTouch"
+  BackgroundColor="{AppThemeBinding Light=#F2F3F7, Dark=#0F1014}"
+>
+  <ContentPage.Resources>
+    <ResourceDictionary>
+      <Style x:Key="Card" TargetType="Border">
+        <Setter Property="StrokeShape" Value="RoundRectangle 16" />
+        <Setter Property="Stroke" Value="{AppThemeBinding Light=#E4E6EE, Dark=#26283A}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=White, Dark=#1A1B25}" />
+        <Setter Property="Padding" Value="22" />
+      </Style>
 
-    <ContentPage.Resources>
-        <ResourceDictionary>
-            <Style x:Key="Card" TargetType="Border">
-                <Setter Property="StrokeShape" Value="RoundRectangle 16"/>
-                <Setter Property="Stroke" Value="{AppThemeBinding Light=#E4E6EE, Dark=#26283A}"/>
-                <Setter Property="StrokeThickness" Value="1"/>
-                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=White, Dark=#1A1B25}"/>
-                <Setter Property="Padding" Value="22"/>
-            </Style>
+      <Style x:Key="SectionEyebrow" TargetType="Label">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="CharacterSpacing" Value="1.2" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light=#5A6477, Dark=#8A93AA}" />
+      </Style>
 
-            <Style x:Key="SectionEyebrow" TargetType="Label">
-                <Setter Property="FontSize" Value="11"/>
-                <Setter Property="FontAttributes" Value="Bold"/>
-                <Setter Property="CharacterSpacing" Value="1.2"/>
-                <Setter Property="TextColor" Value="{AppThemeBinding Light=#5A6477, Dark=#8A93AA}"/>
-            </Style>
+      <Style x:Key="MutedHint" TargetType="Label">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light=#6B7280, Dark=#8A93AA}" />
+        <Setter Property="LineBreakMode" Value="WordWrap" />
+      </Style>
 
-            <Style x:Key="MutedHint" TargetType="Label">
-                <Setter Property="FontSize" Value="12"/>
-                <Setter Property="TextColor" Value="{AppThemeBinding Light=#6B7280, Dark=#8A93AA}"/>
-                <Setter Property="LineBreakMode" Value="WordWrap"/>
-            </Style>
+      <Style x:Key="FieldLabel" TargetType="Label">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light=#374151, Dark=#D1D5DB}" />
+      </Style>
+    </ResourceDictionary>
+  </ContentPage.Resources>
 
-            <Style x:Key="FieldLabel" TargetType="Label">
-                <Setter Property="FontSize" Value="13"/>
-                <Setter Property="FontAttributes" Value="Bold"/>
-                <Setter Property="TextColor" Value="{AppThemeBinding Light=#374151, Dark=#D1D5DB}"/>
-            </Style>
-        </ResourceDictionary>
-    </ContentPage.Resources>
+  <ScrollView AutomationId="SetupScrollView">
+    <Grid
+      Padding="24,32,24,32"
+      RowSpacing="20"
+      ColumnSpacing="20"
+      HorizontalOptions="Center"
+      VerticalOptions="Start"
+      MaximumWidthRequest="960"
+      RowDefinitions="Auto,Auto,Auto"
+      ColumnDefinitions="*"
+    >
+      <!-- HERO — branding + intro -->
+      <VerticalStackLayout Grid.Row="0" Spacing="10" HorizontalOptions="Center" Padding="0,8,0,8">
+        <Border
+          WidthRequest="64"
+          HeightRequest="64"
+          StrokeShape="RoundRectangle 18"
+          StrokeThickness="0"
+          BackgroundColor="{AppThemeBinding Light=#0055AA, Dark=#1B6BD9}"
+          HorizontalOptions="Center"
+        >
+          <Label
+            Text="♪"
+            FontSize="32"
+            TextColor="White"
+            HorizontalOptions="Center"
+            VerticalOptions="Center"
+          />
+        </Border>
+        <Label
+          Text="AfterTouch"
+          FontSize="30"
+          FontAttributes="Bold"
+          HorizontalOptions="Center"
+          TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F3FA}"
+        />
+        <Label
+          Text="Connect to your Bose SoundTouch speaker on this network."
+          FontSize="14"
+          Opacity="0.75"
+          HorizontalOptions="Center"
+          HorizontalTextAlignment="Center"
+          LineBreakMode="WordWrap"
+          MaximumWidthRequest="520"
+        />
+      </VerticalStackLayout>
 
-    <ScrollView AutomationId="SetupScrollView">
-        <Grid Padding="24,32,24,32"
-              RowSpacing="20"
-              ColumnSpacing="20"
-              HorizontalOptions="Center"
-              VerticalOptions="Start"
-              MaximumWidthRequest="960"
-              RowDefinitions="Auto,Auto,Auto"
-              ColumnDefinitions="*">
-
-            <!-- HERO — branding + intro -->
-            <VerticalStackLayout Grid.Row="0" Spacing="10"
-                                 HorizontalOptions="Center"
-                                 Padding="0,8,0,8">
-                <Border WidthRequest="64" HeightRequest="64"
-                        StrokeShape="RoundRectangle 18"
-                        StrokeThickness="0"
-                        BackgroundColor="{AppThemeBinding Light=#0055AA, Dark=#1B6BD9}"
-                        HorizontalOptions="Center">
-                    <Label Text="♪"
-                           FontSize="32"
-                           TextColor="White"
-                           HorizontalOptions="Center"
-                           VerticalOptions="Center"/>
-                </Border>
-                <Label Text="AfterTouch"
-                       FontSize="30"
-                       FontAttributes="Bold"
-                       HorizontalOptions="Center"
-                       TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F3FA}"/>
-                <Label Text="Connect to your Bose SoundTouch speaker on this network."
-                       FontSize="14"
-                       Opacity="0.75"
-                       HorizontalOptions="Center"
-                       HorizontalTextAlignment="Center"
-                       LineBreakMode="WordWrap"
-                       MaximumWidthRequest="520"/>
+      <!-- MAIN: discovery card -->
+      <Border Grid.Row="1" Style="{StaticResource Card}">
+        <VerticalStackLayout Spacing="16">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+              <Label Text="SPEAKER DISCOVERY" Style="{StaticResource SectionEyebrow}" />
+              <Label Text="{Binding ScanMessage}" FontSize="13" Opacity="0.8" />
             </VerticalStackLayout>
+            <ActivityIndicator
+              Grid.Column="1"
+              AutomationId="SetupScanningIndicator"
+              IsRunning="{Binding IsScanning}"
+              IsVisible="{Binding IsScanning}"
+              HeightRequest="20"
+              WidthRequest="20"
+              VerticalOptions="Center"
+            />
+          </Grid>
 
-            <!-- MAIN: discovery card -->
-            <Border Grid.Row="1" Style="{StaticResource Card}">
-                <VerticalStackLayout Spacing="16">
+          <!-- Action row: Scan + Manual toggle -->
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+            <Button
+              Grid.Column="0"
+              AutomationId="SetupScanButton"
+              Text="🔍  Scan network"
+              Command="{Binding ScanCommand}"
+              IsEnabled="{Binding IsScanning, Converter={StaticResource InvertedBoolConverter}}"
+              HeightRequest="48"
+              CornerRadius="14"
+              FontSize="14"
+              FontAttributes="Bold"
+              BackgroundColor="{AppThemeBinding Light=#0055AA, Dark=#1B6BD9}"
+              TextColor="White"
+              SemanticProperties.Description="Scan for speakers"
+            />
+            <Button
+              Grid.Column="1"
+              AutomationId="SetupManualToggleButton"
+              Text="{Binding ManualToggleLabel}"
+              Command="{Binding ToggleManualCommand}"
+              BackgroundColor="Transparent"
+              TextColor="{AppThemeBinding Light=#0055AA, Dark=#8AB8FF}"
+              BorderColor="{AppThemeBinding Light=#BFD1E8, Dark=#3F4D66}"
+              BorderWidth="1"
+              HeightRequest="48"
+              CornerRadius="14"
+              FontSize="14"
+              FontAttributes="Bold"
+              SemanticProperties.Description="Show manual connect options"
+            />
+          </Grid>
 
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                        <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
-                            <Label Text="SPEAKER DISCOVERY" Style="{StaticResource SectionEyebrow}"/>
-                            <Label Text="{Binding ScanMessage}"
-                                   FontSize="13"
-                                   Opacity="0.8"/>
-                        </VerticalStackLayout>
-                        <ActivityIndicator Grid.Column="1"
-                                           AutomationId="SetupScanningIndicator"
-                                           IsRunning="{Binding IsScanning}"
-                                           IsVisible="{Binding IsScanning}"
-                                           HeightRequest="20" WidthRequest="20"
-                                           VerticalOptions="Center"/>
-                    </Grid>
+          <!-- Discovered list — only when we have speakers -->
+          <VerticalStackLayout
+            AutomationId="SetupDiscoveredDevicesList"
+            BindableLayout.ItemsSource="{Binding DiscoveredDevices}"
+            Spacing="8"
+            IsVisible="{Binding HasDiscoveredDevices}"
+          >
+            <BindableLayout.ItemTemplate>
+              <DataTemplate x:DataType="svc:DiscoveredDevice">
+                <Border
+                  StrokeShape="RoundRectangle 12"
+                  StrokeThickness="1"
+                  Stroke="{AppThemeBinding Light=#D6E3F1, Dark=#2D3D55}"
+                  BackgroundColor="{AppThemeBinding Light=#F2F7FE, Dark=#162338}"
+                >
+                  <Button
+                    Text="{Binding Name}"
+                    HorizontalOptions="Fill"
+                    BackgroundColor="Transparent"
+                    TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F3FA}"
+                    FontSize="14"
+                    FontAttributes="Bold"
+                    BorderWidth="0"
+                    HeightRequest="52"
+                    Padding="16,0"
+                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SetupViewModel}}, Path=SelectDeviceCommand}"
+                    CommandParameter="{Binding}"
+                    SemanticProperties.Description="{Binding Name}"
+                    SemanticProperties.Hint="Connect to this SoundTouch speaker"
+                  />
+                </Border>
+              </DataTemplate>
+            </BindableLayout.ItemTemplate>
+          </VerticalStackLayout>
 
-                    <!-- Action row: Scan + Manual toggle -->
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                        <Button Grid.Column="0"
-                                AutomationId="SetupScanButton"
-                                Text="🔍  Scan network"
-                                Command="{Binding ScanCommand}"
-                                IsEnabled="{Binding IsScanning, Converter={StaticResource InvertedBoolConverter}}"
-                                HeightRequest="48"
-                                CornerRadius="14"
-                                FontSize="14"
-                                FontAttributes="Bold"
-                                BackgroundColor="{AppThemeBinding Light=#0055AA, Dark=#1B6BD9}"
-                                TextColor="White"
-                                SemanticProperties.Description="Scan for speakers"/>
-                        <Button Grid.Column="1"
-                                AutomationId="SetupManualToggleButton"
-                                Text="{Binding ManualToggleLabel}"
-                                Command="{Binding ToggleManualCommand}"
-                                BackgroundColor="Transparent"
-                                TextColor="{AppThemeBinding Light=#0055AA, Dark=#8AB8FF}"
-                                BorderColor="{AppThemeBinding Light=#BFD1E8, Dark=#3F4D66}"
-                                BorderWidth="1"
-                                HeightRequest="48"
-                                CornerRadius="14"
-                                FontSize="14"
-                                FontAttributes="Bold"
-                                SemanticProperties.Description="Show manual connect options"/>
-                    </Grid>
+          <!-- Empty discovery state -->
+          <Border
+            StrokeShape="RoundRectangle 12"
+            StrokeThickness="1"
+            Stroke="{AppThemeBinding Light=#E4E6EE, Dark=#26283A}"
+            BackgroundColor="{AppThemeBinding Light=#F7F8FC, Dark=#1F212C}"
+            Padding="18"
+            IsVisible="{Binding ShowEmptyDiscoveryState}"
+          >
+            <VerticalStackLayout Spacing="8">
+              <Label
+                FontSize="14"
+                FontAttributes="Bold"
+                Text="{Binding EmptyDiscoveryTitle, StringFormat='📡  {0}'}"
+              />
+              <Label Text="{Binding EmptyDiscoveryMessage}" Style="{StaticResource MutedHint}" />
+            </VerticalStackLayout>
+          </Border>
 
-                    <!-- Discovered list — only when we have speakers -->
-                    <VerticalStackLayout AutomationId="SetupDiscoveredDevicesList"
-                                         BindableLayout.ItemsSource="{Binding DiscoveredDevices}"
-                                         Spacing="8"
-                                         IsVisible="{Binding HasDiscoveredDevices}">
-                        <BindableLayout.ItemTemplate>
-                            <DataTemplate x:DataType="svc:DiscoveredDevice">
-                                <Border StrokeShape="RoundRectangle 12"
-                                        StrokeThickness="1"
-                                        Stroke="{AppThemeBinding Light=#D6E3F1, Dark=#2D3D55}"
-                                        BackgroundColor="{AppThemeBinding Light=#F2F7FE, Dark=#162338}">
-                                    <Button Text="{Binding Name}"
-                                            HorizontalOptions="Fill"
-                                            BackgroundColor="Transparent"
-                                            TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F3FA}"
-                                            FontSize="14"
-                                            FontAttributes="Bold"
-                                            BorderWidth="0"
-                                            HeightRequest="52"
-                                            Padding="16,0"
-                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SetupViewModel}}, Path=SelectDeviceCommand}"
-                                            CommandParameter="{Binding}"
-                                            SemanticProperties.Description="{Binding Name}"
-                                            SemanticProperties.Hint="Connect to this SoundTouch speaker"/>
-                                </Border>
-                            </DataTemplate>
-                        </BindableLayout.ItemTemplate>
-                    </VerticalStackLayout>
-
-                    <!-- Empty discovery state -->
-                    <Border StrokeShape="RoundRectangle 12"
-                            StrokeThickness="1"
-                            Stroke="{AppThemeBinding Light=#E4E6EE, Dark=#26283A}"
-                            BackgroundColor="{AppThemeBinding Light=#F7F8FC, Dark=#1F212C}"
-                            Padding="18"
-                            IsVisible="{Binding ShowEmptyDiscoveryState}">
-                        <VerticalStackLayout Spacing="8">
-                            <Label FontSize="14" FontAttributes="Bold"
-                                   Text="{Binding EmptyDiscoveryTitle, StringFormat='📡  {0}'}"/>
-                            <Label Text="{Binding EmptyDiscoveryMessage}"
-                                   Style="{StaticResource MutedHint}"/>
-                        </VerticalStackLayout>
-                    </Border>
-
-                    <!-- Manual entry fold-out -->
-                    <Border StrokeShape="RoundRectangle 12"
-                            StrokeThickness="1"
-                            Stroke="{AppThemeBinding Light=#E4E6EE, Dark=#26283A}"
-                            BackgroundColor="{AppThemeBinding Light=#F7F8FC, Dark=#1F212C}"
-                            Padding="18"
-                            IsVisible="{Binding ShowManualEntry}">
-                        <VerticalStackLayout Spacing="12">
-                            <Label Text="MANUAL CONNECT" Style="{StaticResource SectionEyebrow}"/>
-                            <Grid ColumnDefinitions="2*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto">
-                                <VerticalStackLayout Grid.Row="0" Grid.Column="0" Spacing="6">
-                                    <Label Text="Host" Style="{StaticResource FieldLabel}"/>
-                                    <Border StrokeShape="RoundRectangle 10"
-                                            StrokeThickness="1"
-                                            Stroke="{AppThemeBinding Light=#D1D5DB, Dark=#3A3D52}"
-                                            BackgroundColor="{AppThemeBinding Light=White, Dark=#15161F}"
-                                            Padding="10,2">
-                                        <Entry AutomationId="SetupHostEntry"
-                                               Text="{Binding Host}"
-                                               Placeholder="192.168.x.x or hostname"
-                                               Keyboard="Url"
-                                               ClearButtonVisibility="WhileEditing"
-                                               SemanticProperties.Description="Speaker host or IP"/>
-                                    </Border>
-                                </VerticalStackLayout>
-                                <VerticalStackLayout Grid.Row="0" Grid.Column="1" Spacing="6">
-                                    <Label Text="Port" Style="{StaticResource FieldLabel}"/>
-                                    <Border StrokeShape="RoundRectangle 10"
-                                            StrokeThickness="1"
-                                            Stroke="{AppThemeBinding Light=#D1D5DB, Dark=#3A3D52}"
-                                            BackgroundColor="{AppThemeBinding Light=White, Dark=#15161F}"
-                                            Padding="10,2">
-                                        <Entry AutomationId="SetupPortEntry"
-                                               Text="{Binding Port}"
-                                               Placeholder="8090"
-                                               Keyboard="Numeric"
-                                               ClearButtonVisibility="WhileEditing"
-                                               SemanticProperties.Description="Speaker control port"/>
-                                    </Border>
-                                </VerticalStackLayout>
-                            </Grid>
-                            <Label Text="The SoundTouch HTTP API listens on port 8090 by default. Discovery fills these in for you when a speaker shows up."
-                                   Style="{StaticResource MutedHint}"/>
-                            <Button AutomationId="SetupConnectButton"
-                                    Text="Connect"
-                                    Command="{Binding ConnectCommand}"
-                                    IsEnabled="{Binding CanConnect}"
-                                    HeightRequest="48"
-                                    CornerRadius="14"
-                                    FontSize="14"
-                                    FontAttributes="Bold"
-                                    BackgroundColor="{AppThemeBinding Light=#0055AA, Dark=#1B6BD9}"
-                                    TextColor="White"
-                                    SemanticProperties.Description="Connect to speaker"/>
-                        </VerticalStackLayout>
-                    </Border>
-
-                    <!-- Generic busy spinner (separate from scanning indicator) -->
-                    <ActivityIndicator AutomationId="SetupBusyIndicator"
-                                       IsRunning="{Binding IsBusy}"
-                                       IsVisible="{Binding IsBusy}"
-                                       HorizontalOptions="Center"/>
-
-                    <!-- Error / status banner -->
-                    <Border StrokeShape="RoundRectangle 12"
-                            StrokeThickness="1"
-                            Stroke="{AppThemeBinding Light=#F1B4B4, Dark=#5A2A2A}"
-                            BackgroundColor="{AppThemeBinding Light=#FDECEC, Dark=#3A1F1F}"
-                            Padding="14,10"
-                            IsVisible="{Binding Status, Converter={StaticResource StringNotEmptyConverter}}">
-                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                            <Label Grid.Column="0"
-                                   Text="⚠"
-                                   FontSize="16"
-                                   VerticalOptions="Center"
-                                   TextColor="{AppThemeBinding Light=#A12029, Dark=#F88}"/>
-                            <Label Grid.Column="1"
-                                   Text="{Binding Status}"
-                                   FontSize="13"
-                                   LineBreakMode="WordWrap"
-                                   VerticalOptions="Center"
-                                   TextColor="{AppThemeBinding Light=#7A1B22, Dark=#F88}"/>
-                            <Button Grid.Column="2"
-                                    AutomationId="SetupDismissStatusButton"
-                                    Text="✕"
-                                    Command="{Binding DismissStatusCommand}"
-                                    WidthRequest="34" HeightRequest="34"
-                                    Padding="0"
-                                    FontSize="14"
-                                    CornerRadius="17"
-                                    BackgroundColor="Transparent"
-                                    TextColor="{AppThemeBinding Light=#A12029, Dark=#F88}"
-                                    BorderWidth="0"/>
-                        </Grid>
-                    </Border>
-
+          <!-- Manual entry fold-out -->
+          <Border
+            StrokeShape="RoundRectangle 12"
+            StrokeThickness="1"
+            Stroke="{AppThemeBinding Light=#E4E6EE, Dark=#26283A}"
+            BackgroundColor="{AppThemeBinding Light=#F7F8FC, Dark=#1F212C}"
+            Padding="18"
+            IsVisible="{Binding ShowManualEntry}"
+          >
+            <VerticalStackLayout Spacing="12">
+              <Label Text="MANUAL CONNECT" Style="{StaticResource SectionEyebrow}" />
+              <Grid ColumnDefinitions="2*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto">
+                <VerticalStackLayout Grid.Row="0" Grid.Column="0" Spacing="6">
+                  <Label Text="Host" Style="{StaticResource FieldLabel}" />
+                  <Border
+                    StrokeShape="RoundRectangle 10"
+                    StrokeThickness="1"
+                    Stroke="{AppThemeBinding Light=#D1D5DB, Dark=#3A3D52}"
+                    BackgroundColor="{AppThemeBinding Light=White, Dark=#15161F}"
+                    Padding="10,2"
+                  >
+                    <Entry
+                      AutomationId="SetupHostEntry"
+                      Text="{Binding Host}"
+                      Placeholder="192.168.x.x or hostname"
+                      Keyboard="Url"
+                      ClearButtonVisibility="WhileEditing"
+                      SemanticProperties.Description="Speaker host or IP"
+                    />
+                  </Border>
                 </VerticalStackLayout>
-            </Border>
+                <VerticalStackLayout Grid.Row="0" Grid.Column="1" Spacing="6">
+                  <Label Text="Port" Style="{StaticResource FieldLabel}" />
+                  <Border
+                    StrokeShape="RoundRectangle 10"
+                    StrokeThickness="1"
+                    Stroke="{AppThemeBinding Light=#D1D5DB, Dark=#3A3D52}"
+                    BackgroundColor="{AppThemeBinding Light=White, Dark=#15161F}"
+                    Padding="10,2"
+                  >
+                    <Entry
+                      AutomationId="SetupPortEntry"
+                      Text="{Binding Port}"
+                      Placeholder="8090"
+                      Keyboard="Numeric"
+                      ClearButtonVisibility="WhileEditing"
+                      SemanticProperties.Description="Speaker control port"
+                    />
+                  </Border>
+                </VerticalStackLayout>
+              </Grid>
+              <Label
+                Text="The SoundTouch HTTP API listens on port 8090 by default. Discovery fills these in for you when a speaker shows up."
+                Style="{StaticResource MutedHint}"
+              />
+              <Button
+                AutomationId="SetupConnectButton"
+                Text="Connect"
+                Command="{Binding ConnectCommand}"
+                IsEnabled="{Binding CanConnect}"
+                HeightRequest="48"
+                CornerRadius="14"
+                FontSize="14"
+                FontAttributes="Bold"
+                BackgroundColor="{AppThemeBinding Light=#0055AA, Dark=#1B6BD9}"
+                TextColor="White"
+                SemanticProperties.Description="Connect to speaker"
+              />
+            </VerticalStackLayout>
+          </Border>
 
-            <!-- TIP card -->
-            <Border Grid.Row="2"
-                    StrokeShape="RoundRectangle 12"
-                    StrokeThickness="0"
-                    BackgroundColor="{AppThemeBinding Light=#EEF3FB, Dark=#162338}"
-                    Padding="18">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
-                    <Label Grid.Column="0"
-                           Text="💡"
-                           FontSize="22"
-                           VerticalOptions="Start"/>
-                    <VerticalStackLayout Grid.Column="1" Spacing="4">
-                        <Label Text="Same Wi-Fi required"
-                               FontSize="14"
-                               FontAttributes="Bold"
-                               TextColor="{AppThemeBinding Light=#0F4C8A, Dark=#CDE3FF}"/>
-                        <Label Text="AfterTouch talks directly to the speaker on your local network — make sure your computer or phone is on the same Wi-Fi as the SoundTouch."
-                               Style="{StaticResource MutedHint}"
-                               TextColor="{AppThemeBinding Light=#1F4F7A, Dark=#A7BFE0}"/>
-                    </VerticalStackLayout>
-                </Grid>
-            </Border>
+          <!-- Generic busy spinner (separate from scanning indicator) -->
+          <ActivityIndicator
+            AutomationId="SetupBusyIndicator"
+            IsRunning="{Binding IsBusy}"
+            IsVisible="{Binding IsBusy}"
+            HorizontalOptions="Center"
+          />
 
+          <!-- Error / status banner -->
+          <Border
+            StrokeShape="RoundRectangle 12"
+            StrokeThickness="1"
+            Stroke="{AppThemeBinding Light=#F1B4B4, Dark=#5A2A2A}"
+            BackgroundColor="{AppThemeBinding Light=#FDECEC, Dark=#3A1F1F}"
+            Padding="14,10"
+            IsVisible="{Binding Status, Converter={StaticResource StringNotEmptyConverter}}"
+          >
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+              <Label
+                Grid.Column="0"
+                Text="⚠"
+                FontSize="16"
+                VerticalOptions="Center"
+                TextColor="{AppThemeBinding Light=#A12029, Dark=#F88}"
+              />
+              <Label
+                Grid.Column="1"
+                Text="{Binding Status}"
+                FontSize="13"
+                LineBreakMode="WordWrap"
+                VerticalOptions="Center"
+                TextColor="{AppThemeBinding Light=#7A1B22, Dark=#F88}"
+              />
+              <Button
+                Grid.Column="2"
+                AutomationId="SetupDismissStatusButton"
+                Text="✕"
+                Command="{Binding DismissStatusCommand}"
+                WidthRequest="34"
+                HeightRequest="34"
+                Padding="0"
+                FontSize="14"
+                CornerRadius="17"
+                BackgroundColor="Transparent"
+                TextColor="{AppThemeBinding Light=#A12029, Dark=#F88}"
+                BorderWidth="0"
+              />
+            </Grid>
+          </Border>
+        </VerticalStackLayout>
+      </Border>
+
+      <!-- TIP card -->
+      <Border
+        Grid.Row="2"
+        StrokeShape="RoundRectangle 12"
+        StrokeThickness="0"
+        BackgroundColor="{AppThemeBinding Light=#EEF3FB, Dark=#162338}"
+        Padding="18"
+      >
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+          <Label Grid.Column="0" Text="💡" FontSize="22" VerticalOptions="Start" />
+          <VerticalStackLayout Grid.Column="1" Spacing="4">
+            <Label
+              Text="Same Wi-Fi required"
+              FontSize="14"
+              FontAttributes="Bold"
+              TextColor="{AppThemeBinding Light=#0F4C8A, Dark=#CDE3FF}"
+            />
+            <Label
+              Text="AfterTouch talks directly to the speaker on your local network — make sure your computer or phone is on the same Wi-Fi as the SoundTouch."
+              Style="{StaticResource MutedHint}"
+              TextColor="{AppThemeBinding Light=#1F4F7A, Dark=#A7BFE0}"
+            />
+          </VerticalStackLayout>
         </Grid>
-    </ScrollView>
+      </Border>
+    </Grid>
+  </ScrollView>
 </ContentPage>

@@ -20,10 +20,7 @@ public partial class App : Application
     protected override Window CreateWindow(IActivationState? activationState)
     {
         var shell = new AppShell();
-        var window = new Window(shell)
-        {
-            Title = "AfterTouch",
-        };
+        var window = new Window(shell) { Title = "AfterTouch" };
 
         // Refresh the player when the OS hands the app back from
         // backgrounding — the speaker state may have changed while we
@@ -31,9 +28,11 @@ public partial class App : Application
         // showing the player (not the setup screen).
         window.Resumed += (_, _) =>
         {
-            if (!Services.SettingsService.HasSavedConnection) return;
+            if (!Services.SettingsService.HasSavedConnection)
+                return;
             var vm = _services.GetService<MainViewModel>();
-            if (vm is null) return;
+            if (vm is null)
+                return;
             shell.Dispatcher.Dispatch(async () => await vm.RefreshAsync());
         };
 
@@ -53,8 +52,10 @@ public partial class App : Application
         // host/port; otherwise the setup page (root ShellContent) is shown.
         if (Services.SettingsService.HasSavedConnection)
         {
-            shell.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(50),
-                async () => await Shell.Current.GoToAsync("main"));
+            shell.Dispatcher.DispatchDelayed(
+                TimeSpan.FromMilliseconds(50),
+                async () => await Shell.Current.GoToAsync("main")
+            );
         }
 
         return window;

@@ -14,19 +14,22 @@ public sealed class SpeakerRecoveryTests
         var handler = new CaptureHandler();
         var (client, tracker, recovery) = CreateRecovery(handler);
 
-        tracker.Record(new NowPlaying
-        {
-            Source = "LOCAL_INTERNET_RADIO",
-            PlayStatus = "PLAY_STATE",
-            ContentItem = new ContentItem
+        tracker.Record(
+            new NowPlaying
             {
                 Source = "LOCAL_INTERNET_RADIO",
-                Type = "stationurl",
-                Location = "http://localhost:8000/custom/v1/playback/aHR0cDovL2ljZWNhc3QvbnBv?name=NPO",
-                ItemName = "NPO Radio 1",
-                IsPresetable = true,
-            },
-        });
+                PlayStatus = "PLAY_STATE",
+                ContentItem = new ContentItem
+                {
+                    Source = "LOCAL_INTERNET_RADIO",
+                    Type = "stationurl",
+                    Location =
+                        "http://localhost:8000/custom/v1/playback/aHR0cDovL2ljZWNhc3QvbnBv?name=NPO",
+                    ItemName = "NPO Radio 1",
+                    IsPresetable = true,
+                },
+            }
+        );
         tracker.Record(new NowPlaying { Source = "INVALID_SOURCE" });
 
         var outcome = await recovery.RecoverAsync();
@@ -44,7 +47,13 @@ public sealed class SpeakerRecoveryTests
         var handler = new CaptureHandler();
         var (_, tracker, recovery) = CreateRecovery(handler);
 
-        tracker.Record(new NowPlaying { Source = "STANDBY", ContentItem = new ContentItem { Source = "STANDBY" } });
+        tracker.Record(
+            new NowPlaying
+            {
+                Source = "STANDBY",
+                ContentItem = new ContentItem { Source = "STANDBY" },
+            }
+        );
         tracker.Record(new NowPlaying { Source = "INVALID_SOURCE" });
 
         var outcome = await recovery.RecoverAsync();
@@ -78,7 +87,14 @@ public sealed class SpeakerRecoveryTests
 
         // Force a snapshot with INVALID_SOURCE by reflection-free path:
         // record a good snapshot, then a bad ContentItem manually.
-        tracker.Record(new NowPlaying { Source = "TUNEIN", PlayStatus = "PLAY_STATE", ContentItem = new ContentItem { Source = "INVALID_SOURCE" } });
+        tracker.Record(
+            new NowPlaying
+            {
+                Source = "TUNEIN",
+                PlayStatus = "PLAY_STATE",
+                ContentItem = new ContentItem { Source = "INVALID_SOURCE" },
+            }
+        );
 
         var outcome = await recovery.RecoverAsync();
 
@@ -88,10 +104,17 @@ public sealed class SpeakerRecoveryTests
         Assert.Equal(SpeakerRecoveryAction.UsedPreset1, outcome.Action);
     }
 
-    private static (SoundTouchClient client, SpeakerStateTracker tracker, SpeakerRecovery recovery) CreateRecovery(CaptureHandler handler)
+    private static (
+        SoundTouchClient client,
+        SpeakerStateTracker tracker,
+        SpeakerRecovery recovery
+    ) CreateRecovery(CaptureHandler handler)
     {
         var http = new HttpClient(handler);
-        var client = new SoundTouchClient(new SingleClientFactory(http), NullLogger<SoundTouchClient>.Instance);
+        var client = new SoundTouchClient(
+            new SingleClientFactory(http),
+            NullLogger<SoundTouchClient>.Instance
+        );
         client.Configure("192.0.2.10", 8090);
         var ws = new SoundTouchWebSocket(NullLogger<SoundTouchWebSocket>.Instance);
         var tracker = new SpeakerStateTracker(ws, NullLogger<SpeakerStateTracker>.Instance);
@@ -109,7 +132,10 @@ public sealed class SpeakerRecoveryTests
         public string LastPath { get; private set; } = string.Empty;
         public string LastBody { get; private set; } = string.Empty;
 
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
         {
             LastPath = request.RequestUri!.AbsolutePath;
             if (request.Content is not null)
@@ -119,7 +145,11 @@ public sealed class SpeakerRecoveryTests
 
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StringContent("<status>/select</status>", Encoding.UTF8, "application/xml"),
+                Content = new StringContent(
+                    "<status>/select</status>",
+                    Encoding.UTF8,
+                    "application/xml"
+                ),
             };
         }
     }

@@ -86,11 +86,19 @@ public sealed class SoundTouchWebSocket : IDisposable
             {
                 try
                 {
-                    await _ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", CancellationToken.None);
+                    await _ws.CloseAsync(
+                        WebSocketCloseStatus.NormalClosure,
+                        "bye",
+                        CancellationToken.None
+                    );
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogDebug(ex, "WebSocket close failed while disconnecting from {Host}", _host);
+                    _logger.LogDebug(
+                        ex,
+                        "WebSocket close failed while disconnecting from {Host}",
+                        _host
+                    );
                 }
             }
             _ws.Dispose();
@@ -125,14 +133,24 @@ public sealed class SoundTouchWebSocket : IDisposable
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "WebSocket connection lost; reconnecting in {Delay}ms", ReconnectDelayMs);
+                _logger.LogWarning(
+                    ex,
+                    "WebSocket connection lost; reconnecting in {Delay}ms",
+                    ReconnectDelayMs
+                );
                 ConnectionChanged?.Invoke(false);
             }
 
             if (!ct.IsCancellationRequested)
             {
-                try { await Task.Delay(ReconnectDelayMs, ct); }
-                catch (OperationCanceledException) { break; }
+                try
+                {
+                    await Task.Delay(ReconnectDelayMs, ct);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
             }
         }
 
@@ -159,8 +177,7 @@ public sealed class SoundTouchWebSocket : IDisposable
                 }
 
                 messageBuffer.Append(Encoding.UTF8.GetString(buffer, 0, result.Count));
-            }
-            while (!result.EndOfMessage);
+            } while (!result.EndOfMessage);
 
             if (result.MessageType == WebSocketMessageType.Text)
             {
@@ -191,7 +208,11 @@ public sealed class SoundTouchWebSocket : IDisposable
     {
         if (updates.VolumeUpdated?.Volume is { } vol)
         {
-            _logger.LogDebug("WS volume: actual={Actual} target={Target}", vol.ActualVolume, vol.TargetVolume);
+            _logger.LogDebug(
+                "WS volume: actual={Actual} target={Target}",
+                vol.ActualVolume,
+                vol.TargetVolume
+            );
             VolumeUpdated?.Invoke(vol);
         }
 
@@ -224,14 +245,16 @@ public sealed class SoundTouchWebSocket : IDisposable
     {
         var serializer = new XmlSerializer(typeof(T));
         using var reader = new StringReader(xml);
-        var obj = serializer.Deserialize(reader)
-                  ?? throw new InvalidOperationException($"Failed to deserialize {typeof(T).Name}");
+        var obj =
+            serializer.Deserialize(reader)
+            ?? throw new InvalidOperationException($"Failed to deserialize {typeof(T).Name}");
         return (T)obj;
     }
 
     public void Dispose()
     {
-        if (_disposed) return;
+        if (_disposed)
+            return;
         _disposed = true;
         _cts?.Cancel();
         _cts?.Dispose();

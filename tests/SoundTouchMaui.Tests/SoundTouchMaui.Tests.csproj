@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -21,8 +20,14 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="../../src/SoundTouchMaui.ServiceDefaults/ClientTelemetry.cs" Link="Telemetry/ClientTelemetry.cs" />
-    <Compile Include="../../src/SoundTouch.Maui/Models/SpeakerInfo.cs" Link="Models/SpeakerInfo.cs" />
+    <Compile
+      Include="../../src/SoundTouchMaui.ServiceDefaults/ClientTelemetry.cs"
+      Link="Telemetry/ClientTelemetry.cs"
+    />
+    <Compile
+      Include="../../src/SoundTouch.Maui/Models/SpeakerInfo.cs"
+      Link="Models/SpeakerInfo.cs"
+    />
     <Compile Include="../../src/SoundTouch.Maui/Models/NowPlaying.cs" Link="Models/NowPlaying.cs" />
     <Compile Include="../../src/SoundTouch.Maui/Models/Volume.cs" Link="Models/Volume.cs" />
     <Compile Include="../../src/SoundTouch.Maui/Models/Bass.cs" Link="Models/Bass.cs" />
@@ -30,16 +35,45 @@
     <Compile Include="../../src/SoundTouch.Maui/Models/Presets.cs" Link="Models/Presets.cs" />
     <Compile Include="../../src/SoundTouch.Maui/Models/Sources.cs" Link="Models/Sources.cs" />
     <Compile Include="../../src/SoundTouch.Maui/Models/Recents.cs" Link="Models/Recents.cs" />
-    <Compile Include="../../src/SoundTouch.Maui/Models/WebSocketModels.cs" Link="Models/WebSocketModels.cs" />
-    <Compile Include="../../src/SoundTouch.Maui/Models/BmxNavResponse.cs" Link="Models/BmxNavResponse.cs" />
-    <Compile Include="../../src/SoundTouch.Maui/Models/RadioBrowserStation.cs" Link="Models/RadioBrowserStation.cs" />
-    <Compile Include="../../src/SoundTouch.Maui/Models/SpeakerCapabilities.cs" Link="Models/SpeakerCapabilities.cs" />
-    <Compile Include="../../src/SoundTouch.Maui/Services/BrowseService.cs" Link="Services/BrowseService.cs" />
-    <Compile Include="../../src/SoundTouch.Maui/Services/ArtworkUrlNormalizer.cs" Link="Services/ArtworkUrlNormalizer.cs" />
-    <Compile Include="../../src/SoundTouch.Maui/Services/SoundTouchClient.cs" Link="Services/SoundTouchClient.cs" />
-    <Compile Include="../../src/SoundTouch.Maui/Services/SpeakerStateTracker.cs" Link="Services/SpeakerStateTracker.cs" />
-    <Compile Include="../../src/SoundTouch.Maui/Services/SpeakerRecovery.cs" Link="Services/SpeakerRecovery.cs" />
-    <Compile Include="../../src/SoundTouch.Maui/Services/SoundTouchWebSocket.cs" Link="Services/SoundTouchWebSocket.cs" />
+    <Compile
+      Include="../../src/SoundTouch.Maui/Models/WebSocketModels.cs"
+      Link="Models/WebSocketModels.cs"
+    />
+    <Compile
+      Include="../../src/SoundTouch.Maui/Models/BmxNavResponse.cs"
+      Link="Models/BmxNavResponse.cs"
+    />
+    <Compile
+      Include="../../src/SoundTouch.Maui/Models/RadioBrowserStation.cs"
+      Link="Models/RadioBrowserStation.cs"
+    />
+    <Compile
+      Include="../../src/SoundTouch.Maui/Models/SpeakerCapabilities.cs"
+      Link="Models/SpeakerCapabilities.cs"
+    />
+    <Compile
+      Include="../../src/SoundTouch.Maui/Services/BrowseService.cs"
+      Link="Services/BrowseService.cs"
+    />
+    <Compile
+      Include="../../src/SoundTouch.Maui/Services/ArtworkUrlNormalizer.cs"
+      Link="Services/ArtworkUrlNormalizer.cs"
+    />
+    <Compile
+      Include="../../src/SoundTouch.Maui/Services/SoundTouchClient.cs"
+      Link="Services/SoundTouchClient.cs"
+    />
+    <Compile
+      Include="../../src/SoundTouch.Maui/Services/SpeakerStateTracker.cs"
+      Link="Services/SpeakerStateTracker.cs"
+    />
+    <Compile
+      Include="../../src/SoundTouch.Maui/Services/SpeakerRecovery.cs"
+      Link="Services/SpeakerRecovery.cs"
+    />
+    <Compile
+      Include="../../src/SoundTouch.Maui/Services/SoundTouchWebSocket.cs"
+      Link="Services/SoundTouchWebSocket.cs"
+    />
   </ItemGroup>
-
 </Project>

@@ -31,7 +31,11 @@ public sealed class SpeakerRecovery
     private readonly SpeakerStateTracker _tracker;
     private readonly ILogger<SpeakerRecovery> _logger;
 
-    public SpeakerRecovery(SoundTouchClient client, SpeakerStateTracker tracker, ILogger<SpeakerRecovery> logger)
+    public SpeakerRecovery(
+        SoundTouchClient client,
+        SpeakerStateTracker tracker,
+        ILogger<SpeakerRecovery> logger
+    )
     {
         _client = client;
         _tracker = tracker;
@@ -49,8 +53,12 @@ public sealed class SpeakerRecovery
                 a.SetTag("soundtouch.recover.snapshot_present", snap is not null);
                 a.SetTag("soundtouch.recover.snapshot_source", snap?.Source ?? "(none)");
                 a.SetTag("soundtouch.recover.snapshot_play_status", snap?.PlayStatus ?? "(none)");
-                a.SetTag("soundtouch.recover.snapshot_item_name", snap?.ContentItem?.ItemName ?? "(none)");
-            });
+                a.SetTag(
+                    "soundtouch.recover.snapshot_item_name",
+                    snap?.ContentItem?.ItemName ?? "(none)"
+                );
+            }
+        );
 
         try
         {
@@ -81,15 +89,20 @@ public sealed class SpeakerRecovery
         {
             await _client.PowerAsync(ct);
             _logger.LogInformation("SpeakerRecovery: snapshot was STANDBY, sent POWER key.");
-            return new SpeakerRecoveryOutcome(SpeakerRecoveryAction.RestoredSnapshot, "snapshot=STANDBY");
+            return new SpeakerRecoveryOutcome(
+                SpeakerRecoveryAction.RestoredSnapshot,
+                "snapshot=STANDBY"
+            );
         }
 
         // 2. Re-select the last good ContentItem.
         var item = snapshot?.ContentItem;
-        if (item is not null &&
-            !string.IsNullOrWhiteSpace(item.Source) &&
-            !string.IsNullOrWhiteSpace(item.Location) &&
-            !string.Equals(item.Source, "INVALID_SOURCE", StringComparison.OrdinalIgnoreCase))
+        if (
+            item is not null
+            && !string.IsNullOrWhiteSpace(item.Source)
+            && !string.IsNullOrWhiteSpace(item.Location)
+            && !string.Equals(item.Source, "INVALID_SOURCE", StringComparison.OrdinalIgnoreCase)
+        )
         {
             try
             {
@@ -101,12 +114,17 @@ public sealed class SpeakerRecovery
                     sourceAccount: item.SourceAccount,
                     containerArt: item.ContainerArt,
                     isPresetable: item.IsPresetable,
-                    ct: ct);
+                    ct: ct
+                );
                 _logger.LogInformation(
                     "SpeakerRecovery: restored snapshot {Source}/{ItemName}",
                     item.Source,
-                    item.ItemName);
-                return new SpeakerRecoveryOutcome(SpeakerRecoveryAction.RestoredSnapshot, $"{item.Source}/{item.ItemName}");
+                    item.ItemName
+                );
+                return new SpeakerRecoveryOutcome(
+                    SpeakerRecoveryAction.RestoredSnapshot,
+                    $"{item.Source}/{item.ItemName}"
+                );
             }
             catch (Exception ex)
             {
