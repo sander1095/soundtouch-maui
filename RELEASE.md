@@ -211,14 +211,14 @@ not buildable from macOS / Linux).
 
 ```powershell
 dotnet publish src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-windows10.0.19041.0 -c Release `
-  -p:RuntimeIdentifier=win10-x64 `
+  -p:RuntimeIdentifier=win-x64 `
   -p:PublishSingleFile=true `
   -p:SelfContained=true `
   -p:WindowsPackageType=None
 ```
 
 Yields a `SoundTouchMaui.exe` plus runtime dependencies under
-`src\SoundTouch.Maui\bin\Release\net10.0-windows10.0.19041.0\win10-x64\publish\`.
+`src\SoundTouch.Maui\bin\Release\net10.0-windows10.0.19041.0\win-x64\publish\`.
 Copy the folder to the target machine — no install step required.
 
 ### MSIX (Microsoft Store)
