@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.Net.Http;
 using OpenQA.Selenium.Appium;
+using OpenQA.Selenium.Appium.Android;
 using OpenQA.Selenium.Appium.Mac;
+using OpenQA.Selenium.Appium.Windows;
 
 namespace SoundTouchMaui.UITests;
 
@@ -11,7 +13,7 @@ public sealed class AppFixture : IAsyncLifetime
     private Process? _appiumProcess;
     private bool _ownsAppiumProcess;
 
-    public MacDriver Driver { get; private set; } = null!;
+    public AppiumDriver Driver { get; private set; } = null!;
 
     public async Task InitializeAsync()
     {
@@ -28,20 +30,53 @@ public sealed class AppFixture : IAsyncLifetime
 
         if (resetState)
         {
-            ResetAppState();
+            await ResetAppStateAsync();
         }
 
-        var appPath = UiTestEnvironment.AppBundlePath;
-        var options = new AppiumOptions { PlatformName = "mac", AutomationName = "mac2" };
-
-        options.AddAdditionalAppiumOption("appPath", appPath);
+        var options = new AppiumOptions();
         options.AddAdditionalAppiumOption("newCommandTimeout", 120);
-        options.AddAdditionalAppiumOption("bundleId", UiTestEnvironment.BundleId);
 
-        Driver = new MacDriver(
-            new Uri($"http://127.0.0.1:{UiTestEnvironment.AppiumPort}"),
-            options
-        );
+        switch (UiTestEnvironment.Platform)
+        {
+            case UiTestPlatform.Android:
+                options.PlatformName = "Android";
+                options.AutomationName = "UIAutomator2";
+                options.AddAdditionalAppiumOption("app", UiTestEnvironment.AndroidApkPath);
+                options.AddAdditionalAppiumOption("appPackage", UiTestEnvironment.AppPackageId);
+                // noReset=true keeps the installed APK between restarts; state is cleared
+                // explicitly via ResetAppStateAsync (adb pm clear).
+                options.AddAdditionalAppiumOption("noReset", true);
+                options.AddAdditionalAppiumOption("uiautomator2ServerInstallTimeout", 60000);
+                options.AddAdditionalAppiumOption("adbExecTimeout", 60000);
+                options.AddAdditionalAppiumOption("androidInstallTimeout", 90000);
+                Driver = new AndroidDriver(
+                    new Uri($"http://127.0.0.1:{UiTestEnvironment.AppiumPort}"),
+                    options
+                );
+                break;
+
+            case UiTestPlatform.Windows:
+                options.PlatformName = "Windows";
+                options.AutomationName = "Windows";
+                options.AddAdditionalAppiumOption("app", UiTestEnvironment.WindowsExePath);
+                Driver = new WindowsDriver(
+                    new Uri($"http://127.0.0.1:{UiTestEnvironment.AppiumPort}"),
+                    options
+                );
+                break;
+
+            default: // Mac
+                options.PlatformName = "mac";
+                options.AutomationName = "mac2";
+                options.AddAdditionalAppiumOption("appPath", UiTestEnvironment.AppBundlePath);
+                options.AddAdditionalAppiumOption("bundleId", UiTestEnvironment.AppPackageId);
+                Driver = new MacDriver(
+                    new Uri($"http://127.0.0.1:{UiTestEnvironment.AppiumPort}"),
+                    options
+                );
+                break;
+        }
+
         Driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromMilliseconds(250);
 
         await Task.Delay(2_000);
@@ -116,7 +151,8 @@ public sealed class AppFixture : IAsyncLifetime
         catch (Exception ex)
         {
             throw new InvalidOperationException(
-                "Failed to start Appium. Install it with `npm install -g appium` and `appium driver install mac2`. "
+                "Failed to start Appium. Install it with `npm install -g appium` and the "
+                    + "appropriate driver for your platform. "
                     + "See CONTRIBUTING.md for the full UI-test setup.",
                 ex
             );
@@ -185,7 +221,63 @@ public sealed class AppFixture : IAsyncLifetime
         }
     }
 
-    private static void ResetAppState()
+    private static async Task ResetAppStateAsync()
+    {
+        switch (UiTestEnvironment.Platform)
+        {
+            case UiTestPlatform.Android:
+                await ResetAndroidAppStateAsync();
+                break;
+            case UiTestPlatform.Windows:
+                ResetWindowsAppState();
+                break;
+            default:
+                ResetMacAppState();
+                break;
+        }
+    }
+
+    private static async Task ResetAndroidAppStateAsync()
+    {
+        // Clear all app data (SharedPreferences, databases, cache) using ADB.
+        // This is the Android equivalent of the Mac 'defaults delete' approach.
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = "adb",
+            Arguments = $"shell pm clear {UiTestEnvironment.AppPackageId}",
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true,
+        };
+
+        try
+        {
+            using var process = Process.Start(startInfo);
+            if (process is not null)
+            {
+                await process.WaitForExitAsync();
+            }
+        }
+        catch
+        {
+            // Best-effort: adb may not be on PATH in all local environments.
+        }
+    }
+
+    private static void ResetWindowsAppState()
+    {
+        // MAUI unpackaged apps store Preferences in the WinAppSDK local data folder.
+        // Best-effort: on a fresh CI runner there is no prior state to clear.
+        var localAppData = Environment.GetFolderPath(
+            Environment.SpecialFolder.LocalApplicationData
+        );
+
+        // Try the most likely location for MAUI unpackaged Windows preferences.
+        TryDelete(Path.Combine(localAppData, UiTestEnvironment.AppPackageId, "preferences.json"));
+    }
+
+    private static void ResetMacAppState()
     {
         // Critical safety: the app persists `soundtouch.host` / `soundtouch.port` in its sandbox
         // Preferences plist. If a developer has ever connected to a real Bose speaker, the app
@@ -193,7 +285,7 @@ public sealed class AppFixture : IAsyncLifetime
         // device. Wipe those keys through `defaults`, which goes through cfprefsd and
         // invalidates its in-memory cache (a raw file delete can be undone by cfprefsd
         // flushing its cache).
-        var bundleId = UiTestEnvironment.BundleId;
+        var bundleId = UiTestEnvironment.AppPackageId;
         TryRunDefaults("delete", bundleId, "soundtouch.host");
         TryRunDefaults("delete", bundleId, "soundtouch.port");
 

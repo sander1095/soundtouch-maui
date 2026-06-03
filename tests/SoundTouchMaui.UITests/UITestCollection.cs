@@ -121,23 +121,55 @@ internal static class UiTestHelpers
         var element = await WaitForElementAsync(driver, automationId);
         element.Click();
 
-        // mac2 driver Clear() is unreliable on Entry controls — select-all then type-over replaces the existing value
-        // deterministically. We send the new value first as a no-op when the field is empty.
-        try
+        switch (UiTestEnvironment.Platform)
         {
-            element.SendKeys(Keys.Command + "a" + Keys.Command);
-            element.SendKeys(Keys.Delete);
-        }
-        catch
-        {
-            // Fall back to Clear() if keyboard shortcuts aren't supported by the underlying control.
-            try
-            {
-                element.Clear();
-            }
-            catch
-            { /* swallowed — mac2 sometimes throws here too */
-            }
+            case UiTestPlatform.Mac:
+                // mac2 driver Clear() is unreliable on Entry controls — select-all then
+                // type-over replaces the existing value deterministically.
+                try
+                {
+                    element.SendKeys(Keys.Command + "a" + Keys.Command);
+                    element.SendKeys(Keys.Delete);
+                }
+                catch
+                {
+                    try
+                    {
+                        element.Clear();
+                    }
+                    catch
+                    { /* swallowed — mac2 sometimes throws here too */
+                    }
+                }
+                break;
+
+            case UiTestPlatform.Windows:
+                try
+                {
+                    element.SendKeys(Keys.Control + "a" + Keys.Control);
+                    element.SendKeys(Keys.Delete);
+                }
+                catch
+                {
+                    try
+                    {
+                        element.Clear();
+                    }
+                    catch
+                    { /* best-effort */
+                    }
+                }
+                break;
+
+            default: // Android and any future platforms
+                try
+                {
+                    element.Clear();
+                }
+                catch
+                { /* best-effort */
+                }
+                break;
         }
 
         element.SendKeys(value);
@@ -244,25 +276,51 @@ internal static class UiTestHelpers
     )
     {
         var literal = ToXPathLiteral(text);
-        return driver.FindElements(
-            By.XPath(
-                $"//*[contains(@label, {literal}) or contains(@value, {literal}) or contains(@name, {literal}) or contains(., {literal})]"
-            )
-        );
+
+        // Each platform exposes text in different XML attributes inside the accessibility tree.
+        var xpath = UiTestEnvironment.Platform switch
+        {
+            UiTestPlatform.Android =>
+                $"//*[contains(@content-desc, {literal}) or contains(@text, {literal})]",
+            UiTestPlatform.Windows =>
+                $"//*[contains(@Name, {literal}) or contains(@AutomationId, {literal})]",
+            _ =>
+            // Mac Catalyst (mac2 driver)
+            $"//*[contains(@label, {literal}) or contains(@value, {literal}) or contains(@name, {literal}) or contains(., {literal})]",
+        };
+
+        return driver.FindElements(By.XPath(xpath));
     }
 
     public static string? ReadElementText(IWebElement element)
     {
-        foreach (
-            var candidate in new[]
-            {
+        // Each platform exposes element text via different attributes.
+        IEnumerable<string?> candidates = UiTestEnvironment.Platform switch
+        {
+            UiTestPlatform.Android =>
+            [
+                element.Text,
+                SafeGetAttribute(element, "content-desc"),
+                SafeGetAttribute(element, "resource-id"),
+            ],
+            UiTestPlatform.Windows =>
+            [
+                element.Text,
+                SafeGetAttribute(element, "Name"),
+                SafeGetAttribute(element, "AutomationId"),
+            ],
+            _ =>
+            [
+                // Mac Catalyst (mac2 driver)
                 element.Text,
                 SafeGetAttribute(element, "label"),
                 SafeGetAttribute(element, "value"),
                 SafeGetAttribute(element, "name"),
                 SafeGetAttribute(element, "AXValue"),
-            }
-        )
+            ],
+        };
+
+        foreach (var candidate in candidates)
         {
             if (!string.IsNullOrWhiteSpace(candidate))
             {

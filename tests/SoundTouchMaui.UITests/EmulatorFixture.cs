@@ -221,6 +221,13 @@ public sealed class EmulatorFixture : IAsyncLifetime
     }
 }
 
+internal enum UiTestPlatform
+{
+    Mac,
+    Android,
+    Windows,
+}
+
 internal static class UiTestEnvironment
 {
     public const int HttpPort = 18090;
@@ -230,10 +237,31 @@ internal static class UiTestEnvironment
     public const int WsPort = 8080;
 
     public const int AppiumPort = 4723;
-    public const string BundleId = "com.stenbrinke.aftertouchmobile";
+
+    /// <summary>
+    /// Shared application identifier used as the Mac bundle ID and Android package name.
+    /// </summary>
+    public const string AppPackageId = "com.stenbrinke.aftertouchmobile";
 
     private static string? s_repositoryRoot;
     private static string? s_appBundlePath;
+    private static string? s_androidApkPath;
+    private static string? s_windowsExePath;
+
+    /// <summary>
+    /// The target platform for UI tests, resolved from the <c>UI_TEST_PLATFORM</c>
+    /// environment variable (values: <c>mac</c>, <c>android</c>, <c>windows</c>).
+    /// Defaults to <see cref="UiTestPlatform.Mac"/> when the variable is absent.
+    /// </summary>
+    public static UiTestPlatform Platform { get; } = ResolvePlatform();
+
+    /// <summary>
+    /// The host address the MAUI app uses to reach the SoundTouch emulator.
+    /// On Android the emulator accesses the host machine via <c>10.0.2.2</c>;
+    /// on all other platforms <c>127.0.0.1</c> works directly.
+    /// </summary>
+    public static string AppFacingHost =>
+        Platform == UiTestPlatform.Android ? "10.0.2.2" : "127.0.0.1";
 
     public static string RepositoryRoot => s_repositoryRoot ??= FindRepositoryRoot();
 
@@ -250,6 +278,28 @@ internal static class UiTestEnvironment
     /// (currently "AfterTouch.app"), which can drift from the project file name.
     /// </summary>
     public static string AppBundlePath => s_appBundlePath ??= FindAppBundle();
+
+    /// <summary>
+    /// Path to the debug APK produced by <c>dotnet build ... -f net10.0-android -c Debug</c>.
+    /// </summary>
+    public static string AndroidApkPath => s_androidApkPath ??= FindAndroidApk();
+
+    /// <summary>
+    /// Path to the Windows executable produced by
+    /// <c>dotnet build ... -f net10.0-windows10.0.19041.0 -c Debug -p:RuntimeIdentifier=win-x64</c>.
+    /// </summary>
+    public static string WindowsExePath => s_windowsExePath ??= FindWindowsExe();
+
+    private static UiTestPlatform ResolvePlatform()
+    {
+        var value = Environment.GetEnvironmentVariable("UI_TEST_PLATFORM");
+        return value?.ToLowerInvariant() switch
+        {
+            "android" => UiTestPlatform.Android,
+            "windows" => UiTestPlatform.Windows,
+            _ => UiTestPlatform.Mac,
+        };
+    }
 
     private static string FindRepositoryRoot()
     {
@@ -308,5 +358,87 @@ internal static class UiTestEnvironment
         }
 
         return bundles[0];
+    }
+
+    private static string FindAndroidApk()
+    {
+        var androidDir = Path.Combine(
+            RepositoryRoot,
+            "src",
+            "SoundTouch.Maui",
+            "bin",
+            "Debug",
+            "net10.0-android"
+        );
+
+        if (!Directory.Exists(androidDir))
+        {
+            throw new DirectoryNotFoundException(
+                $"Android output directory not found at {androidDir}. Build it with: "
+                    + "dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-android -c Debug"
+            );
+        }
+
+        var apks = Directory
+            .EnumerateFiles(androidDir, "*.apk", SearchOption.TopDirectoryOnly)
+            .Where(p => !p.EndsWith("-unsigned.apk", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        if (apks.Count == 0)
+        {
+            throw new FileNotFoundException(
+                $"No APK found under {androidDir}. Build the Android target before running UI tests.",
+                androidDir
+            );
+        }
+
+        // Prefer the debug-signed APK when multiple files are present.
+        return apks.FirstOrDefault(p =>
+                p.EndsWith("-Signed.apk", StringComparison.OrdinalIgnoreCase)
+            ) ?? apks[0];
+    }
+
+    private static string FindWindowsExe()
+    {
+        // Debug builds with RuntimeIdentifier=win-x64 land in this subdirectory.
+        var windowsDir = Path.Combine(
+            RepositoryRoot,
+            "src",
+            "SoundTouch.Maui",
+            "bin",
+            "Debug",
+            "net10.0-windows10.0.19041.0",
+            "win-x64"
+        );
+
+        if (!Directory.Exists(windowsDir))
+        {
+            throw new DirectoryNotFoundException(
+                $"Windows output directory not found at {windowsDir}. Build it with: "
+                    + "dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj "
+                    + "-f net10.0-windows10.0.19041.0 -c Debug -p:RuntimeIdentifier=win-x64"
+            );
+        }
+
+        var exes = Directory
+            .EnumerateFiles(windowsDir, "*.exe", SearchOption.TopDirectoryOnly)
+            .Where(p =>
+                !Path.GetFileName(p).StartsWith("createdump", StringComparison.OrdinalIgnoreCase)
+            )
+            .ToList();
+
+        if (exes.Count == 0)
+        {
+            throw new FileNotFoundException(
+                $"No executable found under {windowsDir}. Build the Windows target before running UI tests.",
+                windowsDir
+            );
+        }
+
+        // Prefer the MAUI app exe over any helper/runtime exes.
+        return exes.FirstOrDefault(p =>
+                Path.GetFileNameWithoutExtension(p)
+                    .StartsWith("SoundTouchMaui", StringComparison.OrdinalIgnoreCase)
+            ) ?? exes[0];
     }
 }

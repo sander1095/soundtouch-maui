@@ -3,16 +3,19 @@ name: CI
 # Runs on every PR to main and on every push to main.
 #
 # Job execution:
-#   format, unit-tests          → always (PRs + push to main)
-#   ui-tests                    → always, waits for unit-tests
-#   build-android, build-windows → push to main only, wait for ALL tests
-#   build-ios, build-maccatalyst → commented — complete issue #41 first
+#   format, unit-tests                           → always (PRs + push to main)
+#   ui-tests-mac, ui-tests-android,              → always, wait for unit-tests (run in parallel)
+#   ui-tests-windows
+#   build-android, build-windows                 → push to main only, wait for ALL tests
+#   build-ios, build-maccatalyst                 → commented — complete issue #41 first
 #
 # To block PR merges, add the following as required status checks in
 # Settings → Branches → Branch protection rules for `main`:
 #   CI / Format check (CSharpier)
 #   CI / Unit tests
 #   CI / UI tests (Mac Catalyst + Appium)
+#   CI / UI tests (Android + Appium)
+#   CI / UI tests (Windows + Appium)
 
 on:
   push:
@@ -79,7 +82,7 @@ jobs:
           path: artifacts/unit-tests/**/*.trx
           if-no-files-found: warn
 
-  ui-tests:
+  ui-tests-mac:
     name: UI tests (Mac Catalyst + Appium)
     needs: unit-tests
     runs-on: macos-26
@@ -167,23 +170,253 @@ jobs:
       - name: Run UI tests
         run: |
           dotnet test tests/SoundTouchMaui.UITests/SoundTouchMaui.UITests.csproj \
-            --results-directory artifacts/ui-tests \
+            --results-directory artifacts/ui-tests-mac \
             --logger "trx;LogFileName=ui-test-results.trx"
 
       - name: Upload UI test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ui-test-results
-          path: artifacts/ui-tests/**/*.trx
+          name: ui-test-results-mac
+          path: artifacts/ui-tests-mac/**/*.trx
           if-no-files-found: warn
 
       - name: Upload Appium log
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: appium-log
+          name: appium-log-mac
           path: appium.log
+          if-no-files-found: warn
+
+  ui-tests-android:
+    name: UI tests (Android + Appium)
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Enable KVM group permissions
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore tools
+        run: dotnet tool restore
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: 17
+
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android
+
+      - name: Build emulator
+        run: dotnet build src/SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.csproj -c Release
+
+      - name: Build Android debug APK
+        run: |
+          dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj \
+            -f net10.0-android -c Debug \
+            -p:AndroidKeyStore=false
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Appium and UIAutomator2 driver
+        run: |
+          npm install -g appium
+          appium driver install uiautomator2
+
+      - name: Start SoundTouch emulator
+        # HTTP port 18090 avoids conflict; WebSocket stays on 8080 (hardcoded in the app).
+        # The Android emulator accesses the host via 10.0.2.2, so both ports must be open
+        # on the host's loopback interface.
+        run: |
+          dotnet run --project src/SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.csproj \
+            -c Release -- --http-port 18090 --ws-port 8080 > emulator.log 2>&1 &
+
+      - name: Wait for SoundTouch emulator
+        run: |
+          for attempt in {1..60}; do
+            curl --silent --fail http://127.0.0.1:18090/info > /dev/null && exit 0
+            sleep 2
+          done
+          echo "Emulator did not become ready" >&2
+          cat emulator.log || true
+          exit 1
+
+      - name: Start Appium server
+        run: appium --log appium.log > /dev/null 2>&1 &
+
+      - name: Wait for Appium server
+        run: |
+          for attempt in {1..30}; do
+            curl --silent --fail http://127.0.0.1:4723/status > /dev/null && exit 0
+            sleep 2
+          done
+          echo "Appium did not become ready" >&2
+          cat appium.log || true
+          exit 1
+
+      - name: Run Android UI tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          script: |
+            dotnet test tests/SoundTouchMaui.UITests/SoundTouchMaui.UITests.csproj \
+              --results-directory artifacts/ui-tests-android \
+              --logger "trx;LogFileName=ui-test-results.trx"
+        env:
+          UI_TEST_PLATFORM: android
+
+      - name: Upload Android UI test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-results-android
+          path: artifacts/ui-tests-android/**/*.trx
+          if-no-files-found: warn
+
+      - name: Upload Appium log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appium-log-android
+          path: appium.log
+          if-no-files-found: warn
+
+      - name: Upload SoundTouch emulator log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-log-android
+          path: emulator.log
+          if-no-files-found: warn
+
+  ui-tests-windows:
+    name: UI tests (Windows + Appium)
+    needs: unit-tests
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore tools
+        run: dotnet tool restore
+
+      - name: Install MAUI Windows workload
+        run: dotnet workload install maui-windows
+
+      - name: Build emulator
+        run: dotnet build src/SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.csproj -c Release
+
+      - name: Build Windows debug app
+        run: |
+          dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj `
+            -f net10.0-windows10.0.19041.0 `
+            -c Debug `
+            -p:RuntimeIdentifier=win-x64
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Appium and Windows driver
+        run: |
+          npm install -g appium
+          appium driver install windows
+
+      - name: Start SoundTouch emulator
+        # HTTP port 18090 avoids conflict; WebSocket stays on 8080 (hardcoded in the app).
+        run: |
+          Start-Process dotnet -ArgumentList `
+            "run --project src/SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.csproj -c Release -- --http-port 18090 --ws-port 8080" `
+            -RedirectStandardOutput emulator.log -NoNewWindow
+
+      - name: Wait for SoundTouch emulator
+        run: |
+          for ($i = 1; $i -le 60; $i++) {
+            try {
+              $r = Invoke-WebRequest -Uri "http://127.0.0.1:18090/info" -UseBasicParsing -ErrorAction Stop
+              if ($r.StatusCode -eq 200) { exit 0 }
+            } catch {}
+            Start-Sleep -Seconds 2
+          }
+          Write-Host "SoundTouch emulator did not become ready" -ForegroundColor Red
+          if (Test-Path emulator.log) { Get-Content emulator.log }
+          exit 1
+
+      - name: Start Appium server
+        run: Start-Process appium -ArgumentList "--log appium.log" -NoNewWindow
+
+      - name: Wait for Appium server
+        run: |
+          for ($i = 1; $i -le 30; $i++) {
+            try {
+              $r = Invoke-WebRequest -Uri "http://127.0.0.1:4723/status" -UseBasicParsing -ErrorAction Stop
+              if ($r.StatusCode -eq 200) { exit 0 }
+            } catch {}
+            Start-Sleep -Seconds 2
+          }
+          Write-Host "Appium did not become ready" -ForegroundColor Red
+          if (Test-Path appium.log) { Get-Content appium.log }
+          exit 1
+
+      - name: Run Windows UI tests
+        run: |
+          dotnet test tests/SoundTouchMaui.UITests/SoundTouchMaui.UITests.csproj `
+            --results-directory artifacts/ui-tests-windows `
+            --logger "trx;LogFileName=ui-test-results.trx"
+        env:
+          UI_TEST_PLATFORM: windows
+
+      - name: Upload Windows UI test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-results-windows
+          path: artifacts\ui-tests-windows\**\*.trx
+          if-no-files-found: warn
+
+      - name: Upload Appium log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appium-log-windows
+          path: appium.log
+          if-no-files-found: warn
+
+      - name: Upload SoundTouch emulator log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-log-windows
+          path: emulator.log
           if-no-files-found: warn
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -202,7 +435,7 @@ jobs:
   #   base64 -i release.keystore | pbcopy   # then paste as secret
   build-android:
     name: Build Android
-    needs: [unit-tests, ui-tests]
+    needs: [unit-tests, ui-tests-mac, ui-tests-android, ui-tests-windows]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
@@ -367,7 +600,7 @@ jobs:
   # Unpackaged self-contained exe (WindowsPackageType=None in the csproj).
   build-windows:
     name: Build Windows
-    needs: [unit-tests, ui-tests]
+    needs: [unit-tests, ui-tests-mac, ui-tests-android, ui-tests-windows]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: windows-latest
     steps:
