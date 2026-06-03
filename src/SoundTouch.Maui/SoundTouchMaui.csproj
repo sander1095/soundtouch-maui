@@ -68,9 +68,7 @@
   <!-- Workaround for unpackaged Windows publish via the CLI: apply RuntimeIdentifier only
        to the Windows TargetFramework so it does not leak into other TFMs (e.g. android).
        See: https://learn.microsoft.com/en-us/dotnet/maui/windows/deployment/publish-unpackaged-cli -->
-  <PropertyGroup
-    Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' and '$(RuntimeIdentifierOverride)' != ''"
-  >
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' and '$(RuntimeIdentifierOverride)' != ''">
     <RuntimeIdentifier>$(RuntimeIdentifierOverride)</RuntimeIdentifier>
   </PropertyGroup>
 
