@@ -390,7 +390,7 @@ jobs:
             -p:RuntimeIdentifier=win-x64 `
             -p:WindowsPackageType=None `
             -p:SelfContained=true `
-            -p:TargetFrameworks=net10.0-windows10.0.19041.0
+            -p:RestoreTargetFrameworks=net10.0-windows10.0.19041.0
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
