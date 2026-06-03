@@ -279,10 +279,7 @@ jobs:
           arch: x86_64
           profile: pixel_5
           disable-animations: true
-          script: |
-            dotnet test tests/SoundTouchMaui.UITests/SoundTouchMaui.UITests.csproj \
-              --results-directory artifacts/ui-tests-android \
-              --logger "trx;LogFileName=ui-test-results.trx"
+          script: dotnet test tests/SoundTouchMaui.UITests/SoundTouchMaui.UITests.csproj --results-directory artifacts/ui-tests-android --logger "trx;LogFileName=ui-test-results.trx"
         env:
           UI_TEST_PLATFORM: android
 
