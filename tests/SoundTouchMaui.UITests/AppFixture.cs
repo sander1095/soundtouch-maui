@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net.Http;
 using OpenQA.Selenium.Appium;
 using OpenQA.Selenium.Appium.Android;
+using OpenQA.Selenium.Appium.iOS;
 using OpenQA.Selenium.Appium.Mac;
 using OpenQA.Selenium.Appium.Windows;
 
@@ -60,6 +61,23 @@ public sealed class AppFixture : IAsyncLifetime
                 options.AutomationName = "Windows";
                 options.AddAdditionalAppiumOption("app", UiTestEnvironment.WindowsExePath);
                 Driver = new WindowsDriver(
+                    new Uri($"http://127.0.0.1:{UiTestEnvironment.AppiumPort}"),
+                    options
+                );
+                break;
+
+            case UiTestPlatform.iOS:
+                options.PlatformName = "iOS";
+                options.AutomationName = "XCUITest";
+                options.AddAdditionalAppiumOption("app", UiTestEnvironment.IosAppPath);
+                if (!string.IsNullOrEmpty(UiTestEnvironment.IosSimulatorUdid))
+                {
+                    options.AddAdditionalAppiumOption("udid", UiTestEnvironment.IosSimulatorUdid);
+                }
+                // noReset=true keeps the installed app between restarts; state is cleared
+                // explicitly via ResetAppStateAsync (xcrun simctl spawn defaults delete).
+                options.AddAdditionalAppiumOption("noReset", true);
+                Driver = new IOSDriver(
                     new Uri($"http://127.0.0.1:{UiTestEnvironment.AppiumPort}"),
                     options
                 );
@@ -231,6 +249,9 @@ public sealed class AppFixture : IAsyncLifetime
             case UiTestPlatform.Windows:
                 ResetWindowsAppState();
                 break;
+            case UiTestPlatform.iOS:
+                ResetIosAppState();
+                break;
             default:
                 ResetMacAppState();
                 break;
@@ -275,6 +296,18 @@ public sealed class AppFixture : IAsyncLifetime
 
         // Try the most likely location for MAUI unpackaged Windows preferences.
         TryDelete(Path.Combine(localAppData, UiTestEnvironment.AppPackageId, "preferences.json"));
+    }
+
+    private static void ResetIosAppState()
+    {
+        // Clear the saved host/port preferences inside the iOS Simulator using
+        // `xcrun simctl spawn`. This mirrors the Mac `defaults delete` approach.
+        var target = string.IsNullOrEmpty(UiTestEnvironment.IosSimulatorUdid)
+            ? "booted"
+            : UiTestEnvironment.IosSimulatorUdid;
+        var bundleId = UiTestEnvironment.AppPackageId;
+        TryRunProcess("xcrun", "simctl", "spawn", target, "defaults", "delete", bundleId, "soundtouch.host");
+        TryRunProcess("xcrun", "simctl", "spawn", target, "defaults", "delete", bundleId, "soundtouch.port");
     }
 
     private static void ResetMacAppState()
@@ -326,6 +359,33 @@ public sealed class AppFixture : IAsyncLifetime
         catch
         {
             // `defaults` is best-effort; the file-level delete still applies.
+        }
+    }
+
+    private static void TryRunProcess(string fileName, params string[] arguments)
+    {
+        try
+        {
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = fileName,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true,
+            };
+
+            foreach (var argument in arguments)
+            {
+                startInfo.ArgumentList.Add(argument);
+            }
+
+            using var process = Process.Start(startInfo);
+            process?.WaitForExit(5_000);
+        }
+        catch
+        {
+            // Best-effort — the process may not be available in all environments.
         }
     }
 

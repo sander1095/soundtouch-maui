@@ -226,6 +226,7 @@ internal enum UiTestPlatform
     Mac,
     Android,
     Windows,
+    iOS,
 }
 
 internal static class UiTestEnvironment
@@ -247,6 +248,7 @@ internal static class UiTestEnvironment
     private static string? s_appBundlePath;
     private static string? s_androidApkPath;
     private static string? s_windowsExePath;
+    private static string? s_iosAppPath;
 
     /// <summary>
     /// The target platform for UI tests, resolved from the <c>UI_TEST_PLATFORM</c>
@@ -290,6 +292,19 @@ internal static class UiTestEnvironment
     /// </summary>
     public static string WindowsExePath => s_windowsExePath ??= FindWindowsExe();
 
+    /// <summary>
+    /// Path to the iOS Simulator .app bundle produced by
+    /// <c>dotnet build ... -f net10.0-ios -c Debug -p:RuntimeIdentifier=iossimulator-arm64</c>.
+    /// </summary>
+    public static string IosAppPath => s_iosAppPath ??= FindIosApp();
+
+    /// <summary>
+    /// UDID of the iOS Simulator to target, resolved from the <c>IOS_SIMULATOR_UDID</c>
+    /// environment variable. When absent Appium targets the already-booted simulator.
+    /// </summary>
+    public static string? IosSimulatorUdid =>
+        Environment.GetEnvironmentVariable("IOS_SIMULATOR_UDID");
+
     private static UiTestPlatform ResolvePlatform()
     {
         var value = Environment.GetEnvironmentVariable("UI_TEST_PLATFORM");
@@ -297,6 +312,7 @@ internal static class UiTestEnvironment
         {
             "android" => UiTestPlatform.Android,
             "windows" => UiTestPlatform.Windows,
+            "ios" => UiTestPlatform.iOS,
             _ => UiTestPlatform.Mac,
         };
     }
@@ -440,5 +456,50 @@ internal static class UiTestEnvironment
                 Path.GetFileNameWithoutExtension(p)
                     .StartsWith("SoundTouchMaui", StringComparison.OrdinalIgnoreCase)
             ) ?? exes[0];
+    }
+
+    private static string FindIosApp()
+    {
+        // Debug simulator builds land in net10.0-ios/iossimulator-arm64/.
+        var iosSimDir = Path.Combine(
+            RepositoryRoot,
+            "src",
+            "SoundTouch.Maui",
+            "bin",
+            "Debug",
+            "net10.0-ios",
+            "iossimulator-arm64"
+        );
+
+        if (!Directory.Exists(iosSimDir))
+        {
+            throw new DirectoryNotFoundException(
+                $"iOS Simulator output directory not found at {iosSimDir}. Build it with: "
+                    + "dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj "
+                    + "-f net10.0-ios -c Debug -p:RuntimeIdentifier=iossimulator-arm64"
+            );
+        }
+
+        var bundles = Directory
+            .EnumerateDirectories(iosSimDir, "*.app", SearchOption.AllDirectories)
+            .ToList();
+
+        if (bundles.Count == 0)
+        {
+            throw new FileNotFoundException(
+                $"No .app bundle found under {iosSimDir}. Build the iOS Simulator target before running UI tests.",
+                iosSimDir
+            );
+        }
+
+        if (bundles.Count > 1)
+        {
+            throw new InvalidOperationException(
+                $"Found multiple .app bundles under {iosSimDir}: {string.Join(", ", bundles.Select(Path.GetFileName))}. "
+                    + "Clean the bin directory and rebuild."
+            );
+        }
+
+        return bundles[0];
     }
 }
