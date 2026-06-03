@@ -306,8 +306,26 @@ public sealed class AppFixture : IAsyncLifetime
             ? "booted"
             : UiTestEnvironment.IosSimulatorUdid;
         var bundleId = UiTestEnvironment.AppPackageId;
-        TryRunProcess("xcrun", "simctl", "spawn", target, "defaults", "delete", bundleId, "soundtouch.host");
-        TryRunProcess("xcrun", "simctl", "spawn", target, "defaults", "delete", bundleId, "soundtouch.port");
+        TryRunProcess(
+            "xcrun",
+            "simctl",
+            "spawn",
+            target,
+            "defaults",
+            "delete",
+            bundleId,
+            "soundtouch.host"
+        );
+        TryRunProcess(
+            "xcrun",
+            "simctl",
+            "spawn",
+            target,
+            "defaults",
+            "delete",
+            bundleId,
+            "soundtouch.port"
+        );
     }
 
     private static void ResetMacAppState()
