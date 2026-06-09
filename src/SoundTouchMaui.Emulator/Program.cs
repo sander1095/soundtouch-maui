@@ -1,8 +1,22 @@
 using System.Xml.Linq;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
 using SoundTouchMaui.Emulator;
 using SoundTouchMaui.Emulator.Models;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Pulls in OpenTelemetry logging/metrics/tracing + OTLP exporter when
+// OTEL_EXPORTER_OTLP_ENDPOINT is set (Aspire injects it). Without it the
+// exporter is skipped, so standalone CLI runs still work unchanged.
+builder.AddServiceDefaults();
+
+// ServiceDefaults targets MAUI clients and skips server-side instrumentation,
+// so add ASP.NET Core hooks here for incoming-request traces and metrics.
+builder
+    .Services.AddOpenTelemetry()
+    .WithMetrics(metrics => metrics.AddAspNetCoreInstrumentation())
+    .WithTracing(tracing => tracing.AddAspNetCoreInstrumentation());
 
 var httpPort = ResolvePort(args, "--http-port", "EMULATOR_HTTP_PORT", 8090);
 var wsPort = ResolvePort(args, "--ws-port", "EMULATOR_WS_PORT", 8080);
