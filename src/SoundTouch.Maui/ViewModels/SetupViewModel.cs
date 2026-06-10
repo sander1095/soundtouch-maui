@@ -14,28 +14,28 @@ public partial class SetupViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanConnect))]
-    private string _host = SettingsService.Host;
+    public partial string Host { get; set; } = SettingsService.Host;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanConnect))]
-    private string _port = SettingsService.Port?.ToString() ?? string.Empty;
+    public partial string Port { get; set; } = SettingsService.Port?.ToString() ?? string.Empty;
 
     [ObservableProperty]
-    private string _status = string.Empty;
+    public partial string Status { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanConnect))]
-    private bool _isBusy;
+    public partial bool IsBusy { get; set; }
 
     [ObservableProperty]
-    private bool _isScanning;
+    public partial bool IsScanning { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ManualToggleLabel))]
-    private bool _showManualEntry;
+    public partial bool ShowManualEntry { get; set; }
 
     [ObservableProperty]
-    private string _scanMessage = "Looking for SoundTouch speakers…";
+    public partial string ScanMessage { get; set; } = "Looking for SoundTouch speakers…";
 
     public ObservableCollection<DiscoveredDevice> DiscoveredDevices { get; } = new();
 

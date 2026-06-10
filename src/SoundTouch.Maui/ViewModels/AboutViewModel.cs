@@ -15,12 +15,13 @@ public partial class AboutViewModel : ObservableObject
     public List<string> ThemeOptions { get; } = new() { "System", "Light", "Dark" };
 
     [ObservableProperty]
-    private string _selectedTheme = SettingsService.Theme switch
-    {
-        AppTheme.Light => "Light",
-        AppTheme.Dark => "Dark",
-        _ => "System",
-    };
+    public partial string SelectedTheme { get; set; } =
+        SettingsService.Theme switch
+        {
+            AppTheme.Light => "Light",
+            AppTheme.Dark => "Dark",
+            _ => "System",
+        };
 
     partial void OnSelectedThemeChanged(string value)
     {
