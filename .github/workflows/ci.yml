@@ -154,9 +154,9 @@ jobs:
         run: dotnet workload install ${{ matrix.workload }}
 
       - name: Build ${{ matrix.platform }}
-        run: |
-          dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj \
-            -f ${{ matrix.tfm }} -c Release ${{ matrix.args }}
+        # Single line: the default shell differs per runner (bash on Linux/macOS,
+        # PowerShell on Windows), so avoid shell-specific line continuations.
+        run: dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -f ${{ matrix.tfm }} -c Release ${{ matrix.args }}
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Release builds — push to main only, after build validation passes.
