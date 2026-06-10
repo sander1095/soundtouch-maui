@@ -1,10 +1,22 @@
 {
   "tasks": [
     {
-      "name": "dotnet-csharpier",
+      "name": "Run csharpier",
       "command": "dotnet",
-      "args": ["csharpier", "check", "."],
-      "include": ["**/*.cs"]
+      "args": [
+        "csharpier",
+        "format",
+        "${staged}"
+      ],
+      "include": [
+        "**/*.cs",
+        "**/*.csx",
+        "**/*.csproj",
+        "**/*.props",
+        "**/*.targets",
+        "**/*.xml",
+        "**/*.config"
+      ]
     }
   ]
 }
