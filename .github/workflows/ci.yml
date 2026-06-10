@@ -165,10 +165,10 @@ jobs:
         # (NETSDK1005). Single line: the default shell differs per runner.
         run: dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -p:BuildTargetFramework=${{ matrix.tfm }} -c Release ${{ matrix.args }}
 
-  # Build validation for the non-MAUI (net10.0) projects: the speaker emulator,
-  # its generated OpenAPI client, and the Aspire AppHost. The build matrix above
-  # only covers the MAUI app (and ServiceDefaults transitively), so without this
-  # job a break in these projects would go unnoticed on PRs.
+  # Build validation for the non-MAUI (net10.0) projects: the speaker emulator
+  # and the Aspire AppHost. The build matrix above only covers the MAUI app (and
+  # ServiceDefaults transitively), so without this job a break in these projects
+  # would go unnoticed on PRs.
   build-server:
     name: Build (server)
     needs: unit-tests
@@ -185,9 +185,6 @@ jobs:
 
       - name: Build emulator
         run: dotnet build src/SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.csproj -c Release
-
-      - name: Build emulator OpenAPI client
-        run: dotnet build src/SoundTouchMaui.Emulator.Client/SoundTouchMaui.Emulator.Client.csproj -c Release
 
       - name: Build Aspire AppHost
         run: dotnet build src/SoundTouchMaui.AppHost/SoundTouchMaui.AppHost.csproj -c Release

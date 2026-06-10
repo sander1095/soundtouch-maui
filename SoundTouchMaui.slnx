@@ -2,7 +2,6 @@
   <Folder Name="/src/">
     <Project Path="src/SoundTouchMaui.AppHost/SoundTouchMaui.AppHost.csproj" />
     <Project Path="src/SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.csproj" />
-    <Project Path="src/SoundTouchMaui.Emulator.Client/SoundTouchMaui.Emulator.Client.csproj" />
     <Project Path="src/SoundTouchMaui.ServiceDefaults/SoundTouchMaui.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/src/SoundTouch.Maui/">

@@ -42,8 +42,7 @@ dotnet csharpier format .    # reformat all .cs files
 dotnet csharpier check .     # check without modifying (same check CI runs)
 ```
 
-The pre-commit hook runs `csharpier check` on staged .cs files automatically after `dotnet husky install`.  
-`src/SoundTouchMaui.Emulator.Client/` is excluded from formatting (auto-generated OpenAPI client).
+The pre-commit hook runs `dotnet csharpier format .` on staged .cs files automatically after when committing.
 
 ## Architecture
 
@@ -55,7 +54,6 @@ The pre-commit hook runs `csharpier check` on staged .cs files automatically aft
 |---|---|
 | `src/SoundTouch.Maui` | The MAUI app (all platforms) |
 | `src/SoundTouchMaui.Emulator` | ASP.NET Core speaker emulator — HTTP + WebSocket |
-| `src/SoundTouchMaui.Emulator.Client` | NSwag-generated OpenAPI client for the emulator |
 | `src/SoundTouchMaui.AppHost` | Aspire AppHost for local multi-service orchestration |
 | `src/SoundTouchMaui.ServiceDefaults` | Aspire shared service config (OTEL, resilience) |
 | `tests/SoundTouchMaui.Tests` | Unit tests: XML models, browse filtering, client logic |

@@ -175,7 +175,6 @@ SoundTouchMaui/
 │   ├── SoundTouch/              # Git submodule for gesellix/Bose-SoundTouch
 │   ├── SoundTouch.Maui/         # The MAUI app
 │   ├── SoundTouchMaui.Emulator/        # ASP.NET Core speaker emulator (HTTP + WS)
-│   ├── SoundTouchMaui.Emulator.Client/ # Generated OpenAPI client for the emulator
 │   ├── SoundTouchMaui.AppHost/         # Aspire AppHost for local orchestration
 │   └── SoundTouchMaui.ServiceDefaults/ # Aspire shared service defaults
 ├── tests/
