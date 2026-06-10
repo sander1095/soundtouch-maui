@@ -17,9 +17,6 @@ see [`src/SoundTouchMaui.Emulator/README.md`](src/SoundTouchMaui.Emulator/README
 | MAUI workload         | Matching .NET 10   | `dotnet workload install maui` |
 | Xcode                 | Latest (for Mac Catalyst / iOS) | Mac App Store, then `sudo xcodebuild -license accept` |
 | Android SDK + JDK 17+ | (only for Android targets) | `ANDROID_HOME` set; `adb` on PATH |
-| Node.js               | 20 or newer (for UI tests) | `node --version` |
-| Appium                | 2.x (for UI tests) | `npm install -g appium` |
-| Appium mac2 driver    | latest             | `appium driver install mac2` |
 | Microsoft DevTunnel CLI | latest (for Aspire-hosted iOS/Android MAUI resources) | Windows: `winget install Microsoft.devtunnel`, then `devtunnel user login` |
 
 Verify the .NET toolchain after install:
@@ -80,6 +77,10 @@ xcrun simctl launch booted com.stenbrinke.aftertouchmobile
 dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-android -p:EmbedAssembliesIntoApk=true
 adb install -r src/SoundTouch.Maui/bin/Debug/net10.0-android/com.stenbrinke.aftertouchmobile-Signed.apk
 adb shell am start -n com.stenbrinke.aftertouchmobile/crc64f469935e2d061b06.MainActivity
+
+# Windows (WinUI 3)
+dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-windows10.0.19041.0
+dotnet run --project src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-windows10.0.19041.0
 ```
 
 The `.app` bundle name reflects the project's `ApplicationTitle`
@@ -125,77 +126,11 @@ dotnet test tests/SoundTouchMaui.Tests/SoundTouchMaui.Tests.csproj
 
 These cover the XML serialization layer and browse-model logic.
 
-### 5b. UI tests (Mac Catalyst + Appium)
+### 5b. UI tests
 
-The UI test project lives at `tests/SoundTouchMaui.UITests`. It drives the
-real Mac Catalyst app through Appium's `mac2` driver, against the speaker
-emulator. xUnit fixtures bring up everything for you — emulator, Appium
-server, app — but they need the binaries and tooling on disk first.
-
-One-time setup:
-
-```bash
-# Node + Appium
-node --version                 # 20+
-npm install -g appium
-appium driver install mac2
-
-# Grant Appium accessibility permission
-#   System Settings → Privacy & Security → Accessibility →
-#   add /usr/local/bin/node (or wherever your node binary lives)
-```
-
-Pre-build the artifacts that the fixtures expect to find on disk:
-
-```bash
-# 1) Emulator (so the fixture doesn't need to compile it on first run)
-dotnet build src/SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.csproj
-
-# 2) Mac Catalyst app bundle (this is the binary Appium launches)
-dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj \
-    -f net10.0-maccatalyst /p:_RequireCodeSigning=false
-```
-
-Run the tests:
-
-```bash
-dotnet test tests/SoundTouchMaui.UITests/SoundTouchMaui.UITests.csproj
-```
-
-What happens:
-
-1. `EmulatorFixture` starts the emulator on HTTP `18090` + WebSocket `8080`.
-   If something is already listening on `18090`, the fixture adopts it
-   rather than starting its own — handy in CI.
-2. `AppFixture` makes sure Appium is reachable on `127.0.0.1:4723`
-   (starting it if it isn't) and points it at the `.app` bundle it
-   discovers under `src/SoundTouch.Maui/bin/Debug/net10.0-maccatalyst/`.
-3. Each test class returns the emulator to a known starting state
-   (STANDBY + volume 1) so tests are order-independent.
-4. On failure, `UiTestHelpers.CaptureFailureArtifactsAsync` can write a
-   screenshot and page source to
-   `tests/SoundTouchMaui.UITests/bin/Debug/net10.0/artifacts/`.
-
-If you'd rather run Appium yourself (for the live log output):
-
-```bash
-appium --log appium.log
-```
-
-The fixture detects the existing server and won't try to spawn another.
-
-#### Common UI-test gotchas
-
-- **First run hangs at "starting app"** — accessibility permission for the
-  `node` binary is the usual culprit. Open System Settings → Privacy &
-  Security → Accessibility and confirm `node` is in the list and toggled on.
-- **"App bundle not found"** — Mac Catalyst output is named after
-  `ApplicationTitle` (`AfterTouch.app`), and the test fixture discovers
-  it by globbing `*.app`. If you have stale bundles from an old project
-  name in that directory, delete `src/SoundTouch.Maui/bin` and rebuild.
-- **Tests can't connect to the emulator** — make sure port `18090` is free
-  (`lsof -i :18090`) and that the emulator wasn't left running from a
-  previous broken session.
+End-to-end UI tests (Appium across Mac Catalyst, Android, iOS, and Windows)
+are not part of v1. That work lives on the [`ui-tests-v2`](https://github.com/sander1095/soundtouch-maui/tree/ui-tests-v2)
+branch and is tracked for v2.
 
 ---
 
@@ -240,14 +175,12 @@ SoundTouchMaui/
 │   ├── SoundTouch/              # Git submodule for gesellix/Bose-SoundTouch
 │   ├── SoundTouch.Maui/         # The MAUI app
 │   ├── SoundTouchMaui.Emulator/        # ASP.NET Core speaker emulator (HTTP + WS)
-│   ├── SoundTouchMaui.Emulator.Client/ # Generated OpenAPI client used by tests
 │   ├── SoundTouchMaui.AppHost/         # Aspire AppHost for local orchestration
 │   └── SoundTouchMaui.ServiceDefaults/ # Aspire shared service defaults
 ├── tests/
-│   ├── SoundTouchMaui.Tests/    # XML / browse-model unit tests (runs on Linux too)
-│   └── SoundTouchMaui.UITests/  # Appium-driven Mac Catalyst UI tests
+│   └── SoundTouchMaui.Tests/    # XML / browse-model unit tests (runs on Linux too)
 ├── docs/                        # ADRs and README screenshots
-└── .github/workflows/           # CI: ci.yml (format + tests + release builds)
+└── .github/workflows/           # CI: ci.yml (format + unit tests + release builds)
 ```
 
 ---
@@ -255,14 +188,12 @@ SoundTouchMaui/
 ## 8. Style notes
 
 - Follow the existing AutomationId convention (`SetupConnectButton`,
-  `MainPlayPauseButton`, etc.). UI tests rely on these — adding new
-  primary controls without an AutomationId effectively breaks the
-  contract with the test suite.
+  `MainPlayPauseButton`, etc.). The DevFlow agent and the v2 UI tests rely
+  on these, so keep adding them to new primary controls.
 - Prefer adding XAML-side `SemanticProperties.Description` for any new
   interactive control. The DevFlow agent uses it.
-- Don't bypass the speaker emulator in tests. Talking directly to a
-  device makes tests non-deterministic and risks accidental loud playback;
-  the emulator was added specifically to avoid that.
+- Don't talk to a real speaker when testing locally — use the emulator.
+  Even volume changes can be audible, and it keeps behavior deterministic.
 
 ---
 
@@ -270,8 +201,5 @@ SoundTouchMaui/
 
 1. Branch off `main`.
 2. Run the unit tests (`dotnet test tests/SoundTouchMaui.Tests`).
-3. If you touched anything on a page with an existing UI test, run the
-   UI tests too (`dotnet test tests/SoundTouchMaui.UITests`). They take
-   a couple of minutes locally.
-4. Open a PR against `main`. GitHub Actions will run unit + UI tests on
-   `macos-15`; the workflow lives at `.github/workflows/ci.yml`.
+3. Open a PR against `main`. GitHub Actions will run formatting + unit
+   tests; the workflow lives at `.github/workflows/ci.yml`.

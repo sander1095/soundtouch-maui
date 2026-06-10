@@ -18,61 +18,61 @@ public partial class MainViewModel : ObservableObject
     private readonly ILogger<MainViewModel> _logger;
 
     [ObservableProperty]
-    private string _deviceName = string.Empty;
+    public partial string DeviceName { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string _deviceType = string.Empty;
+    public partial string DeviceType { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string _baseUrl = string.Empty;
+    public partial string BaseUrl { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string _source = string.Empty;
+    public partial string Source { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string _track = string.Empty;
+    public partial string Track { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string _artist = string.Empty;
+    public partial string Artist { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string _album = string.Empty;
+    public partial string Album { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string _stationName = string.Empty;
+    public partial string StationName { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string _description = string.Empty;
+    public partial string Description { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string _playStatus = string.Empty;
+    public partial string PlayStatus { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string _artUrl = string.Empty;
+    public partial string ArtUrl { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string _statusLabel = "Not connected";
+    public partial string StatusLabel { get; set; } = "Not connected";
 
     [ObservableProperty]
-    private bool _isStandby = true;
+    public partial bool IsStandby { get; set; } = true;
 
     [ObservableProperty]
-    private bool _isBusy;
+    public partial bool IsBusy { get; set; }
 
     [ObservableProperty]
-    private string _errorMessage = string.Empty;
+    public partial string ErrorMessage { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private int _volumeLevel;
+    public partial int VolumeLevel { get; set; }
 
     [ObservableProperty]
-    private bool _canSavePreset;
+    public partial bool CanSavePreset { get; set; }
 
     [ObservableProperty]
-    private bool _webSocketConnected;
+    public partial bool WebSocketConnected { get; set; }
 
     [ObservableProperty]
-    private string _liveStatusLabel = "Live updates idle";
+    public partial string LiveStatusLabel { get; set; } = "Live updates idle";
 
     // The ContentItem currently being reported by /now_playing. We hold
     // onto it so "Save as preset" can replay the same item into a slot.
@@ -91,7 +91,7 @@ public partial class MainViewModel : ObservableObject
     private readonly SpeakerRecovery _recovery;
 
     [ObservableProperty]
-    private bool _invalidSourceDetected;
+    public partial bool InvalidSourceDetected { get; set; }
 
     public MainViewModel(
         SoundTouchClient client,
@@ -726,14 +726,14 @@ public partial class MainViewModel : ObservableObject
 public partial class PresetViewItem : ObservableObject
 {
     [ObservableProperty]
-    private int _id;
+    public partial int Id { get; set; }
 
     [ObservableProperty]
-    private string _title = string.Empty;
+    public partial string Title { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private bool _isEmpty;
+    public partial bool IsEmpty { get; set; }
 
     [ObservableProperty]
-    private bool _isCurrent;
+    public partial bool IsCurrent { get; set; }
 }

@@ -3,16 +3,29 @@ name: CI
 # Runs on every PR to main and on every push to main.
 #
 # Job execution:
-#   format, unit-tests          → always (PRs + push to main)
-#   ui-tests                    → always, waits for unit-tests
-#   build-android, build-windows → push to main only, wait for ALL tests
-#   build-ios, build-maccatalyst → commented — complete issue #41 first
+#   format, unit-tests             → always (PRs + push to main)
+#   build (matrix: Android,        → always (PRs + push to main) — compile-only
+#          Windows, iOS, MacCat)     validation per platform, NO signing/publish
+#   build-server                   → always (PRs + push to main) — emulator,
+#                                    emulator client, and Aspire AppHost
+#   publish-android, publish-windows → push to main only, after build passes
+#   publish-ios, publish-maccatalyst → commented — complete issue #41 first
+#
+# Publishing (signed artifacts) never runs on PRs; PRs only validate that each
+# platform compiles plus run formatting and unit tests.
+#
+# UI tests (Appium across Mac/Android/iOS/Windows) are not part of this workflow.
+# That work lives on the `ui-tests-v2` branch and is tracked for v2 (#49).
 #
 # To block PR merges, add the following as required status checks in
 # Settings → Branches → Branch protection rules for `main`:
 #   CI / Format check (CSharpier)
 #   CI / Unit tests
-#   CI / UI tests (Mac Catalyst + Appium)
+#   CI / Build (Android)
+#   CI / Build (Windows)
+#   CI / Build (iOS)
+#   CI / Build (Mac Catalyst)
+#   CI / Build (server)
 
 on:
   push:
@@ -79,11 +92,42 @@ jobs:
           path: artifacts/unit-tests/**/*.trx
           if-no-files-found: warn
 
-  ui-tests:
-    name: UI tests (Mac Catalyst + Appium)
+# ─────────────────────────────────────────────────────────────────────────────
+# Build validation — every PR + push. Compile each platform in Release with no
+# code signing and no publish/artifacts; this just proves the app builds.
+# ─────────────────────────────────────────────────────────────────────────────
+
+  build:
+    name: Build (${{ matrix.platform }})
     needs: unit-tests
-    runs-on: macos-26
-    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Android
+            os: ubuntu-latest
+            tfm: net10.0-android
+            workload: maui-android
+            # AndroidKeyStore=false → debug-signed, no release keystore needed
+            args: "-p:AndroidKeyStore=false"
+          - platform: Windows
+            os: windows-latest
+            tfm: net10.0-windows10.0.19041.0
+            workload: maui-windows
+            args: "-p:RuntimeIdentifierOverride=win-x64"
+          - platform: iOS
+            os: macos-26
+            tfm: net10.0-ios
+            workload: maui-ios
+            # Simulator RID avoids the device code-signing requirement (issue #41)
+            args: "-p:RuntimeIdentifier=iossimulator-arm64"
+          - platform: Mac Catalyst
+            os: macos-26
+            tfm: net10.0-maccatalyst
+            workload: maui-maccatalyst
+            args: "/p:_RequireCodeSigning=false"
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -92,6 +136,7 @@ jobs:
       - name: Select Xcode 26.5
         # macos-26 runners default to 26.4.1; select 26.5 to match the current
         # MAUI workload which requires the iOS 26.5 SDK.
+        if: runner.os == 'macOS'
         uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: "26.5"
@@ -101,93 +146,52 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Restore tools
-        run: dotnet tool restore
+      - name: Setup Java 17
+        if: matrix.platform == 'Android'
+        uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: 17
 
       - name: Install MAUI workload
-        run: dotnet workload install maui
+        run: dotnet workload install ${{ matrix.workload }}
+
+      - name: Build ${{ matrix.platform }}
+        # BuildTargetFramework single-targets the otherwise multi-targeted app (see
+        # the csproj) so `restore` only needs THIS platform's workload — using -f
+        # alone restores every declared TFM and fails with NETSDK1147 (e.g. android
+        # workload missing on the macOS/Windows runners), while overriding the
+        # reserved TargetFrameworks property leaks into referenced net10.0 projects
+        # (NETSDK1005). Single line: the default shell differs per runner.
+        run: dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -p:BuildTargetFramework=${{ matrix.tfm }} -c Release ${{ matrix.args }}
+
+  # Build validation for the non-MAUI (net10.0) projects: the speaker emulator
+  # and the Aspire AppHost. The build matrix above only covers the MAUI app (and
+  # ServiceDefaults transitively), so without this job a break in these projects
+  # would go unnoticed on PRs.
+  build-server:
+    name: Build (server)
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
 
       - name: Build emulator
         run: dotnet build src/SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.csproj -c Release
 
-      - name: Build Mac Catalyst app
-        run: |
-          dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj \
-            -f net10.0-maccatalyst -c Debug /p:_RequireCodeSigning=false
-
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Install Appium and mac2 driver
-        run: |
-          npm install -g appium
-          appium driver install mac2
-
-      - name: Grant accessibility permissions
-        # Use `which node` so the TCC entry matches the actual binary path installed
-        # by actions/setup-node (which may not be /usr/local/bin/node on all runners).
-        run: |
-          NODE_PATH=$(which node)
-          sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" \
-            "INSERT OR REPLACE INTO access \
-             (service, client, client_type, auth_value, auth_reason, auth_version) \
-             VALUES ('kTCCServiceAccessibility', '${NODE_PATH}', 1, 2, 0, 1);"
-
-      - name: Start Appium server
-        run: appium --log appium.log > /dev/null 2>&1 &
-
-      - name: Wait for Appium server
-        run: |
-          for attempt in {1..30}; do
-            curl --silent --fail http://127.0.0.1:4723/status > /dev/null && exit 0
-            sleep 2
-          done
-          echo "Appium did not become ready" >&2
-          cat appium.log || true
-          exit 1
-
-      - name: Start emulator
-        # HTTP port 18090 avoids conflict; WebSocket stays on 8080 (hardcoded in the app).
-        run: |
-          dotnet run --project src/SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.csproj \
-            -c Release -- --http-port 18090 --ws-port 8080 > emulator.log 2>&1 &
-
-      - name: Wait for emulator
-        run: |
-          for attempt in {1..60}; do
-            curl --silent --fail http://127.0.0.1:18090/info > /dev/null && exit 0
-            sleep 2
-          done
-          echo "Emulator did not become ready" >&2
-          cat emulator.log || true
-          exit 1
-
-      - name: Run UI tests
-        run: |
-          dotnet test tests/SoundTouchMaui.UITests/SoundTouchMaui.UITests.csproj \
-            --results-directory artifacts/ui-tests \
-            --logger "trx;LogFileName=ui-test-results.trx"
-
-      - name: Upload UI test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ui-test-results
-          path: artifacts/ui-tests/**/*.trx
-          if-no-files-found: warn
-
-      - name: Upload Appium log
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: appium-log
-          path: appium.log
-          if-no-files-found: warn
+      - name: Build Aspire AppHost
+        run: dotnet build src/SoundTouchMaui.AppHost/SoundTouchMaui.AppHost.csproj -c Release
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Release builds — push to main only, after ALL tests pass
+# Release builds — push to main only, after build validation passes.
+# These produce signed / publishable artifacts and never run on PRs.
 # ─────────────────────────────────────────────────────────────────────────────
 
   # ── Android ─────────────────────────────────────────────────────────────────
@@ -200,9 +204,9 @@ jobs:
   #   keytool -genkeypair -v -keystore release.keystore -alias aftertouch \
   #           -keyalg RSA -keysize 2048 -validity 10000
   #   base64 -i release.keystore | pbcopy   # then paste as secret
-  build-android:
-    name: Build Android
-    needs: [unit-tests, ui-tests]
+  publish-android:
+    name: Publish Android
+    needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
@@ -238,7 +242,7 @@ jobs:
         if: steps.keystore.outputs.available == 'true'
         run: |
           dotnet publish src/SoundTouch.Maui/SoundTouchMaui.csproj \
-            -f net10.0-android -c Release \
+            -p:BuildTargetFramework=net10.0-android -c Release \
             -p:AndroidPackageFormat=apk \
             -p:AndroidKeyStore=true \
             -p:AndroidSigningKeyStore="${{ github.workspace }}/release.keystore" \
@@ -250,7 +254,7 @@ jobs:
         if: steps.keystore.outputs.available == 'true'
         run: |
           dotnet publish src/SoundTouch.Maui/SoundTouchMaui.csproj \
-            -f net10.0-android -c Release \
+            -p:BuildTargetFramework=net10.0-android -c Release \
             -p:AndroidPackageFormat=aab \
             -p:AndroidKeyStore=true \
             -p:AndroidSigningKeyStore="${{ github.workspace }}/release.keystore" \
@@ -276,11 +280,11 @@ jobs:
   #   APPLE_DISTRIBUTION_CERT_P12_BASE64, APPLE_DISTRIBUTION_CERT_PASSWORD,
   #   IOS_PROVISIONING_PROFILE_BASE64, APPLE_TEAM_ID
   #
-  # build-ios:
-  #   name: Build iOS
-  #   needs: [unit-tests, ui-tests]
+  # publish-ios:
+  #   name: Publish iOS
+  #   needs: build
   #   if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-  #   runs-on: macos-15
+  #   runs-on: macos-26
   #   steps:
   #     - uses: actions/checkout@v4
   #       with:
@@ -303,7 +307,7 @@ jobs:
   #     - name: Publish IPA
   #       run: |
   #         dotnet publish src/SoundTouch.Maui/SoundTouchMaui.csproj \
-  #           -f net10.0-ios -c Release \
+  #           -p:BuildTargetFramework=net10.0-ios -c Release \
   #           -p:RuntimeIdentifier=ios-arm64 \
   #           -p:CodesignProvision="AfterTouch iOS App Store" \
   #           -p:CodesignKey="Apple Distribution" \
@@ -323,11 +327,11 @@ jobs:
   #   APPLE_DISTRIBUTION_CERT_P12_BASE64, APPLE_DISTRIBUTION_CERT_PASSWORD,
   #   MACOS_PROVISIONING_PROFILE_BASE64, APPLE_TEAM_ID
   #
-  # build-maccatalyst:
-  #   name: Build Mac Catalyst
-  #   needs: [unit-tests, ui-tests]
+  # publish-maccatalyst:
+  #   name: Publish Mac Catalyst
+  #   needs: build
   #   if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-  #   runs-on: macos-15
+  #   runs-on: macos-26
   #   steps:
   #     - uses: actions/checkout@v4
   #       with:
@@ -350,7 +354,7 @@ jobs:
   #     - name: Publish Mac Catalyst package
   #       run: |
   #         dotnet publish src/SoundTouch.Maui/SoundTouchMaui.csproj \
-  #           -f net10.0-maccatalyst -c Release \
+  #           -p:BuildTargetFramework=net10.0-maccatalyst -c Release \
   #           -p:CreatePackage=true \
   #           -p:EnablePackageSigning=true \
   #           -p:RuntimeIdentifiers="maccatalyst-x64;maccatalyst-arm64" \
@@ -365,9 +369,9 @@ jobs:
 
   # ── Windows ──────────────────────────────────────────────────────────────────
   # Unpackaged self-contained exe (WindowsPackageType=None in the csproj).
-  build-windows:
-    name: Build Windows
-    needs: [unit-tests, ui-tests]
+  publish-windows:
+    name: Publish Windows
+    needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: windows-latest
     steps:
@@ -383,17 +387,19 @@ jobs:
         run: dotnet workload install maui-windows
 
       - name: Publish Windows
+        # BuildTargetFramework single-targets the app so restore only needs the
+        # maui-windows workload (see the build job / csproj for details).
         run: |
           dotnet publish src/SoundTouch.Maui/SoundTouchMaui.csproj `
-            -f net10.0-windows10.0.19041.0 `
+            -p:BuildTargetFramework=net10.0-windows10.0.19041.0 `
             -c Release `
-            -p:RuntimeIdentifier=win10-x64 `
+            -p:RuntimeIdentifierOverride=win-x64 `
             -p:WindowsPackageType=None `
-            -p:SelfContained=true
+            -p:WindowsAppSDKSelfContained=true
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: src\SoundTouch.Maui\bin\Release\net10.0-windows10.0.19041.0\win10-x64\publish\
+          path: src\SoundTouch.Maui\bin\Release\net10.0-windows10.0.19041.0\win-x64\publish\
           if-no-files-found: error

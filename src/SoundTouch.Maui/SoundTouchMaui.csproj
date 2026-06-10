@@ -1,16 +1,27 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFrameworks>net10.0-android</TargetFrameworks>
-    <TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('linux'))"
-      >$(TargetFrameworks);net10.0-ios;net10.0-maccatalyst</TargetFrameworks
+    <TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('linux'))">
+      $(TargetFrameworks);net10.0-ios;net10.0-maccatalyst</TargetFrameworks
     >
-    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))"
-      >$(TargetFrameworks);net10.0-windows10.0.19041.0</TargetFrameworks
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">
+      $(TargetFrameworks);net10.0-windows10.0.19041.0</TargetFrameworks
+    >
+
+    <!-- CI single-platform builds: pass -p:BuildTargetFramework=<tfm> to build one
+         platform without needing every platform's workload installed at restore time.
+         Setting the reserved TargetFrameworks property on the command line instead
+         would leak into referenced net10.0 projects and break them (NETSDK1005), so
+         this project-local indirection is used. Must come after the lines above. -->
+    <TargetFrameworks Condition="'$(BuildTargetFramework)' != ''"
+      >$(BuildTargetFramework)</TargetFrameworks
     >
 
     <!-- Note for MacCatalyst:
-		The default runtime is maccatalyst-x64, except in Release config, in which case the default is maccatalyst-x64;maccatalyst-arm64.
-		When specifying both architectures, use the plural <RuntimeIdentifiers> instead of the singular <RuntimeIdentifier>.
+		The default runtime is maccatalyst-x64, except in Release config, in which case the default is
+    maccatalyst-x64;maccatalyst-arm64.
+		When specifying both architectures, use the plural <RuntimeIdentifiers> instead of the singular
+    <RuntimeIdentifier>.
 		The Mac App Store will NOT accept apps with ONLY maccatalyst-arm64 indicated;
 		either BOTH runtimes must be indicated or ONLY macatalyst-x64. -->
     <!-- For example: <RuntimeIdentifiers>maccatalyst-x64;maccatalyst-arm64</RuntimeIdentifiers> -->
@@ -21,12 +32,16 @@
     <SingleProject>true</SingleProject>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- Needed to prevent CS8050: Only auto-implemented properties, or properties that use the
+    'field' keyword, can have initializers -->
+    <LangVersion>preview</LangVersion>
 
     <!-- Enable XAML source generation for faster build times and improved performance.
 		     This generates C# code from XAML at compile time instead of runtime inflation.
 		     To disable, remove this line.
 		     For individual files, you can override by setting Inflator metadata:
-		       <MauiXaml Update="MyPage.xaml" Inflator="Default" /> (reverts to defaults: Runtime for Debug, XamlC for Release)
+		       <MauiXaml Update="MyPage.xaml" Inflator="Default" /> (reverts to defaults: Runtime for Debug, XamlC
+    for Release)
 		       <MauiXaml Update="MyPage.xaml" Inflator="Runtime" /> (force runtime inflation) -->
     <MauiXamlInflator>SourceGen</MauiXamlInflator>
 
@@ -40,7 +55,8 @@
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
 
-    <!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
+    <!-- To develop, package, and publish an app to the Microsoft Store, see:
+    https://aka.ms/MauiTemplateUnpackaged -->
     <WindowsPackageType>None</WindowsPackageType>
 
     <SupportedOSPlatformVersion
@@ -63,6 +79,11 @@
       Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'"
       >10.0.17763.0</TargetPlatformMinVersion
     >
+  </PropertyGroup>
+
+  <!-- Workaround for https://github.com/microsoft/WindowsAppSDK/issues/3337 -->
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' and '$(RuntimeIdentifierOverride)' != ''">
+    <RuntimeIdentifier>$(RuntimeIdentifierOverride)</RuntimeIdentifier>
   </PropertyGroup>
 
   <ItemGroup>
@@ -88,12 +109,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
-    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.8" />
-    <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
-    <PackageReference Include="Microsoft.Maui.DevFlow.Agent" Version="0.1.0-preview.10.26274.3" />
-    <PackageReference Include="Zeroconf" Version="3.7.16" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Microsoft.Maui.Controls" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
+    <PackageReference Include="Microsoft.Maui.DevFlow.Agent" />
+    <PackageReference Include="Zeroconf" />
   </ItemGroup>
 
   <ItemGroup>

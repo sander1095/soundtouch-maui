@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <!-- Treat warnings as errors across the whole solution so warnings can't pile up. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+
+    <!-- CA1416 / CA1418 are .NET platform-compatibility analyzer warnings. They fire
+         extensively in the MAUI Windows head (shared code is "reachable on Windows"
+         while calling platform-guarded MAUI APIs) and are noise rather than real bugs
+         here. Keep them as visible warnings instead of hard errors so the rest of the
+         codebase stays strictly warning-free. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);CA1416;CA1418</WarningsNotAsErrors>
+  </PropertyGroup>
+</Project>

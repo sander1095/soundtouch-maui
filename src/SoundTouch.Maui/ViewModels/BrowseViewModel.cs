@@ -26,31 +26,31 @@ public partial class BrowseViewModel : ObservableObject
     private readonly ILogger<BrowseViewModel> _logger;
 
     [ObservableProperty]
-    private bool _invalidSourceDetected;
+    public partial bool InvalidSourceDetected { get; set; }
 
     [ObservableProperty]
-    private BrowseSource _source = BrowseSource.TuneIn;
+    public partial BrowseSource Source { get; set; } = BrowseSource.TuneIn;
 
     [ObservableProperty]
-    private string _query = string.Empty;
+    public partial string Query { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string _status = string.Empty;
+    public partial string Status { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string _errorMessage = string.Empty;
+    public partial string ErrorMessage { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private bool _isBusy;
+    public partial bool IsBusy { get; set; }
 
     [ObservableProperty]
-    private string _crumbsLabel = "Top";
+    public partial string CrumbsLabel { get; set; } = "Top";
 
     [ObservableProperty]
-    private bool _canGoBack;
+    public partial bool CanGoBack { get; set; }
 
     [ObservableProperty]
-    private string _emptyStateMessage = string.Empty;
+    public partial string EmptyStateMessage { get; set; } = string.Empty;
 
     public ObservableCollection<BrowseRow> Results { get; } = new();
 
@@ -566,31 +566,31 @@ public partial class BrowseViewModel : ObservableObject
 public partial class BrowseRow : ObservableObject
 {
     [ObservableProperty]
-    private BrowseSource _origin;
+    public partial BrowseSource Origin { get; set; }
 
     [ObservableProperty]
-    private string _title = string.Empty;
+    public partial string Title { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string _subtitle = string.Empty;
+    public partial string Subtitle { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string? _imageUrl;
+    public partial string? ImageUrl { get; set; }
 
     [ObservableProperty]
-    private string? _playbackHref;
+    public partial string? PlaybackHref { get; set; }
 
     [ObservableProperty]
-    private string? _playbackType;
+    public partial string? PlaybackType { get; set; }
 
     [ObservableProperty]
-    private string? _navigateToken;
+    public partial string? NavigateToken { get; set; }
 
     [ObservableProperty]
-    private bool _isHeader;
+    public partial bool IsHeader { get; set; }
 
     [ObservableProperty]
-    private bool _radioBrowserIsHls;
+    public partial bool RadioBrowserIsHls { get; set; }
 
     public bool IsPlayable => !string.IsNullOrEmpty(PlaybackHref);
     public bool IsNavigable => !string.IsNullOrEmpty(NavigateToken);
