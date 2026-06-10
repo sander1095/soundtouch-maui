@@ -88,10 +88,10 @@ Stateful in-memory emulator that mirrors the real speaker's HTTP + WebSocket API
 
 | Workflow | Trigger | Jobs |
 |---|---|---|
-| `ci.yml` | PRs + pushes to `main` | `format`, `unit-tests` (always); `build-android`, `build-windows` (push to `main` only, after tests pass; iOS/macOS commented — see [#41](https://github.com/sander1095/soundtouch-maui/issues/41)) |
+| `ci.yml` | PRs + pushes to `main` | `format`, `unit-tests`, and `build` (matrix: Android/Windows/iOS/Mac Catalyst — compile-only Release validation, no signing) on every PR + push; `publish-android` / `publish-windows` produce signed artifacts on push to `main` only (iOS/macOS publish commented — see [#41](https://github.com/sander1095/soundtouch-maui/issues/41)) |
 | `publish-stores.yml` | Manual dispatch or `v*` tag | `publish-android` → Play Store (iOS/macOS/Windows commented) |
 
-To block PR merges, add `CI / Format check (CSharpier)` and `CI / Unit tests` as required status checks in branch protection.
+Publishing never runs on PRs — PRs only validate that each platform compiles, plus formatting and unit tests. To block PR merges, add `CI / Format check (CSharpier)`, `CI / Unit tests`, and the four `CI / Build (<platform>)` checks as required status checks in branch protection.
 
 ## Conventions
 
