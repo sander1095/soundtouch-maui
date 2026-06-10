@@ -8,6 +8,15 @@
       $(TargetFrameworks);net10.0-windows10.0.19041.0</TargetFrameworks
     >
 
+    <!-- CI single-platform builds: pass -p:BuildTargetFramework=<tfm> to build one
+         platform without needing every platform's workload installed at restore time.
+         Setting the reserved TargetFrameworks property on the command line instead
+         would leak into referenced net10.0 projects and break them (NETSDK1005), so
+         this project-local indirection is used. Must come after the lines above. -->
+    <TargetFrameworks Condition="'$(BuildTargetFramework)' != ''"
+      >$(BuildTargetFramework)</TargetFrameworks
+    >
+
     <!-- Note for MacCatalyst:
 		The default runtime is maccatalyst-x64, except in Release config, in which case the default is
     maccatalyst-x64;maccatalyst-arm64.
