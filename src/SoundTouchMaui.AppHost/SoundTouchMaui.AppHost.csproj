@@ -8,8 +8,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Aspire.Hosting.Maui" Version="13.3.5-preview.1.26270.6" />
-    <PackageReference Include="CommunityToolkit.Aspire.Hosting.Golang" Version="13.3.0" />
+    <PackageReference Include="Aspire.Hosting.Maui" />
+    <PackageReference Include="CommunityToolkit.Aspire.Hosting.Golang" />
   </ItemGroup>
 
   <ItemGroup>
