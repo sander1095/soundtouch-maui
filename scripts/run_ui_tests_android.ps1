@@ -9,7 +9,8 @@ $Root = Split-Path $PSScriptRoot
 $Missing = $false
 
 function Require([string]$Label, [scriptblock]$Test, [string]$Hint) {
-    if (& $Test 2>$null) { Write-Host "  OK      $Label" -ForegroundColor Green }
+    $ok = $false; try { $ok = [bool](& $Test 2>$null) } catch { $ok = $false }
+    if ($ok) { Write-Host "  OK      $Label" -ForegroundColor Green }
     else {
         Write-Host "  MISSING $Label" -ForegroundColor Red
         Write-Host "          => $Hint"
@@ -48,7 +49,7 @@ Require "Appium" `
     "Run: npm install -g appium"
 
 Require "Appium UIAutomator2 driver" `
-    { (appium driver list --installed 2>$null) -match 'uiautomator2' } `
+    { (appium driver list --installed 2>&1) -match 'uiautomator2' } `
     "Run: appium driver install uiautomator2"
 
 if ($Missing) {

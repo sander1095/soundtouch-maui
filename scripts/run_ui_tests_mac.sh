@@ -46,7 +46,7 @@ require "Appium" \
 
 require "Appium mac2 driver" \
     "Run: appium driver install mac2" \
-    'appium driver list --installed | grep -q "mac2"'
+    'appium driver list --installed 2>&1 | grep -q "mac2"'
 
 if [[ "$MISSING" -ne 0 ]]; then
     echo ""

@@ -42,7 +42,9 @@ public sealed class AppFixture : IAsyncLifetime
             case UiTestPlatform.Android:
                 options.PlatformName = "Android";
                 options.AutomationName = "UIAutomator2";
-                options.AddAdditionalAppiumOption("app", UiTestEnvironment.AndroidApkPath);
+                // "app" is a reserved capability — set it via the App property, not
+                // AddAdditionalAppiumOption (which throws for reserved names).
+                options.App = UiTestEnvironment.AndroidApkPath;
                 options.AddAdditionalAppiumOption("appPackage", UiTestEnvironment.AppPackageId);
                 // noReset=true keeps the installed APK between restarts; state is cleared
                 // explicitly via ResetAppStateAsync (adb pm clear).
@@ -59,7 +61,7 @@ public sealed class AppFixture : IAsyncLifetime
             case UiTestPlatform.Windows:
                 options.PlatformName = "Windows";
                 options.AutomationName = "Windows";
-                options.AddAdditionalAppiumOption("app", UiTestEnvironment.WindowsExePath);
+                options.App = UiTestEnvironment.WindowsExePath;
                 Driver = new WindowsDriver(
                     new Uri($"http://127.0.0.1:{UiTestEnvironment.AppiumPort}"),
                     options
@@ -69,7 +71,7 @@ public sealed class AppFixture : IAsyncLifetime
             case UiTestPlatform.iOS:
                 options.PlatformName = "iOS";
                 options.AutomationName = "XCUITest";
-                options.AddAdditionalAppiumOption("app", UiTestEnvironment.IosAppPath);
+                options.App = UiTestEnvironment.IosAppPath;
                 if (!string.IsNullOrEmpty(UiTestEnvironment.IosSimulatorUdid))
                 {
                     options.AddAdditionalAppiumOption("udid", UiTestEnvironment.IosSimulatorUdid);

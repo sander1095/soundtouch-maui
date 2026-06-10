@@ -50,7 +50,7 @@ require "Appium" \
 
 require "Appium UIAutomator2 driver" \
     "Run: appium driver install uiautomator2" \
-    'appium driver list --installed | grep -q "uiautomator2"'
+    'appium driver list --installed 2>&1 | grep -q "uiautomator2"'
 
 if [[ "$MISSING" -ne 0 ]]; then
     echo ""

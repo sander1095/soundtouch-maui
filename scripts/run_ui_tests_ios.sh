@@ -46,7 +46,7 @@ require "Appium" \
 
 require "Appium XCUITest driver" \
     "Run: appium driver install xcuitest" \
-    'appium driver list --installed | grep -q "xcuitest"'
+    'appium driver list --installed 2>&1 | grep -q "xcuitest"'
 
 if [[ "$MISSING" -ne 0 ]]; then
     echo ""
