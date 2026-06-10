@@ -1,5 +1,4 @@
 <Project>
-
   <PropertyGroup>
     <!-- Treat warnings as errors across the whole solution so warnings can't pile up. -->
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
@@ -11,5 +10,4 @@
          codebase stays strictly warning-free. -->
     <WarningsNotAsErrors>$(WarningsNotAsErrors);CA1416;CA1418</WarningsNotAsErrors>
   </PropertyGroup>
-
 </Project>

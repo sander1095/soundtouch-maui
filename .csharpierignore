@@ -1,2 +1,8 @@
 # Auto-generated OpenAPI client — do not format
 src/SoundTouchMaui.Emulator.Client/
+
+# CSharpier reflows XML element content onto its own indented line. For this csproj
+# that turns version values like <SupportedOSPlatformVersion>15.0</...> into
+# "\n      15.0", and the Mac Catalyst SDK then can't map the whitespace-padded
+# version ("Could not map the Mac Catalyst version  15.0..."). Keep it hand-formatted.
+src/SoundTouch.Maui/SoundTouchMaui.csproj
