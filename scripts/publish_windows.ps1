@@ -1,0 +1,47 @@
+#!/usr/bin/env pwsh
+# Publish the Windows (unpackaged, self-contained) app locally.
+# Output: src\SoundTouch.Maui\bin\Release\net10.0-windows10.0.19041.0\win-x64\publish\
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+$Root = Split-Path $PSScriptRoot
+$Missing = $false
+
+function Require([string]$Label, [scriptblock]$Test, [string]$Hint) {
+    if (& $Test 2>$null) { Write-Host "  OK      $Label" -ForegroundColor Green }
+    else {
+        Write-Host "  MISSING $Label" -ForegroundColor Red
+        Write-Host "          => $Hint"
+        $script:Missing = $true
+    }
+}
+
+Write-Host "`n=== Checking prerequisites ===" -ForegroundColor Cyan
+
+if (-not $IsWindows) {
+    Write-Error "Windows publish must run on Windows."
+    exit 1
+}
+
+Require ".NET 10 SDK" `
+    { (dotnet --version 2>$null) -match '^10\.' } `
+    "Download: https://dot.net"
+
+Require "MAUI Windows workload" `
+    { dotnet workload list 2>$null | Select-String -Quiet 'maui-windows' } `
+    "Run: dotnet workload install maui-windows"
+
+if ($Missing) {
+    Write-Host "`nInstall the items above, then re-run." -ForegroundColor Yellow
+    exit 1
+}
+
+Write-Host "`n=== Publishing Windows app ===" -ForegroundColor Cyan
+dotnet publish "$Root/src/SoundTouch.Maui/SoundTouchMaui.csproj" `
+    -f net10.0-windows10.0.19041.0 `
+    -c Release `
+    -p:RuntimeIdentifierOverride=win-x64 `
+    -p:WindowsPackageType=None `
+    -p:WindowsAppSDKSelfContained=true
+
+Write-Host "`nOutput: src\SoundTouch.Maui\bin\Release\net10.0-windows10.0.19041.0\win-x64\publish\" -ForegroundColor Green
