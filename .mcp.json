@@ -1,5 +1,5 @@
 {
-  "servers": {
+  "mcpServers": {
     "maui-devflow": {
       "command": "dotnet",
       "args": [
