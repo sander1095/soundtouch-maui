@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ### Build
 
 ```bash
-# Mac Catalyst (primary dev target; also what the UI tests use)
+# Mac Catalyst (primary dev target)
 dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-maccatalyst /p:_RequireCodeSigning=false
 open src/SoundTouch.Maui/bin/Debug/net10.0-maccatalyst/maccatalyst-arm64/AfterTouch.app
 
@@ -29,10 +29,10 @@ dotnet test tests/SoundTouchMaui.Tests
 
 # Single unit test
 dotnet test tests/SoundTouchMaui.Tests --filter "FullyQualifiedName~TestClassName.MethodName"
-
-# UI tests (requires Mac + pre-built app bundle + Appium; see CONTRIBUTING.md §5b)
-dotnet test tests/SoundTouchMaui.UITests
 ```
+
+> End-to-end UI tests (Appium) are not part of v1 — that work lives on the
+> `ui-tests-v2` branch.
 
 ### Formatting
 
@@ -55,11 +55,10 @@ The pre-commit hook runs `csharpier check` on staged .cs files automatically aft
 |---|---|
 | `src/SoundTouch.Maui` | The MAUI app (all platforms) |
 | `src/SoundTouchMaui.Emulator` | ASP.NET Core speaker emulator — HTTP + WebSocket |
-| `src/SoundTouchMaui.Emulator.Client` | NSwag-generated OpenAPI client for the emulator (consumed by UI tests) |
+| `src/SoundTouchMaui.Emulator.Client` | NSwag-generated OpenAPI client for the emulator |
 | `src/SoundTouchMaui.AppHost` | Aspire AppHost for local multi-service orchestration |
 | `src/SoundTouchMaui.ServiceDefaults` | Aspire shared service config (OTEL, resilience) |
 | `tests/SoundTouchMaui.Tests` | Unit tests: XML models, browse filtering, client logic |
-| `tests/SoundTouchMaui.UITests` | Appium `mac2` end-to-end tests against Mac Catalyst |
 
 ### MAUI app internals (`src/SoundTouch.Maui`)
 
@@ -79,26 +78,23 @@ Key services in `src/SoundTouch.Maui/Services/`:
 
 ### Emulator (`src/SoundTouchMaui.Emulator`)
 
-Stateful in-memory emulator that mirrors the real speaker's HTTP + WebSocket API. `SpeakerState` holds the entire speaker state and is mutated by HTTP handlers; every mutation broadcasts a WebSocket update to all connected clients. The UI tests always run against this emulator, never a real device.
+Stateful in-memory emulator that mirrors the real speaker's HTTP + WebSocket API. `SpeakerState` holds the entire speaker state and is mutated by HTTP handlers; every mutation broadcasts a WebSocket update to all connected clients. Use it for local testing instead of a real device.
 
-### UI tests (`tests/SoundTouchMaui.UITests`)
-
-xUnit collection fixtures bring up the full stack: `EmulatorFixture` starts the emulator on port 18090, `AppFixture` launches the Mac Catalyst app via Appium mac2. Key patterns:
-- **`SafeAsync` / `IsBusy` race** — `MainViewModel.SafeAsync` returns early when `IsBusy=true`. Always call `WaitForMissingElementAsync("MainBusyIndicator")` before any button click that goes through `SafeAsync` to prevent silent dropped clicks.
-- **Mac Catalyst hidden views** — `IsVisible=false` views can remain in the accessibility tree. Use `UiTestHelpers.IsDisplayed(driver, id)` (checks `element.Displayed`) rather than `HasElement` when you need to know if a view is actually on-screen.
-- Volume buttons send `VOLUME_UP`/`VOLUME_DOWN` keys; the emulator increments by 5, not 1. Test with `> before` / `< afterUp`, not `== before ± 1`.
+> End-to-end UI tests (Appium across Mac/Android/iOS/Windows) are not part of v1.
+> That work — including the `tests/SoundTouchMaui.UITests` project and the
+> `scripts/run_ui_tests_*` helpers — lives on the `ui-tests-v2` branch.
 
 ## CI / CD
 
 | Workflow | Trigger | Jobs |
 |---|---|---|
-| `ci.yml` | PRs + pushes to `main` | `format`, `unit-tests`, `ui-tests` (always); `build-android`, `build-windows` (push to `main` only, after all tests pass; iOS/macOS commented — see [#41](https://github.com/sander1095/soundtouch-maui/issues/41)) |
+| `ci.yml` | PRs + pushes to `main` | `format`, `unit-tests` (always); `build-android`, `build-windows` (push to `main` only, after tests pass; iOS/macOS commented — see [#41](https://github.com/sander1095/soundtouch-maui/issues/41)) |
 | `publish-stores.yml` | Manual dispatch or `v*` tag | `publish-android` → Play Store (iOS/macOS/Windows commented) |
 
-To block PR merges, add `CI / Format check (CSharpier)`, `CI / Unit tests`, and `CI / UI tests (Mac Catalyst + Appium)` as required status checks in branch protection.
+To block PR merges, add `CI / Format check (CSharpier)` and `CI / Unit tests` as required status checks in branch protection.
 
 ## Conventions
 
-- **AutomationId** — all primary interactive controls need an `AutomationId` (`SetupConnectButton`, `MainPlayPauseButton`, etc.). UI tests find elements by this ID. Adding a control without one breaks the test contract.
+- **AutomationId** — keep adding `AutomationId` to primary interactive controls (`SetupConnectButton`, `MainPlayPauseButton`, etc.). The DevFlow agent and the v2 UI tests find elements by this ID.
 - **SemanticProperties.Description** — add to every new interactive control; the DevFlow agent uses it for visual tree inspection.
-- **Never talk to a real speaker in tests** — `EmulatorFixture` exists for this reason. Even volume changes at level 1 can be audible; `EmulatorFixture.ResetSpeakerStateAsync()` always resets to volume 1 + STANDBY before each test.
+- **Don't talk to a real speaker when testing** — use the emulator. Even volume changes at level 1 can be audible.

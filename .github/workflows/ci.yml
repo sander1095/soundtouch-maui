@@ -3,20 +3,17 @@ name: CI
 # Runs on every PR to main and on every push to main.
 #
 # Job execution:
-#   format, unit-tests                           → always (PRs + push to main)
-#   ui-tests-mac, ui-tests-android,              → always, wait for unit-tests (run in parallel)
-#   ui-tests-ios, ui-tests-windows
-#   build-android, build-windows                 → push to main only, wait for ALL tests
-#   build-ios, build-maccatalyst                 → commented — complete issue #41 first
+#   format, unit-tests             → always (PRs + push to main)
+#   build-android, build-windows   → push to main only, after tests pass
+#   build-ios, build-maccatalyst   → commented — complete issue #41 first
+#
+# UI tests (Appium across Mac/Android/iOS/Windows) are not part of this workflow.
+# That work lives on the `ui-tests-v2` branch and is tracked for v2.
 #
 # To block PR merges, add the following as required status checks in
 # Settings → Branches → Branch protection rules for `main`:
 #   CI / Format check (CSharpier)
 #   CI / Unit tests
-#   CI / UI tests (Mac Catalyst + Appium)
-#   CI / UI tests (Android + Appium)
-#   CI / UI tests (iOS Simulator + Appium)
-#   CI / UI tests (Windows + Appium)
 
 on:
   push:
@@ -83,471 +80,8 @@ jobs:
           path: artifacts/unit-tests/**/*.trx
           if-no-files-found: warn
 
-  ui-tests-mac:
-    name: UI tests (Mac Catalyst + Appium)
-    needs: unit-tests
-    runs-on: macos-26
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: true
-
-      - name: Select Xcode 26.5
-        # macos-26 runners default to 26.4.1; select 26.5 to match the current
-        # MAUI workload which requires the iOS 26.5 SDK.
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: "26.5"
-
-      - name: Setup .NET 10
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
-
-      - name: Restore tools
-        run: dotnet tool restore
-
-      - name: Install MAUI workload
-        run: dotnet workload install maui
-
-      - name: Build emulator
-        run: dotnet build src/SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.csproj -c Release
-
-      - name: Build Mac Catalyst app
-        run: |
-          dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj \
-            -f net10.0-maccatalyst -c Debug /p:_RequireCodeSigning=false
-
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Install Appium and mac2 driver
-        run: |
-          npm install -g appium
-          appium driver install mac2
-
-      - name: Grant accessibility permissions
-        # Use `which node` so the TCC entry matches the actual binary path installed
-        # by actions/setup-node (which may not be /usr/local/bin/node on all runners).
-        run: |
-          NODE_PATH=$(which node)
-          sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" \
-            "INSERT OR REPLACE INTO access \
-             (service, client, client_type, auth_value, auth_reason, auth_version) \
-             VALUES ('kTCCServiceAccessibility', '${NODE_PATH}', 1, 2, 0, 1);"
-
-      - name: Start Appium server
-        run: appium --log appium.log > /dev/null 2>&1 &
-
-      - name: Wait for Appium server
-        run: |
-          for attempt in {1..30}; do
-            curl --silent --fail http://127.0.0.1:4723/status > /dev/null && exit 0
-            sleep 2
-          done
-          echo "Appium did not become ready" >&2
-          cat appium.log || true
-          exit 1
-
-      - name: Start emulator
-        # HTTP port 18090 avoids conflict; WebSocket stays on 8080 (hardcoded in the app).
-        run: |
-          dotnet run --project src/SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.csproj \
-            -c Release -- --http-port 18090 --ws-port 8080 > emulator.log 2>&1 &
-
-      - name: Wait for emulator
-        run: |
-          for attempt in {1..60}; do
-            curl --silent --fail http://127.0.0.1:18090/info > /dev/null && exit 0
-            sleep 2
-          done
-          echo "Emulator did not become ready" >&2
-          cat emulator.log || true
-          exit 1
-
-      - name: Run UI tests
-        run: |
-          dotnet test tests/SoundTouchMaui.UITests/SoundTouchMaui.UITests.csproj \
-            --results-directory artifacts/ui-tests-mac \
-            --logger "trx;LogFileName=ui-test-results.trx"
-
-      - name: Upload UI test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ui-test-results-mac
-          path: artifacts/ui-tests-mac/**/*.trx
-          if-no-files-found: warn
-
-      - name: Upload Appium log
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: appium-log-mac
-          path: appium.log
-          if-no-files-found: warn
-
-  ui-tests-android:
-    name: UI tests (Android + Appium)
-    needs: unit-tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: true
-
-      - name: Enable KVM group permissions
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
-      - name: Setup .NET 10
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
-
-      - name: Restore tools
-        run: dotnet tool restore
-
-      - name: Setup Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: microsoft
-          java-version: 17
-
-      - name: Install MAUI Android workload
-        run: dotnet workload install maui-android
-
-      - name: Build emulator
-        run: dotnet build src/SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.csproj -c Release
-
-      - name: Build Android debug APK
-        run: |
-          dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj \
-            -f net10.0-android -c Debug \
-            -p:AndroidKeyStore=false
-
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Install Appium and UIAutomator2 driver
-        run: |
-          npm install -g appium
-          appium driver install uiautomator2
-
-      - name: Start SoundTouch emulator
-        # HTTP port 18090 avoids conflict; WebSocket stays on 8080 (hardcoded in the app).
-        # The Android emulator accesses the host via 10.0.2.2, so both ports must be open
-        # on the host's loopback interface.
-        run: |
-          dotnet run --project src/SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.csproj \
-            -c Release -- --http-port 18090 --ws-port 8080 > emulator.log 2>&1 &
-
-      - name: Wait for SoundTouch emulator
-        run: |
-          for attempt in {1..60}; do
-            curl --silent --fail http://127.0.0.1:18090/info > /dev/null && exit 0
-            sleep 2
-          done
-          echo "Emulator did not become ready" >&2
-          cat emulator.log || true
-          exit 1
-
-      - name: Start Appium server
-        run: appium --log appium.log > /dev/null 2>&1 &
-
-      - name: Wait for Appium server
-        run: |
-          for attempt in {1..30}; do
-            curl --silent --fail http://127.0.0.1:4723/status > /dev/null && exit 0
-            sleep 2
-          done
-          echo "Appium did not become ready" >&2
-          cat appium.log || true
-          exit 1
-
-      - name: Run Android UI tests
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          arch: x86_64
-          profile: pixel_5
-          disable-animations: true
-          script: dotnet test tests/SoundTouchMaui.UITests/SoundTouchMaui.UITests.csproj --results-directory artifacts/ui-tests-android --logger "trx;LogFileName=ui-test-results.trx"
-        env:
-          UI_TEST_PLATFORM: android
-
-      - name: Upload Android UI test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ui-test-results-android
-          path: artifacts/ui-tests-android/**/*.trx
-          if-no-files-found: warn
-
-      - name: Upload Appium log
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: appium-log-android
-          path: appium.log
-          if-no-files-found: warn
-
-      - name: Upload SoundTouch emulator log
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: emulator-log-android
-          path: emulator.log
-          if-no-files-found: warn
-
-  ui-tests-ios:
-    name: UI tests (iOS Simulator + Appium)
-    needs: unit-tests
-    runs-on: macos-26
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: true
-
-      - name: Select Xcode 26.5
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: "26.5"
-
-      - name: Setup .NET 10
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
-
-      - name: Restore tools
-        run: dotnet tool restore
-
-      - name: Install MAUI iOS workload
-        run: dotnet workload install maui-ios
-
-      - name: Build emulator
-        run: dotnet build src/SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.csproj -c Release
-
-      - name: Build iOS Simulator app
-        run: |
-          dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj \
-            -f net10.0-ios -c Debug \
-            -p:RuntimeIdentifier=iossimulator-arm64
-
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Install Appium and XCUITest driver
-        run: |
-          npm install -g appium
-          appium driver install xcuitest
-
-      - name: Boot iPhone simulator
-        id: sim
-        run: |
-          UDID=$(xcrun simctl list devices available -j | python3 -c "
-          import json, sys
-          data = json.load(sys.stdin)
-          for runtime, devices in sorted(data['devices'].items(), reverse=True):
-              for dev in devices:
-                  if 'iPhone' in dev['name'] and dev.get('isAvailable', True):
-                      print(dev['udid'])
-                      exit(0)
-          " 2>/dev/null)
-          if [ -z "$UDID" ]; then
-            echo "No available iPhone simulator found" >&2
-            xcrun simctl list devices available
-            exit 1
-          fi
-          echo "Booting simulator $UDID"
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
-          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
-
-      - name: Start SoundTouch emulator
-        # HTTP port 18090 avoids conflict; WebSocket stays on 8080 (hardcoded in the app).
-        run: |
-          dotnet run --project src/SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.csproj \
-            -c Release -- --http-port 18090 --ws-port 8080 > emulator.log 2>&1 &
-
-      - name: Wait for SoundTouch emulator
-        run: |
-          for attempt in {1..60}; do
-            curl --silent --fail http://127.0.0.1:18090/info > /dev/null && exit 0
-            sleep 2
-          done
-          echo "Emulator did not become ready" >&2
-          cat emulator.log || true
-          exit 1
-
-      - name: Start Appium server
-        run: appium --log appium.log > /dev/null 2>&1 &
-
-      - name: Wait for Appium server
-        run: |
-          for attempt in {1..30}; do
-            curl --silent --fail http://127.0.0.1:4723/status > /dev/null && exit 0
-            sleep 2
-          done
-          echo "Appium did not become ready" >&2
-          cat appium.log || true
-          exit 1
-
-      - name: Run iOS UI tests
-        run: |
-          dotnet test tests/SoundTouchMaui.UITests/SoundTouchMaui.UITests.csproj \
-            --results-directory artifacts/ui-tests-ios \
-            --logger "trx;LogFileName=ui-test-results.trx"
-        env:
-          UI_TEST_PLATFORM: ios
-          IOS_SIMULATOR_UDID: ${{ steps.sim.outputs.udid }}
-
-      - name: Upload iOS UI test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ui-test-results-ios
-          path: artifacts/ui-tests-ios/**/*.trx
-          if-no-files-found: warn
-
-      - name: Upload Appium log
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: appium-log-ios
-          path: appium.log
-          if-no-files-found: warn
-
-      - name: Upload SoundTouch emulator log
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: emulator-log-ios
-          path: emulator.log
-          if-no-files-found: warn
-
-  ui-tests-windows:
-    name: UI tests (Windows + Appium)
-    needs: unit-tests
-    runs-on: windows-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: true
-
-      - name: Setup .NET 10
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
-
-      - name: Restore tools
-        run: dotnet tool restore
-
-      - name: Install MAUI Windows workload
-        run: dotnet workload install maui-windows
-
-      - name: Build emulator
-        run: dotnet build src/SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.csproj -c Release
-
-      - name: Build Windows debug app
-        run: |
-          dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj `
-            -f net10.0-windows10.0.19041.0 `
-            -c Debug `
-            -p:RuntimeIdentifierOverride=win-x64
-
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Install Appium and Windows driver
-        run: |
-          npm install -g appium
-          appium driver install windows
-
-      - name: Start SoundTouch emulator
-        # HTTP port 18090 avoids conflict; WebSocket stays on 8080 (hardcoded in the app).
-        run: |
-          Start-Process dotnet -ArgumentList `
-            "run --project src/SoundTouchMaui.Emulator/SoundTouchMaui.Emulator.csproj -c Release -- --http-port 18090 --ws-port 8080" `
-            -RedirectStandardOutput emulator.log -NoNewWindow
-
-      - name: Wait for SoundTouch emulator
-        run: |
-          for ($i = 1; $i -le 60; $i++) {
-            try {
-              $r = Invoke-WebRequest -Uri "http://127.0.0.1:18090/info" -UseBasicParsing -ErrorAction Stop
-              if ($r.StatusCode -eq 200) { exit 0 }
-            } catch {}
-            Start-Sleep -Seconds 2
-          }
-          Write-Host "SoundTouch emulator did not become ready" -ForegroundColor Red
-          if (Test-Path emulator.log) { Get-Content emulator.log }
-          exit 1
-
-      - name: Start Appium server
-        run: Start-Process appium -ArgumentList "--log appium.log" -NoNewWindow
-
-      - name: Wait for Appium server
-        run: |
-          for ($i = 1; $i -le 30; $i++) {
-            try {
-              $r = Invoke-WebRequest -Uri "http://127.0.0.1:4723/status" -UseBasicParsing -ErrorAction Stop
-              if ($r.StatusCode -eq 200) { exit 0 }
-            } catch {}
-            Start-Sleep -Seconds 2
-          }
-          Write-Host "Appium did not become ready" -ForegroundColor Red
-          if (Test-Path appium.log) { Get-Content appium.log }
-          exit 1
-
-      - name: Run Windows UI tests
-        run: |
-          dotnet test tests/SoundTouchMaui.UITests/SoundTouchMaui.UITests.csproj `
-            --results-directory artifacts/ui-tests-windows `
-            --logger "trx;LogFileName=ui-test-results.trx"
-        env:
-          UI_TEST_PLATFORM: windows
-
-      - name: Upload Windows UI test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ui-test-results-windows
-          path: artifacts\ui-tests-windows\**\*.trx
-          if-no-files-found: warn
-
-      - name: Upload Appium log
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: appium-log-windows
-          path: appium.log
-          if-no-files-found: warn
-
-      - name: Upload SoundTouch emulator log
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: emulator-log-windows
-          path: emulator.log
-          if-no-files-found: warn
-
 # ─────────────────────────────────────────────────────────────────────────────
-# Release builds — push to main only, after ALL tests pass
+# Release builds — push to main only, after tests pass
 # ─────────────────────────────────────────────────────────────────────────────
 
   # ── Android ─────────────────────────────────────────────────────────────────
@@ -562,7 +96,7 @@ jobs:
   #   base64 -i release.keystore | pbcopy   # then paste as secret
   build-android:
     name: Build Android
-    needs: [unit-tests, ui-tests-mac, ui-tests-android, ui-tests-ios, ui-tests-windows]
+    needs: [unit-tests]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
@@ -638,7 +172,7 @@ jobs:
   #
   # build-ios:
   #   name: Build iOS
-  #   needs: [unit-tests, ui-tests]
+  #   needs: [unit-tests]
   #   if: github.event_name == 'push' && github.ref == 'refs/heads/main'
   #   runs-on: macos-15
   #   steps:
@@ -685,7 +219,7 @@ jobs:
   #
   # build-maccatalyst:
   #   name: Build Mac Catalyst
-  #   needs: [unit-tests, ui-tests]
+  #   needs: [unit-tests]
   #   if: github.event_name == 'push' && github.ref == 'refs/heads/main'
   #   runs-on: macos-15
   #   steps:
@@ -727,7 +261,7 @@ jobs:
   # Unpackaged self-contained exe (WindowsPackageType=None in the csproj).
   build-windows:
     name: Build Windows
-    needs: [unit-tests, ui-tests-mac, ui-tests-android, ui-tests-ios, ui-tests-windows]
+    needs: [unit-tests]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: windows-latest
     steps:
