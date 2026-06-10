@@ -154,9 +154,13 @@ jobs:
         run: dotnet workload install ${{ matrix.workload }}
 
       - name: Build ${{ matrix.platform }}
+        # -p:TargetFrameworks=<tfm> single-targets the otherwise multi-targeted
+        # project so `restore` only pulls the workload for this platform. Using
+        # -f alone still restores every declared TFM and fails with NETSDK1147
+        # (e.g. the android workload missing on the macOS/Windows runners).
         # Single line: the default shell differs per runner (bash on Linux/macOS,
         # PowerShell on Windows), so avoid shell-specific line continuations.
-        run: dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -f ${{ matrix.tfm }} -c Release ${{ matrix.args }}
+        run: dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -p:TargetFrameworks=${{ matrix.tfm }} -c Release ${{ matrix.args }}
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Release builds — push to main only, after build validation passes.
@@ -276,6 +280,7 @@ jobs:
   #     - name: Publish IPA
   #       run: |
   #         dotnet publish src/SoundTouch.Maui/SoundTouchMaui.csproj \
+  #           -p:TargetFrameworks=net10.0-ios \
   #           -f net10.0-ios -c Release \
   #           -p:RuntimeIdentifier=ios-arm64 \
   #           -p:CodesignProvision="AfterTouch iOS App Store" \
@@ -323,6 +328,7 @@ jobs:
   #     - name: Publish Mac Catalyst package
   #       run: |
   #         dotnet publish src/SoundTouch.Maui/SoundTouchMaui.csproj \
+  #           -p:TargetFrameworks=net10.0-maccatalyst \
   #           -f net10.0-maccatalyst -c Release \
   #           -p:CreatePackage=true \
   #           -p:EnablePackageSigning=true \
@@ -356,8 +362,11 @@ jobs:
         run: dotnet workload install maui-windows
 
       - name: Publish Windows
+        # -p:TargetFrameworks single-targets the multi-targeted project so restore
+        # only needs the maui-windows workload (see the build job for details).
         run: |
           dotnet publish src/SoundTouch.Maui/SoundTouchMaui.csproj `
+            -p:TargetFrameworks=net10.0-windows10.0.19041.0 `
             -f net10.0-windows10.0.19041.0 `
             -c Release `
             -p:RuntimeIdentifierOverride=win-x64 `
