@@ -5,6 +5,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <UserSecretsId>695a472c-b7db-4806-a833-4573d3454642</UserSecretsId>
+
+    <!-- CommunityToolkit's AddGolangApp is obsolete (CS0618) in favor of the
+         Aspire.Hosting.Go package's AddGoApp. Keep it as a warning rather than a
+         hard error (the repo treats warnings as errors) until that migration is
+         done — this is dev-only orchestration and isn't built in CI. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);CS0618</WarningsNotAsErrors>
   </PropertyGroup>
 
   <ItemGroup>
