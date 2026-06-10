@@ -80,6 +80,10 @@ xcrun simctl launch booted com.stenbrinke.aftertouchmobile
 dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-android -p:EmbedAssembliesIntoApk=true
 adb install -r src/SoundTouch.Maui/bin/Debug/net10.0-android/com.stenbrinke.aftertouchmobile-Signed.apk
 adb shell am start -n com.stenbrinke.aftertouchmobile/crc64f469935e2d061b06.MainActivity
+
+# Windows (WinUI 3)
+dotnet build src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-windows10.0.19041.0
+dotnet run --project src/SoundTouch.Maui/SoundTouchMaui.csproj -f net10.0-windows10.0.19041.0
 ```
 
 The `.app` bundle name reflects the project's `ApplicationTitle`
