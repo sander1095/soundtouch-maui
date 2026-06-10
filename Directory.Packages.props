@@ -29,7 +29,10 @@
     <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="10.0.9" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="10.7.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.6.0" />
-    <PackageVersion Include="Microsoft.OpenApi" Version="3.7.0" />
+    <!-- Pinned to 2.0.0 to match Microsoft.AspNetCore.OpenApi 10.0.9's dependency.
+         3.x makes IOpenApiMediaType.Example read-only, which breaks the
+         Microsoft.AspNetCore.OpenApi build-time source generator (CS0200). -->
+    <PackageVersion Include="Microsoft.OpenApi" Version="2.0.0" />
 
     <!-- OpenTelemetry -->
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.16.0" />

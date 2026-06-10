@@ -8,7 +8,8 @@ $Root = Split-Path $PSScriptRoot
 $Missing = $false
 
 function Require([string]$Label, [scriptblock]$Test, [string]$Hint) {
-    if (& $Test 2>$null) { Write-Host "  OK      $Label" -ForegroundColor Green }
+    $ok = $false; try { $ok = [bool](& $Test 2>$null) } catch { $ok = $false }
+    if ($ok) { Write-Host "  OK      $Label" -ForegroundColor Green }
     else {
         Write-Host "  MISSING $Label" -ForegroundColor Red
         Write-Host "          => $Hint"
@@ -43,5 +44,6 @@ dotnet publish "$Root/src/SoundTouch.Maui/SoundTouchMaui.csproj" `
     -p:RuntimeIdentifierOverride=win-x64 `
     -p:WindowsPackageType=None `
     -p:WindowsAppSDKSelfContained=true
+if ($LASTEXITCODE -ne 0) { Write-Host "`nPublish failed." -ForegroundColor Red; exit $LASTEXITCODE }
 
 Write-Host "`nOutput: src\SoundTouch.Maui\bin\Release\net10.0-windows10.0.19041.0\win-x64\publish\" -ForegroundColor Green
