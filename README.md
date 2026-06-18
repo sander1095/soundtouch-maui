@@ -4,8 +4,23 @@ AfterTouch is a .NET MAUI app that controls a Bose SoundTouch speaker over the l
 network. Targets `net10.0` — iOS, Android, MacCatalyst, Windows.
 
 The app talks **directly to the speaker** on port `8090` (the speaker's
-native XML control API) — there is no middleware service. Two
-deployables only: the speaker, and the app.
+native XML control API).
+
+## Download & install
+
+**[Download the latest release](https://github.com/sander1095/soundtouch-maui/releases/latest)** — pick the file for your platform:
+
+| Platform | File to download | How to install |
+| --- | --- | --- |
+| **Android** | `com.stenbrinke.aftertouchmobile-Signed.apk` | Enable *Install unknown apps* for your browser/file manager, open the APK |
+| **Windows** | `SoundTouchMaui-windows.zip` | Unzip, then run `SoundTouchMaui.exe` — keep all files in the same folder |
+| **Mac** | `AfterTouch.app` | Drag to Applications, then open |
+
+> **Want to build it yourself?**
+> Use the platform scripts in [`scripts/`](scripts/):
+> [`publish_android.sh`](scripts/publish_android.sh) · [`publish_windows.ps1`](scripts/publish_windows.ps1) · [`publish_mac.sh`](scripts/publish_mac.sh)
+
+---
 
 ## Screenshots
 

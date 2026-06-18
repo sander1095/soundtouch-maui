@@ -44,7 +44,13 @@ dotnet publish "$Root/src/SoundTouch.Maui/SoundTouchMaui.csproj" `
     -f net10.0-android `
     -c Release `
     -p:AndroidKeyStore=false `
-    -p:AndroidPackageFormat=apk
+    -p:AndroidPackageFormat=apk `
+    -p:EmbedAssembliesIntoApk=true
 if ($LASTEXITCODE -ne 0) { Write-Host "`nPublish failed." -ForegroundColor Red; exit $LASTEXITCODE }
 
-Write-Host "`nOutput: src/SoundTouch.Maui/bin/Release/net10.0-android/publish/" -ForegroundColor Green
+$ApkPath = Get-ChildItem "$Root/src/SoundTouch.Maui/bin/Release/net10.0-android/publish" -Filter "*-Signed.apk" | Select-Object -First 1 -ExpandProperty FullName
+
+Write-Host "`nAPK ready: $ApkPath" -ForegroundColor Green
+Write-Host ""
+Write-Host "To install via USB:"
+Write-Host "   adb install -r `"$ApkPath`""

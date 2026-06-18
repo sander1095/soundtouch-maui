@@ -51,5 +51,13 @@ dotnet publish "$ROOT/src/SoundTouch.Maui/SoundTouchMaui.csproj" \
     -c Release \
     /p:_RequireCodeSigning=false
 
+APP_PATH="$(find "$ROOT/src/SoundTouch.Maui/bin/Release/net10.0-maccatalyst" -name "*.app" -maxdepth 3 -type d | head -n 1)"
+
 echo ""
-echo "Output: src/SoundTouch.Maui/bin/Release/net10.0-maccatalyst/"
+echo "App ready: $APP_PATH"
+echo ""
+echo "To run it directly:"
+echo "   open \"$APP_PATH\""
+echo ""
+echo "To install for all users, drag to /Applications:"
+echo "   cp -r \"$APP_PATH\" /Applications/"
