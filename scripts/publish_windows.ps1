@@ -46,4 +46,13 @@ dotnet publish "$Root/src/SoundTouch.Maui/SoundTouchMaui.csproj" `
     -p:WindowsAppSDKSelfContained=true
 if ($LASTEXITCODE -ne 0) { Write-Host "`nPublish failed." -ForegroundColor Red; exit $LASTEXITCODE }
 
-Write-Host "`nOutput: src\SoundTouch.Maui\bin\Release\net10.0-windows10.0.19041.0\win-x64\publish\" -ForegroundColor Green
+$PublishDir = "$Root\src\SoundTouch.Maui\bin\Release\net10.0-windows10.0.19041.0\win-x64\publish"
+$ExePath = Join-Path $PublishDir "SoundTouchMaui.exe"
+
+Write-Host "`nEXE ready: $ExePath" -ForegroundColor Green
+Write-Host ""
+Write-Host "The entire publish folder must stay together — copy the whole folder to share:"
+Write-Host "   $PublishDir"
+Write-Host ""
+Write-Host "To run directly:"
+Write-Host "   Start-Process `"$ExePath`""

@@ -46,7 +46,13 @@ dotnet publish "$ROOT/src/SoundTouch.Maui/SoundTouchMaui.csproj" \
     -f net10.0-android \
     -c Release \
     -p:AndroidKeyStore=false \
-    -p:AndroidPackageFormat=apk
+    -p:AndroidPackageFormat=apk \
+    -p:EmbedAssembliesIntoApk=true
+
+APK_PATH="$(find "$ROOT/src/SoundTouch.Maui/bin/Release/net10.0-android/publish" -name "*-Signed.apk" | head -n 1)"
 
 echo ""
-echo "Output: src/SoundTouch.Maui/bin/Release/net10.0-android/publish/"
+echo "APK ready: $APK_PATH"
+echo ""
+echo "To install via USB:"
+echo "   adb install -r \"$APK_PATH\""

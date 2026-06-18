@@ -52,5 +52,10 @@ dotnet publish "$ROOT/src/SoundTouch.Maui/SoundTouchMaui.csproj" \
     -c Release \
     -p:RuntimeIdentifier=iossimulator-arm64
 
+APP_PATH="$(find "$ROOT/src/SoundTouch.Maui/bin/Release/net10.0-ios/iossimulator-arm64/publish" -name "*.app" -maxdepth 1 -type d | head -n 1)"
+
 echo ""
-echo "Output: src/SoundTouch.Maui/bin/Release/net10.0-ios/iossimulator-arm64/publish/"
+echo "App ready: $APP_PATH"
+echo ""
+echo "To install on a booted simulator:"
+echo "   xcrun simctl install booted \"$APP_PATH\""

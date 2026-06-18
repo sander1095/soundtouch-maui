@@ -51,4 +51,12 @@ dotnet publish "$Root/src/SoundTouch.Maui/SoundTouchMaui.csproj" `
     /p:_RequireCodeSigning=false
 if ($LASTEXITCODE -ne 0) { Write-Host "`nPublish failed." -ForegroundColor Red; exit $LASTEXITCODE }
 
-Write-Host "`nOutput: src/SoundTouch.Maui/bin/Release/net10.0-maccatalyst/" -ForegroundColor Green
+$AppPath = Get-ChildItem "$Root/src/SoundTouch.Maui/bin/Release/net10.0-maccatalyst" -Filter "*.app" -Recurse -Depth 3 -Directory | Select-Object -First 1 -ExpandProperty FullName
+
+Write-Host "`nApp ready: $AppPath" -ForegroundColor Green
+Write-Host ""
+Write-Host "To run it directly:"
+Write-Host "   open `"$AppPath`""
+Write-Host ""
+Write-Host "To install for all users, drag to /Applications:"
+Write-Host "   cp -r `"$AppPath`" /Applications/"

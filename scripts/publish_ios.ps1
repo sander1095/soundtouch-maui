@@ -52,4 +52,9 @@ dotnet publish "$Root/src/SoundTouch.Maui/SoundTouchMaui.csproj" `
     -p:RuntimeIdentifier=iossimulator-arm64
 if ($LASTEXITCODE -ne 0) { Write-Host "`nPublish failed." -ForegroundColor Red; exit $LASTEXITCODE }
 
-Write-Host "`nOutput: src/SoundTouch.Maui/bin/Release/net10.0-ios/iossimulator-arm64/publish/" -ForegroundColor Green
+$AppPath = Get-ChildItem "$Root/src/SoundTouch.Maui/bin/Release/net10.0-ios/iossimulator-arm64/publish" -Filter "*.app" -Depth 1 -Directory | Select-Object -First 1 -ExpandProperty FullName
+
+Write-Host "`nApp ready: $AppPath" -ForegroundColor Green
+Write-Host ""
+Write-Host "To install on a booted simulator:"
+Write-Host "   xcrun simctl install booted `"$AppPath`""
