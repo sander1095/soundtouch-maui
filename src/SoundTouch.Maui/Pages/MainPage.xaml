@@ -2,6 +2,7 @@
 <ContentPage
   xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
   xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+  xmlns:controls="clr-namespace:SoundTouchMaui.Controls"
   xmlns:vm="clr-namespace:SoundTouchMaui.ViewModels"
   x:Class="SoundTouchMaui.Pages.MainPage"
   x:DataType="vm:MainViewModel"
@@ -81,694 +82,703 @@
     />
   </ContentPage.ToolbarItems>
 
-  <RefreshView
-    IsRefreshing="{Binding IsBusy, Mode=OneWay}"
-    AutomationId="MainRefreshView"
-    Command="{Binding RefreshCommand}"
-  >
-    <ScrollView AutomationId="MainScrollView">
-      <!-- Single page-level Grid. Code-behind swaps each card's
-                 Grid.Row / Column / ColumnSpan based on the page width
-                 so the same visual tree adapts from phone (single column)
-                 to tablet/desktop (two-column). -->
-      <Grid
-        x:Name="RootGrid"
-        Padding="20,20,20,32"
-        RowSpacing="14"
-        ColumnSpacing="14"
-        RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
-        HorizontalOptions="Center"
-        MaximumWidthRequest="1200"
-      >
-        <!-- HEADER: device identity + live-updates badge -->
-        <Border x:Name="HeaderCard" Style="{StaticResource Card}" Padding="20,16">
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14" RowDefinitions="Auto,Auto">
-            <VerticalStackLayout Grid.Row="0" Grid.Column="0" Spacing="2">
-              <Label Text="SPEAKER" Style="{StaticResource SectionEyebrow}" />
-              <Label
-                Text="{Binding DeviceName}"
-                FontSize="22"
-                FontAttributes="Bold"
-                LineBreakMode="TailTruncation"
-                TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F3FA}"
-                IsVisible="{Binding DeviceName, Converter={StaticResource StringNotEmptyConverter}}"
-              />
-              <Label
-                Text="Waiting for speaker…"
-                FontSize="22"
-                FontAttributes="Bold"
-                Opacity="0.55"
-                TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F3FA}"
-              >
-                <Label.Triggers>
-                  <DataTrigger
-                    TargetType="Label"
-                    Binding="{Binding DeviceName, Converter={StaticResource StringNotEmptyConverter}}"
-                    Value="True"
-                  >
-                    <Setter Property="IsVisible" Value="False" />
-                  </DataTrigger>
-                </Label.Triggers>
-              </Label>
-              <Label
-                Text="{Binding DeviceType}"
-                FontSize="12"
-                Opacity="0.7"
-                IsVisible="{Binding DeviceType, Converter={StaticResource StringNotEmptyConverter}}"
-              />
-              <Label
-                Text="{Binding BaseUrl}"
-                FontSize="11"
-                Opacity="0.55"
-                IsVisible="{Binding BaseUrl, Converter={StaticResource StringNotEmptyConverter}}"
-              />
-            </VerticalStackLayout>
-
-            <!-- Live-updates pill -->
-            <Border
-              Grid.Row="0"
-              Grid.Column="1"
-              StrokeShape="RoundRectangle 18"
-              StrokeThickness="0"
-              Padding="10,6"
-              VerticalOptions="Start"
-              HorizontalOptions="End"
-            >
-              <Border.Triggers>
-                <DataTrigger
-                  TargetType="Border"
-                  Binding="{Binding WebSocketConnected}"
-                  Value="True"
-                >
-                  <Setter
-                    Property="BackgroundColor"
-                    Value="{AppThemeBinding Light=#E6F6EC, Dark=#16331F}"
-                  />
-                </DataTrigger>
-                <DataTrigger
-                  TargetType="Border"
-                  Binding="{Binding WebSocketConnected}"
-                  Value="False"
-                >
-                  <Setter
-                    Property="BackgroundColor"
-                    Value="{AppThemeBinding Light=#FFF0E0, Dark=#3A2A14}"
-                  />
-                </DataTrigger>
-              </Border.Triggers>
-              <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="6" VerticalOptions="Center">
-                <Ellipse
-                  Grid.Column="0"
-                  WidthRequest="8"
-                  HeightRequest="8"
-                  VerticalOptions="Center"
-                >
-                  <Ellipse.Triggers>
-                    <DataTrigger
-                      TargetType="Ellipse"
-                      Binding="{Binding WebSocketConnected}"
-                      Value="True"
-                    >
-                      <Setter
-                        Property="Fill"
-                        Value="{AppThemeBinding Light=#16A34A, Dark=#4ADE80}"
-                      />
-                    </DataTrigger>
-                    <DataTrigger
-                      TargetType="Ellipse"
-                      Binding="{Binding WebSocketConnected}"
-                      Value="False"
-                    >
-                      <Setter
-                        Property="Fill"
-                        Value="{AppThemeBinding Light=#D97706, Dark=#FBBF24}"
-                      />
-                    </DataTrigger>
-                  </Ellipse.Triggers>
-                </Ellipse>
+  <!-- Root grid exists purely to host the volume overlay on top -->
+  <Grid>
+    <RefreshView
+      IsRefreshing="{Binding IsBusy, Mode=OneWay}"
+      AutomationId="MainRefreshView"
+      Command="{Binding RefreshCommand}"
+    >
+      <ScrollView AutomationId="MainScrollView">
+        <!-- Single page-level Grid. Code-behind swaps each card's
+                   Grid.Row / Column / ColumnSpan based on the page width
+                   so the same visual tree adapts from phone (single column)
+                   to tablet/desktop (two-column). -->
+        <Grid
+          x:Name="RootGrid"
+          Padding="20,20,20,32"
+          RowSpacing="14"
+          ColumnSpacing="14"
+          RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
+          HorizontalOptions="Center"
+          MaximumWidthRequest="1200"
+        >
+          <!-- HEADER: device identity + live-updates badge -->
+          <Border x:Name="HeaderCard" Style="{StaticResource Card}" Padding="20,16">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14" RowDefinitions="Auto,Auto">
+              <VerticalStackLayout Grid.Row="0" Grid.Column="0" Spacing="2">
+                <Label Text="SPEAKER" Style="{StaticResource SectionEyebrow}" />
                 <Label
-                  Grid.Column="1"
-                  AutomationId="MainLiveStatusLabel"
-                  Text="{Binding LiveStatusLabel}"
-                  FontSize="11"
+                  Text="{Binding DeviceName}"
+                  FontSize="22"
                   FontAttributes="Bold"
-                  VerticalOptions="Center"
+                  LineBreakMode="TailTruncation"
+                  TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F3FA}"
+                  IsVisible="{Binding DeviceName, Converter={StaticResource StringNotEmptyConverter}}"
+                />
+                <Label
+                  Text="Waiting for speaker…"
+                  FontSize="22"
+                  FontAttributes="Bold"
+                  Opacity="0.55"
+                  TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F3FA}"
                 >
                   <Label.Triggers>
                     <DataTrigger
                       TargetType="Label"
-                      Binding="{Binding WebSocketConnected}"
+                      Binding="{Binding DeviceName, Converter={StaticResource StringNotEmptyConverter}}"
                       Value="True"
                     >
-                      <Setter
-                        Property="TextColor"
-                        Value="{AppThemeBinding Light=#0F5132, Dark=#A3E9B8}"
-                      />
-                    </DataTrigger>
-                    <DataTrigger
-                      TargetType="Label"
-                      Binding="{Binding WebSocketConnected}"
-                      Value="False"
-                    >
-                      <Setter
-                        Property="TextColor"
-                        Value="{AppThemeBinding Light=#8A4500, Dark=#FCD9A8}"
-                      />
+                      <Setter Property="IsVisible" Value="False" />
                     </DataTrigger>
                   </Label.Triggers>
                 </Label>
-              </Grid>
-            </Border>
-
-            <!-- Connection status (refresh status / timestamps) -->
-            <Grid
-              Grid.Row="1"
-              Grid.Column="0"
-              Grid.ColumnSpan="2"
-              ColumnDefinitions="Auto,*"
-              ColumnSpacing="6"
-              Margin="0,10,0,0"
-            >
-              <ActivityIndicator
-                Grid.Column="0"
-                AutomationId="MainBusyIndicator"
-                IsRunning="{Binding IsBusy}"
-                IsVisible="{Binding IsBusy}"
-                HeightRequest="14"
-                WidthRequest="14"
-                VerticalOptions="Center"
-              />
-              <Label
-                Grid.Column="1"
-                Text="{Binding StatusLabel}"
-                FontSize="12"
-                Opacity="0.7"
-                VerticalOptions="Center"
-              />
-            </Grid>
-          </Grid>
-        </Border>
-
-        <!-- ERROR BANNER — dismissible -->
-        <Border
-          x:Name="ErrorCard"
-          StrokeShape="RoundRectangle 12"
-          StrokeThickness="1"
-          Stroke="{AppThemeBinding Light=#F1B4B4, Dark=#5A2A2A}"
-          BackgroundColor="{AppThemeBinding Light=#FDECEC, Dark=#3A1F1F}"
-          Padding="14,10"
-          IsVisible="{Binding ErrorMessage, Converter={StaticResource StringNotEmptyConverter}}"
-        >
-          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-            <Label
-              Grid.Column="0"
-              Text="⚠"
-              FontSize="16"
-              VerticalOptions="Center"
-              TextColor="{AppThemeBinding Light=#A12029, Dark=#F88}"
-            />
-            <Label
-              Grid.Column="1"
-              Text="{Binding ErrorMessage}"
-              FontSize="13"
-              LineBreakMode="WordWrap"
-              VerticalOptions="Center"
-              TextColor="{AppThemeBinding Light=#7A1B22, Dark=#F88}"
-            />
-            <Button
-              Grid.Column="2"
-              AutomationId="MainDismissErrorButton"
-              Text="✕"
-              Command="{Binding DismissErrorCommand}"
-              WidthRequest="34"
-              HeightRequest="34"
-              Padding="0"
-              FontSize="14"
-              CornerRadius="17"
-              BackgroundColor="Transparent"
-              TextColor="{AppThemeBinding Light=#A12029, Dark=#F88}"
-              BorderWidth="0"
-              VerticalOptions="Center"
-            />
-          </Grid>
-        </Border>
-
-        <!-- INVALID_SOURCE recovery banner -->
-        <Border
-          x:Name="FixBannerCard"
-          StrokeShape="RoundRectangle 12"
-          StrokeThickness="1"
-          Stroke="{AppThemeBinding Light=#F1B4B4, Dark=#5A2A2A}"
-          BackgroundColor="{AppThemeBinding Light=#FDECEC, Dark=#3A1F1F}"
-          Padding="14,10"
-          IsVisible="{Binding InvalidSourceDetected}"
-        >
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-            <Label
-              Grid.Column="0"
-              Text="Speaker is stuck (INVALID_SOURCE)."
-              FontSize="13"
-              VerticalOptions="Center"
-              TextColor="{AppThemeBinding Light=#7A1B22, Dark=#F88}"
-            />
-            <Button
-              Grid.Column="1"
-              AutomationId="MainFixSpeakerButton"
-              Text="Fix"
-              Command="{Binding FixSpeakerCommand}"
-              HeightRequest="36"
-              Padding="14,0"
-              FontSize="12"
-              FontAttributes="Bold"
-              CornerRadius="18"
-              BackgroundColor="{AppThemeBinding Light=#A12029, Dark=#F88}"
-              TextColor="{AppThemeBinding Light=White, Dark=#1A1A1A}"
-              BorderWidth="0"
-              VerticalOptions="Center"
-              SemanticProperties.Description="Recover the speaker from INVALID_SOURCE"
-            />
-          </Grid>
-        </Border>
-
-        <!-- NOW PLAYING (hero) -->
-        <Border x:Name="NowPlayingCard" Style="{StaticResource Card}" VerticalOptions="Fill">
-          <VerticalStackLayout Spacing="14">
-            <Label Text="NOW PLAYING" Style="{StaticResource SectionEyebrow}" />
-
-            <!-- Active content -->
-            <Grid
-              ColumnDefinitions="Auto,*"
-              ColumnSpacing="18"
-              IsVisible="{Binding IsStandby, Converter={StaticResource InvertedBoolConverter}}"
-            >
-              <!-- Artwork — real cover when available, radio emoji fallback otherwise -->
-              <Border
-                Grid.Column="0"
-                StrokeShape="RoundRectangle 12"
-                StrokeThickness="0"
-                BackgroundColor="{AppThemeBinding Light=#F1F2F8, Dark=#262839}"
-                WidthRequest="140"
-                HeightRequest="140"
-                VerticalOptions="Start"
-              >
-                <Grid>
-                  <Label
-                    Text="📻"
-                    FontSize="56"
-                    HorizontalOptions="Center"
-                    VerticalOptions="Center"
-                    Opacity="0.55"
-                    IsVisible="{Binding ArtUrl, Converter={StaticResource NowPlayingArtVisibleConverter}, ConverterParameter=Invert}"
-                  />
-                  <Image
-                    Source="{Binding ArtUrl}"
-                    Aspect="AspectFill"
-                    IsVisible="{Binding ArtUrl, Converter={StaticResource NowPlayingArtVisibleConverter}}"
-                  />
-                </Grid>
-              </Border>
-
-              <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Start">
                 <Label
-                  Text="{Binding Source}"
-                  FontSize="11"
-                  FontAttributes="Bold"
-                  CharacterSpacing="1.0"
-                  TextColor="{AppThemeBinding Light=#0055AA, Dark=#8AB8FF}"
-                  IsVisible="{Binding Source, Converter={StaticResource StringNotEmptyConverter}}"
-                />
-                <Label
-                  Text="{Binding StationName}"
-                  FontSize="20"
-                  FontAttributes="Bold"
-                  LineBreakMode="WordWrap"
-                  MaxLines="2"
-                  IsVisible="{Binding StationName, Converter={StaticResource StringNotEmptyConverter}}"
-                />
-                <Label
-                  Text="{Binding Track}"
-                  FontSize="16"
-                  FontAttributes="Bold"
-                  LineBreakMode="TailTruncation"
-                  IsVisible="{Binding Track, Converter={StaticResource StringNotEmptyConverter}}"
-                />
-                <Label
-                  Text="{Binding Artist}"
-                  FontSize="14"
-                  Opacity="0.85"
-                  LineBreakMode="TailTruncation"
-                  IsVisible="{Binding Artist, Converter={StaticResource StringNotEmptyConverter}}"
-                />
-                <Label
-                  Text="{Binding Album}"
+                  Text="{Binding DeviceType}"
                   FontSize="12"
-                  Opacity="0.6"
-                  LineBreakMode="TailTruncation"
-                  IsVisible="{Binding Album, Converter={StaticResource StringNotEmptyConverter}}"
+                  Opacity="0.7"
+                  IsVisible="{Binding DeviceType, Converter={StaticResource StringNotEmptyConverter}}"
                 />
                 <Label
-                  Text="{Binding Description}"
-                  FontSize="12"
-                  Opacity="0.6"
-                  LineBreakMode="WordWrap"
-                  MaxLines="2"
-                  IsVisible="{Binding Description, Converter={StaticResource StringNotEmptyConverter}}"
-                />
-                <Label
-                  Text="{Binding PlayStatus}"
+                  Text="{Binding BaseUrl}"
                   FontSize="11"
                   Opacity="0.55"
-                  Margin="0,4,0,0"
-                  IsVisible="{Binding PlayStatus, Converter={StaticResource StringNotEmptyConverter}}"
+                  IsVisible="{Binding BaseUrl, Converter={StaticResource StringNotEmptyConverter}}"
                 />
               </VerticalStackLayout>
-            </Grid>
 
-            <!-- Standby empty state -->
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="18" IsVisible="{Binding IsStandby}">
+              <!-- Live-updates pill -->
               <Border
-                Grid.Column="0"
-                StrokeShape="RoundRectangle 12"
-                StrokeThickness="0"
-                BackgroundColor="{AppThemeBinding Light=#F1F2F8, Dark=#262839}"
-                WidthRequest="140"
-                HeightRequest="140"
-                VerticalOptions="Start"
-              >
-                <Label
-                  Text="🌙"
-                  FontSize="48"
-                  HorizontalOptions="Center"
-                  VerticalOptions="Center"
-                  Opacity="0.7"
-                />
-              </Border>
-              <VerticalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Start">
-                <Label Text="Speaker is asleep" FontSize="20" FontAttributes="Bold" />
-                <Label
-                  Text="Tap Turn on to wake it. Your presets stay ready."
-                  Style="{StaticResource MutedHint}"
-                />
-              </VerticalStackLayout>
-            </Grid>
-
-            <!-- Save preset CTA -->
-            <Button
-              AutomationId="MainSavePresetButton"
-              Text="☆  Save as preset…"
-              FontSize="13"
-              HeightRequest="40"
-              HorizontalOptions="Start"
-              Padding="16,0"
-              Margin="0,4,0,0"
-              CornerRadius="20"
-              BackgroundColor="{AppThemeBinding Light=#0055AA, Dark=#1B6BD9}"
-              TextColor="White"
-              IsVisible="{Binding CanSavePreset}"
-              Command="{Binding SaveAsPresetCommand}"
-              SemanticProperties.Description="Save as preset"
-              SemanticProperties.Hint="Saves the currently playing item to one of the six preset slots"
-            />
-          </VerticalStackLayout>
-        </Border>
-
-        <!-- PLAYER controls (Transport + Volume + Bass combined) -->
-        <Border x:Name="PlayerCard" Style="{StaticResource Card}" VerticalOptions="Fill">
-          <VerticalStackLayout Spacing="18">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-              <Label
-                Grid.Column="0"
-                Text="PLAYBACK"
-                Style="{StaticResource SectionEyebrow}"
-                VerticalOptions="Center"
-              />
-              <Border
+                Grid.Row="0"
                 Grid.Column="1"
-                StrokeShape="RoundRectangle 10"
+                StrokeShape="RoundRectangle 18"
                 StrokeThickness="0"
-                Padding="8,3"
+                Padding="10,6"
+                VerticalOptions="Start"
+                HorizontalOptions="End"
               >
                 <Border.Triggers>
-                  <DataTrigger TargetType="Border" Binding="{Binding IsStandby}" Value="True">
-                    <Setter
-                      Property="BackgroundColor"
-                      Value="{AppThemeBinding Light=#E7F2FF, Dark=#1F3857}"
-                    />
-                  </DataTrigger>
-                  <DataTrigger TargetType="Border" Binding="{Binding IsStandby}" Value="False">
+                  <DataTrigger
+                    TargetType="Border"
+                    Binding="{Binding WebSocketConnected}"
+                    Value="True"
+                  >
                     <Setter
                       Property="BackgroundColor"
                       Value="{AppThemeBinding Light=#E6F6EC, Dark=#16331F}"
                     />
                   </DataTrigger>
+                  <DataTrigger
+                    TargetType="Border"
+                    Binding="{Binding WebSocketConnected}"
+                    Value="False"
+                  >
+                    <Setter
+                      Property="BackgroundColor"
+                      Value="{AppThemeBinding Light=#FFF0E0, Dark=#3A2A14}"
+                    />
+                  </DataTrigger>
                 </Border.Triggers>
-                <Label
-                  AutomationId="MainPowerStateLabel"
-                  FontSize="10.5"
-                  FontAttributes="Bold"
-                  CharacterSpacing="1.0"
-                  VerticalOptions="Center"
-                >
-                  <Label.Triggers>
-                    <DataTrigger TargetType="Label" Binding="{Binding IsStandby}" Value="True">
-                      <Setter Property="Text" Value="STANDBY" />
-                      <Setter
-                        Property="TextColor"
-                        Value="{AppThemeBinding Light=#0055AA, Dark=#8FC4FF}"
-                      />
-                    </DataTrigger>
-                    <DataTrigger TargetType="Label" Binding="{Binding IsStandby}" Value="False">
-                      <Setter Property="Text" Value="READY" />
-                      <Setter
-                        Property="TextColor"
-                        Value="{AppThemeBinding Light=#1B7F3B, Dark=#8FE7AA}"
-                      />
-                    </DataTrigger>
-                  </Label.Triggers>
-                </Label>
+                <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="6" VerticalOptions="Center">
+                  <Ellipse
+                    Grid.Column="0"
+                    WidthRequest="8"
+                    HeightRequest="8"
+                    VerticalOptions="Center"
+                  >
+                    <Ellipse.Triggers>
+                      <DataTrigger
+                        TargetType="Ellipse"
+                        Binding="{Binding WebSocketConnected}"
+                        Value="True"
+                      >
+                        <Setter
+                          Property="Fill"
+                          Value="{AppThemeBinding Light=#16A34A, Dark=#4ADE80}"
+                        />
+                      </DataTrigger>
+                      <DataTrigger
+                        TargetType="Ellipse"
+                        Binding="{Binding WebSocketConnected}"
+                        Value="False"
+                      >
+                        <Setter
+                          Property="Fill"
+                          Value="{AppThemeBinding Light=#D97706, Dark=#FBBF24}"
+                        />
+                      </DataTrigger>
+                    </Ellipse.Triggers>
+                  </Ellipse>
+                  <Label
+                    Grid.Column="1"
+                    AutomationId="MainLiveStatusLabel"
+                    Text="{Binding LiveStatusLabel}"
+                    FontSize="11"
+                    FontAttributes="Bold"
+                    VerticalOptions="Center"
+                  >
+                    <Label.Triggers>
+                      <DataTrigger
+                        TargetType="Label"
+                        Binding="{Binding WebSocketConnected}"
+                        Value="True"
+                      >
+                        <Setter
+                          Property="TextColor"
+                          Value="{AppThemeBinding Light=#0F5132, Dark=#A3E9B8}"
+                        />
+                      </DataTrigger>
+                      <DataTrigger
+                        TargetType="Label"
+                        Binding="{Binding WebSocketConnected}"
+                        Value="False"
+                      >
+                        <Setter
+                          Property="TextColor"
+                          Value="{AppThemeBinding Light=#8A4500, Dark=#FCD9A8}"
+                        />
+                      </DataTrigger>
+                    </Label.Triggers>
+                  </Label>
+                </Grid>
               </Border>
-            </Grid>
 
-            <!-- Transport row -->
-            <Grid ColumnDefinitions="2*,*" ColumnSpacing="10">
-              <Button
+              <!-- Connection status (refresh status / timestamps) -->
+              <Grid
+                Grid.Row="1"
                 Grid.Column="0"
-                AutomationId="MainPlayPauseButton"
-                Text="⏯  Play / Pause"
+                Grid.ColumnSpan="2"
+                ColumnDefinitions="Auto,*"
+                ColumnSpacing="6"
+                Margin="0,10,0,0"
+              >
+                <ActivityIndicator
+                  Grid.Column="0"
+                  AutomationId="MainBusyIndicator"
+                  IsRunning="{Binding IsBusy}"
+                  IsVisible="{Binding IsBusy}"
+                  HeightRequest="14"
+                  WidthRequest="14"
+                  VerticalOptions="Center"
+                />
+                <Label
+                  Grid.Column="1"
+                  Text="{Binding StatusLabel}"
+                  FontSize="12"
+                  Opacity="0.7"
+                  VerticalOptions="Center"
+                />
+              </Grid>
+            </Grid>
+          </Border>
+
+          <!-- ERROR BANNER — dismissible -->
+          <Border
+            x:Name="ErrorCard"
+            StrokeShape="RoundRectangle 12"
+            StrokeThickness="1"
+            Stroke="{AppThemeBinding Light=#F1B4B4, Dark=#5A2A2A}"
+            BackgroundColor="{AppThemeBinding Light=#FDECEC, Dark=#3A1F1F}"
+            Padding="14,10"
+            IsVisible="{Binding ErrorMessage, Converter={StaticResource StringNotEmptyConverter}}"
+          >
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+              <Label
+                Grid.Column="0"
+                Text="⚠"
                 FontSize="16"
+                VerticalOptions="Center"
+                TextColor="{AppThemeBinding Light=#A12029, Dark=#F88}"
+              />
+              <Label
+                Grid.Column="1"
+                Text="{Binding ErrorMessage}"
+                FontSize="13"
+                LineBreakMode="WordWrap"
+                VerticalOptions="Center"
+                TextColor="{AppThemeBinding Light=#7A1B22, Dark=#F88}"
+              />
+              <Button
+                Grid.Column="2"
+                AutomationId="MainDismissErrorButton"
+                Text="✕"
+                Command="{Binding DismissErrorCommand}"
+                WidthRequest="34"
+                HeightRequest="34"
+                Padding="0"
+                FontSize="14"
+                CornerRadius="17"
+                BackgroundColor="Transparent"
+                TextColor="{AppThemeBinding Light=#A12029, Dark=#F88}"
+                BorderWidth="0"
+                VerticalOptions="Center"
+              />
+            </Grid>
+          </Border>
+
+          <!-- INVALID_SOURCE recovery banner -->
+          <Border
+            x:Name="FixBannerCard"
+            StrokeShape="RoundRectangle 12"
+            StrokeThickness="1"
+            Stroke="{AppThemeBinding Light=#F1B4B4, Dark=#5A2A2A}"
+            BackgroundColor="{AppThemeBinding Light=#FDECEC, Dark=#3A1F1F}"
+            Padding="14,10"
+            IsVisible="{Binding InvalidSourceDetected}"
+          >
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+              <Label
+                Grid.Column="0"
+                Text="Speaker is stuck (INVALID_SOURCE)."
+                FontSize="13"
+                VerticalOptions="Center"
+                TextColor="{AppThemeBinding Light=#7A1B22, Dark=#F88}"
+              />
+              <Button
+                Grid.Column="1"
+                AutomationId="MainFixSpeakerButton"
+                Text="Fix"
+                Command="{Binding FixSpeakerCommand}"
+                HeightRequest="36"
+                Padding="14,0"
+                FontSize="12"
                 FontAttributes="Bold"
-                Command="{Binding PlayPauseCommand}"
-                HeightRequest="56"
-                CornerRadius="14"
-                HorizontalOptions="Fill"
+                CornerRadius="18"
+                BackgroundColor="{AppThemeBinding Light=#A12029, Dark=#F88}"
+                TextColor="{AppThemeBinding Light=White, Dark=#1A1A1A}"
+                BorderWidth="0"
+                VerticalOptions="Center"
+                SemanticProperties.Description="Recover the speaker from INVALID_SOURCE"
+              />
+            </Grid>
+          </Border>
+
+          <!-- NOW PLAYING (hero) -->
+          <Border x:Name="NowPlayingCard" Style="{StaticResource Card}" VerticalOptions="Fill">
+            <VerticalStackLayout Spacing="14">
+              <Label Text="NOW PLAYING" Style="{StaticResource SectionEyebrow}" />
+
+              <!-- Active content -->
+              <Grid
+                ColumnDefinitions="Auto,*"
+                ColumnSpacing="18"
+                IsVisible="{Binding IsStandby, Converter={StaticResource InvertedBoolConverter}}"
+              >
+                <!-- Artwork — real cover when available, radio emoji fallback otherwise -->
+                <Border
+                  Grid.Column="0"
+                  StrokeShape="RoundRectangle 12"
+                  StrokeThickness="0"
+                  BackgroundColor="{AppThemeBinding Light=#F1F2F8, Dark=#262839}"
+                  WidthRequest="140"
+                  HeightRequest="140"
+                  VerticalOptions="Start"
+                >
+                  <Grid>
+                    <Label
+                      Text="📻"
+                      FontSize="56"
+                      HorizontalOptions="Center"
+                      VerticalOptions="Center"
+                      Opacity="0.55"
+                      IsVisible="{Binding ArtUrl, Converter={StaticResource NowPlayingArtVisibleConverter}, ConverterParameter=Invert}"
+                    />
+                    <Image
+                      Source="{Binding ArtUrl}"
+                      Aspect="AspectFill"
+                      IsVisible="{Binding ArtUrl, Converter={StaticResource NowPlayingArtVisibleConverter}}"
+                    />
+                  </Grid>
+                </Border>
+
+                <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Start">
+                  <Label
+                    Text="{Binding Source}"
+                    FontSize="11"
+                    FontAttributes="Bold"
+                    CharacterSpacing="1.0"
+                    TextColor="{AppThemeBinding Light=#0055AA, Dark=#8AB8FF}"
+                    IsVisible="{Binding Source, Converter={StaticResource StringNotEmptyConverter}}"
+                  />
+                  <Label
+                    Text="{Binding StationName}"
+                    FontSize="20"
+                    FontAttributes="Bold"
+                    LineBreakMode="WordWrap"
+                    MaxLines="2"
+                    IsVisible="{Binding StationName, Converter={StaticResource StringNotEmptyConverter}}"
+                  />
+                  <Label
+                    Text="{Binding Track}"
+                    FontSize="16"
+                    FontAttributes="Bold"
+                    LineBreakMode="TailTruncation"
+                    IsVisible="{Binding Track, Converter={StaticResource StringNotEmptyConverter}}"
+                  />
+                  <Label
+                    Text="{Binding Artist}"
+                    FontSize="14"
+                    Opacity="0.85"
+                    LineBreakMode="TailTruncation"
+                    IsVisible="{Binding Artist, Converter={StaticResource StringNotEmptyConverter}}"
+                  />
+                  <Label
+                    Text="{Binding Album}"
+                    FontSize="12"
+                    Opacity="0.6"
+                    LineBreakMode="TailTruncation"
+                    IsVisible="{Binding Album, Converter={StaticResource StringNotEmptyConverter}}"
+                  />
+                  <Label
+                    Text="{Binding Description}"
+                    FontSize="12"
+                    Opacity="0.6"
+                    LineBreakMode="WordWrap"
+                    MaxLines="2"
+                    IsVisible="{Binding Description, Converter={StaticResource StringNotEmptyConverter}}"
+                  />
+                  <Label
+                    Text="{Binding PlayStatus}"
+                    FontSize="11"
+                    Opacity="0.55"
+                    Margin="0,4,0,0"
+                    IsVisible="{Binding PlayStatus, Converter={StaticResource StringNotEmptyConverter}}"
+                  />
+                </VerticalStackLayout>
+              </Grid>
+
+              <!-- Standby empty state -->
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="18" IsVisible="{Binding IsStandby}">
+                <Border
+                  Grid.Column="0"
+                  StrokeShape="RoundRectangle 12"
+                  StrokeThickness="0"
+                  BackgroundColor="{AppThemeBinding Light=#F1F2F8, Dark=#262839}"
+                  WidthRequest="140"
+                  HeightRequest="140"
+                  VerticalOptions="Start"
+                >
+                  <Label
+                    Text="🌙"
+                    FontSize="48"
+                    HorizontalOptions="Center"
+                    VerticalOptions="Center"
+                    Opacity="0.7"
+                  />
+                </Border>
+                <VerticalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Start">
+                  <Label Text="Speaker is asleep" FontSize="20" FontAttributes="Bold" />
+                  <Label
+                    Text="Tap Turn on to wake it. Your presets stay ready."
+                    Style="{StaticResource MutedHint}"
+                  />
+                </VerticalStackLayout>
+              </Grid>
+
+              <!-- Save preset CTA -->
+              <Button
+                AutomationId="MainSavePresetButton"
+                Text="☆  Save as preset…"
+                FontSize="13"
+                HeightRequest="40"
+                HorizontalOptions="Start"
                 Padding="16,0"
+                Margin="0,4,0,0"
+                CornerRadius="20"
                 BackgroundColor="{AppThemeBinding Light=#0055AA, Dark=#1B6BD9}"
                 TextColor="White"
-                SemanticProperties.Description="Play or pause"
+                IsVisible="{Binding CanSavePreset}"
+                Command="{Binding SaveAsPresetCommand}"
+                SemanticProperties.Description="Save as preset"
+                SemanticProperties.Hint="Saves the currently playing item to one of the six preset slots"
               />
-              <Button
-                Grid.Column="1"
-                AutomationId="MainPowerButton"
-                FontSize="14"
-                FontAttributes="Bold"
-                Command="{Binding PowerCommand}"
-                HeightRequest="56"
-                CornerRadius="14"
-                HorizontalOptions="Fill"
-                Padding="14,0"
-                BorderWidth="1"
-                SemanticProperties.Description="Speaker power"
-                SemanticProperties.Hint="Toggles standby so you can turn the speaker off and back on"
-              >
-                <Button.Triggers>
-                  <DataTrigger TargetType="Button" Binding="{Binding IsStandby}" Value="True">
-                    <Setter Property="Text" Value="Turn on" />
-                    <Setter
-                      Property="BackgroundColor"
-                      Value="{AppThemeBinding Light=#E7F2FF, Dark=#1F3857}"
-                    />
-                    <Setter
-                      Property="TextColor"
-                      Value="{AppThemeBinding Light=#0055AA, Dark=#CDE7FF}"
-                    />
-                    <Setter
-                      Property="BorderColor"
-                      Value="{AppThemeBinding Light=#9DC4EE, Dark=#4B79A8}"
-                    />
-                  </DataTrigger>
-                  <DataTrigger TargetType="Button" Binding="{Binding IsStandby}" Value="False">
-                    <Setter Property="Text" Value="Turn off" />
-                    <Setter
-                      Property="BackgroundColor"
-                      Value="{AppThemeBinding Light=#FDECEF, Dark=#4A2530}"
-                    />
-                    <Setter
-                      Property="TextColor"
-                      Value="{AppThemeBinding Light=#A62042, Dark=#FFCAD5}"
-                    />
-                    <Setter
-                      Property="BorderColor"
-                      Value="{AppThemeBinding Light=#F1B8C5, Dark=#8B495C}"
-                    />
-                  </DataTrigger>
-                </Button.Triggers>
-              </Button>
-            </Grid>
+            </VerticalStackLayout>
+          </Border>
 
-            <BoxView
-              HeightRequest="1"
-              Opacity="0.15"
-              BackgroundColor="{AppThemeBinding Light=#6B7280, Dark=#8A93AA}"
-            />
-
-            <!-- Volume row -->
-            <VerticalStackLayout Spacing="8">
-              <Grid ColumnDefinitions="*,Auto">
-                <Label Grid.Column="0" Text="Volume" Style="{StaticResource SectionTitle}" />
+          <!-- PLAYER controls (Transport + Volume + Bass combined) -->
+          <Border x:Name="PlayerCard" Style="{StaticResource Card}" VerticalOptions="Fill">
+            <VerticalStackLayout Spacing="18">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                 <Label
-                  Grid.Column="1"
-                  Text="{Binding VolumeLevel, StringFormat='{0}'}"
-                  FontSize="18"
-                  FontAttributes="Bold"
-                  TextColor="{AppThemeBinding Light=#0055AA, Dark=#8AB8FF}"
+                  Grid.Column="0"
+                  Text="PLAYBACK"
+                  Style="{StaticResource SectionEyebrow}"
+                  VerticalOptions="Center"
                 />
+                <Border
+                  Grid.Column="1"
+                  StrokeShape="RoundRectangle 10"
+                  StrokeThickness="0"
+                  Padding="8,3"
+                >
+                  <Border.Triggers>
+                    <DataTrigger TargetType="Border" Binding="{Binding IsStandby}" Value="True">
+                      <Setter
+                        Property="BackgroundColor"
+                        Value="{AppThemeBinding Light=#E7F2FF, Dark=#1F3857}"
+                      />
+                    </DataTrigger>
+                    <DataTrigger TargetType="Border" Binding="{Binding IsStandby}" Value="False">
+                      <Setter
+                        Property="BackgroundColor"
+                        Value="{AppThemeBinding Light=#E6F6EC, Dark=#16331F}"
+                      />
+                    </DataTrigger>
+                  </Border.Triggers>
+                  <Label
+                    AutomationId="MainPowerStateLabel"
+                    FontSize="10.5"
+                    FontAttributes="Bold"
+                    CharacterSpacing="1.0"
+                    VerticalOptions="Center"
+                  >
+                    <Label.Triggers>
+                      <DataTrigger TargetType="Label" Binding="{Binding IsStandby}" Value="True">
+                        <Setter Property="Text" Value="STANDBY" />
+                        <Setter
+                          Property="TextColor"
+                          Value="{AppThemeBinding Light=#0055AA, Dark=#8FC4FF}"
+                        />
+                      </DataTrigger>
+                      <DataTrigger TargetType="Label" Binding="{Binding IsStandby}" Value="False">
+                        <Setter Property="Text" Value="READY" />
+                        <Setter
+                          Property="TextColor"
+                          Value="{AppThemeBinding Light=#1B7F3B, Dark=#8FE7AA}"
+                        />
+                      </DataTrigger>
+                    </Label.Triggers>
+                  </Label>
+                </Border>
               </Grid>
-              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+
+              <!-- Transport row -->
+              <Grid ColumnDefinitions="2*,*" ColumnSpacing="10">
                 <Button
                   Grid.Column="0"
-                  AutomationId="MainVolumeDownButton"
-                  Text="−"
-                  Command="{Binding VolumeDownCommand}"
-                  Style="{StaticResource StepperButton}"
-                  SemanticProperties.Description="Volume down"
-                />
-                <Slider
-                  Grid.Column="1"
-                  AutomationId="MainVolumeSlider"
-                  Minimum="0"
-                  Maximum="100"
-                  Value="{Binding VolumeLevel}"
-                  x:Name="VolumeSlider"
-                  DragCompleted="OnVolumeDragCompleted"
-                  VerticalOptions="Center"
-                  SemanticProperties.Description="Volume"
-                  SemanticProperties.Hint="Speaker volume, 0 to 100"
+                  AutomationId="MainPlayPauseButton"
+                  Text="⏯  Play / Pause"
+                  FontSize="16"
+                  FontAttributes="Bold"
+                  Command="{Binding PlayPauseCommand}"
+                  HeightRequest="56"
+                  CornerRadius="14"
+                  HorizontalOptions="Fill"
+                  Padding="16,0"
+                  BackgroundColor="{AppThemeBinding Light=#0055AA, Dark=#1B6BD9}"
+                  TextColor="White"
+                  SemanticProperties.Description="Play or pause"
                 />
                 <Button
-                  Grid.Column="2"
-                  AutomationId="MainVolumeUpButton"
-                  Text="+"
-                  Command="{Binding VolumeUpCommand}"
-                  Style="{StaticResource StepperButton}"
-                  SemanticProperties.Description="Volume up"
+                  Grid.Column="1"
+                  AutomationId="MainPowerButton"
+                  FontSize="14"
+                  FontAttributes="Bold"
+                  Command="{Binding PowerCommand}"
+                  HeightRequest="56"
+                  CornerRadius="14"
+                  HorizontalOptions="Fill"
+                  Padding="14,0"
+                  BorderWidth="1"
+                  SemanticProperties.Description="Speaker power"
+                  SemanticProperties.Hint="Toggles standby so you can turn the speaker off and back on"
+                >
+                  <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsStandby}" Value="True">
+                      <Setter Property="Text" Value="Turn on" />
+                      <Setter
+                        Property="BackgroundColor"
+                        Value="{AppThemeBinding Light=#E7F2FF, Dark=#1F3857}"
+                      />
+                      <Setter
+                        Property="TextColor"
+                        Value="{AppThemeBinding Light=#0055AA, Dark=#CDE7FF}"
+                      />
+                      <Setter
+                        Property="BorderColor"
+                        Value="{AppThemeBinding Light=#9DC4EE, Dark=#4B79A8}"
+                      />
+                    </DataTrigger>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsStandby}" Value="False">
+                      <Setter Property="Text" Value="Turn off" />
+                      <Setter
+                        Property="BackgroundColor"
+                        Value="{AppThemeBinding Light=#FDECEF, Dark=#4A2530}"
+                      />
+                      <Setter
+                        Property="TextColor"
+                        Value="{AppThemeBinding Light=#A62042, Dark=#FFCAD5}"
+                      />
+                      <Setter
+                        Property="BorderColor"
+                        Value="{AppThemeBinding Light=#F1B8C5, Dark=#8B495C}"
+                      />
+                    </DataTrigger>
+                  </Button.Triggers>
+                </Button>
+              </Grid>
+
+              <BoxView
+                HeightRequest="1"
+                Opacity="0.15"
+                BackgroundColor="{AppThemeBinding Light=#6B7280, Dark=#8A93AA}"
+              />
+
+              <!-- Volume row -->
+              <VerticalStackLayout Spacing="8">
+                <Grid ColumnDefinitions="*,Auto">
+                  <Label Grid.Column="0" Text="Volume" Style="{StaticResource SectionTitle}" />
+                  <Label
+                    Grid.Column="1"
+                    Text="{Binding VolumeLevel, StringFormat='{0}'}"
+                    FontSize="18"
+                    FontAttributes="Bold"
+                    TextColor="{AppThemeBinding Light=#0055AA, Dark=#8AB8FF}"
+                  />
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                  <Button
+                    Grid.Column="0"
+                    AutomationId="MainVolumeDownButton"
+                    Text="−"
+                    Command="{Binding VolumeDownCommand}"
+                    Style="{StaticResource StepperButton}"
+                    SemanticProperties.Description="Volume down"
+                  />
+                  <Slider
+                    Grid.Column="1"
+                    AutomationId="MainVolumeSlider"
+                    Minimum="0"
+                    Maximum="100"
+                    Value="{Binding VolumeLevel}"
+                    x:Name="VolumeSlider"
+                    DragCompleted="OnVolumeDragCompleted"
+                    VerticalOptions="Center"
+                    SemanticProperties.Description="Volume"
+                    SemanticProperties.Hint="Speaker volume, 0 to 100"
+                  />
+                  <Button
+                    Grid.Column="2"
+                    AutomationId="MainVolumeUpButton"
+                    Text="+"
+                    Command="{Binding VolumeUpCommand}"
+                    Style="{StaticResource StepperButton}"
+                    SemanticProperties.Description="Volume up"
+                  />
+                </Grid>
+              </VerticalStackLayout>
+            </VerticalStackLayout>
+          </Border>
+
+          <!-- PRESETS — uniform 3-column grid -->
+          <Border x:Name="PresetsCard" Style="{StaticResource Card}">
+            <VerticalStackLayout Spacing="14">
+              <Grid ColumnDefinitions="*,Auto">
+                <Label
+                  Grid.Column="0"
+                  Text="PRESETS"
+                  Style="{StaticResource SectionEyebrow}"
+                  VerticalOptions="Center"
+                />
+                <Label
+                  Grid.Column="1"
+                  Text="Tap to play · Save from Now Playing"
+                  FontSize="11"
+                  Opacity="0.55"
+                  VerticalOptions="Center"
+                  HorizontalTextAlignment="End"
                 />
               </Grid>
-            </VerticalStackLayout>
-          </VerticalStackLayout>
-        </Border>
-
-        <!-- PRESETS — uniform 3-column grid -->
-        <Border x:Name="PresetsCard" Style="{StaticResource Card}">
-          <VerticalStackLayout Spacing="14">
-            <Grid ColumnDefinitions="*,Auto">
-              <Label
-                Grid.Column="0"
-                Text="PRESETS"
-                Style="{StaticResource SectionEyebrow}"
-                VerticalOptions="Center"
-              />
-              <Label
-                Grid.Column="1"
-                Text="Tap to play · Save from Now Playing"
-                FontSize="11"
-                Opacity="0.55"
-                VerticalOptions="Center"
-                HorizontalTextAlignment="End"
-              />
-            </Grid>
-            <CollectionView
-              AutomationId="MainPresetsList"
-              ItemsSource="{Binding Presets}"
-              ItemsLayout="VerticalGrid, 3"
-              SelectionMode="None"
-              VerticalOptions="Start"
-            >
-              <CollectionView.EmptyView>
-                <Border
-                  StrokeShape="RoundRectangle 12"
-                  StrokeThickness="1"
-                  Stroke="{AppThemeBinding Light=#E4E6EE, Dark=#26283A}"
-                  BackgroundColor="{AppThemeBinding Light=#F7F8FC, Dark=#1F212C}"
-                  Padding="20"
-                >
-                  <VerticalStackLayout Spacing="6" HorizontalOptions="Center">
-                    <Label
-                      Text="No presets yet"
-                      FontSize="14"
-                      FontAttributes="Bold"
-                      HorizontalTextAlignment="Center"
-                    />
-                    <Label
-                      Text="Play a station from Browse, then tap “Save as preset…” to pin it to a slot."
-                      Style="{StaticResource MutedHint}"
-                      HorizontalTextAlignment="Center"
-                    />
-                  </VerticalStackLayout>
-                </Border>
-              </CollectionView.EmptyView>
-              <CollectionView.ItemTemplate>
-                <DataTemplate x:DataType="vm:PresetViewItem">
+              <CollectionView
+                AutomationId="MainPresetsList"
+                ItemsSource="{Binding Presets}"
+                ItemsLayout="VerticalGrid, 3"
+                SelectionMode="None"
+                VerticalOptions="Start"
+              >
+                <CollectionView.EmptyView>
                   <Border
                     StrokeShape="RoundRectangle 12"
                     StrokeThickness="1"
-                    Margin="4"
-                    Padding="0"
+                    Stroke="{AppThemeBinding Light=#E4E6EE, Dark=#26283A}"
+                    BackgroundColor="{AppThemeBinding Light=#F7F8FC, Dark=#1F212C}"
+                    Padding="20"
                   >
-                    <Border.Triggers>
-                      <DataTrigger TargetType="Border" Binding="{Binding IsCurrent}" Value="True">
-                        <Setter
-                          Property="Stroke"
-                          Value="{AppThemeBinding Light=#0055AA, Dark=#5AA0FF}"
-                        />
-                        <Setter
-                          Property="BackgroundColor"
-                          Value="{AppThemeBinding Light=#D9EAFB, Dark=#1F3D5C}"
-                        />
-                      </DataTrigger>
-                      <DataTrigger TargetType="Border" Binding="{Binding IsCurrent}" Value="False">
-                        <Setter
-                          Property="Stroke"
-                          Value="{AppThemeBinding Light=#E4E6EE, Dark=#26283A}"
-                        />
-                        <Setter
-                          Property="BackgroundColor"
-                          Value="{AppThemeBinding Light=#F7F8FC, Dark=#1F212C}"
-                        />
-                      </DataTrigger>
-                    </Border.Triggers>
-                    <Button
-                      Text="{Binding Title}"
-                      BackgroundColor="Transparent"
-                      TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F3FA}"
-                      BorderWidth="0"
-                      CornerRadius="12"
-                      HeightRequest="68"
-                      FontSize="13"
-                      LineBreakMode="WordWrap"
-                      FontAttributes="{Binding IsCurrent, Converter={StaticResource HeaderFontAttributesConverter}}"
-                      Padding="8"
-                      Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainViewModel}}, Path=SelectPresetCommand}"
-                      CommandParameter="{Binding}"
-                      SemanticProperties.Description="{Binding Title}"
-                      SemanticProperties.Hint="Play this preset"
-                    />
+                    <VerticalStackLayout Spacing="6" HorizontalOptions="Center">
+                      <Label
+                        Text="No presets yet"
+                        FontSize="14"
+                        FontAttributes="Bold"
+                        HorizontalTextAlignment="Center"
+                      />
+                      <Label
+                        Text="Play a station from Browse, then tap “Save as preset…” to pin it to a slot."
+                        Style="{StaticResource MutedHint}"
+                        HorizontalTextAlignment="Center"
+                      />
+                    </VerticalStackLayout>
                   </Border>
-                </DataTemplate>
-              </CollectionView.ItemTemplate>
-            </CollectionView>
-          </VerticalStackLayout>
-        </Border>
-      </Grid>
-    </ScrollView>
-  </RefreshView>
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PresetViewItem">
+                    <Border
+                      StrokeShape="RoundRectangle 12"
+                      StrokeThickness="1"
+                      Margin="4"
+                      Padding="0"
+                    >
+                      <Border.Triggers>
+                        <DataTrigger TargetType="Border" Binding="{Binding IsCurrent}" Value="True">
+                          <Setter
+                            Property="Stroke"
+                            Value="{AppThemeBinding Light=#0055AA, Dark=#5AA0FF}"
+                          />
+                          <Setter
+                            Property="BackgroundColor"
+                            Value="{AppThemeBinding Light=#D9EAFB, Dark=#1F3D5C}"
+                          />
+                        </DataTrigger>
+                        <DataTrigger
+                          TargetType="Border"
+                          Binding="{Binding IsCurrent}"
+                          Value="False"
+                        >
+                          <Setter
+                            Property="Stroke"
+                            Value="{AppThemeBinding Light=#E4E6EE, Dark=#26283A}"
+                          />
+                          <Setter
+                            Property="BackgroundColor"
+                            Value="{AppThemeBinding Light=#F7F8FC, Dark=#1F212C}"
+                          />
+                        </DataTrigger>
+                      </Border.Triggers>
+                      <Button
+                        Text="{Binding Title}"
+                        BackgroundColor="Transparent"
+                        TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F3FA}"
+                        BorderWidth="0"
+                        CornerRadius="12"
+                        HeightRequest="68"
+                        FontSize="13"
+                        LineBreakMode="WordWrap"
+                        FontAttributes="{Binding IsCurrent, Converter={StaticResource HeaderFontAttributesConverter}}"
+                        Padding="8"
+                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainViewModel}}, Path=SelectPresetCommand}"
+                        CommandParameter="{Binding}"
+                        SemanticProperties.Description="{Binding Title}"
+                        SemanticProperties.Hint="Play this preset"
+                      />
+                    </Border>
+                  </DataTemplate>
+                </CollectionView.ItemTemplate>
+              </CollectionView>
+            </VerticalStackLayout>
+          </Border>
+        </Grid>
+      </ScrollView>
+    </RefreshView>
+
+    <controls:VolumeOverlay />
+  </Grid>
 </ContentPage>

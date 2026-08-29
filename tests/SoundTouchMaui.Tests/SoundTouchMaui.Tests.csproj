@@ -7,9 +7,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="Microsoft.Extensions.Http" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
@@ -50,6 +52,14 @@
     <Compile
       Include="../../src/SoundTouch.Maui/Models/SpeakerCapabilities.cs"
       Link="Models/SpeakerCapabilities.cs"
+    />
+    <Compile
+      Include="../../src/SoundTouch.Maui/Services/HardwareVolumeController.cs"
+      Link="Services/HardwareVolumeController.cs"
+    />
+    <Compile
+      Include="../../src/SoundTouch.Maui/Services/VolumeHudState.cs"
+      Link="Services/VolumeHudState.cs"
     />
     <Compile
       Include="../../src/SoundTouch.Maui/Services/BrowseService.cs"

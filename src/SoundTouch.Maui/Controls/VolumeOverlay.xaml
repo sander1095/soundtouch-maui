@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView
+  xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+  xmlns:svc="clr-namespace:SoundTouchMaui.Services"
+  x:Class="SoundTouchMaui.Controls.VolumeOverlay"
+  x:DataType="svc:VolumeHudState"
+  AutomationId="VolumeOverlay"
+  HorizontalOptions="End"
+  VerticalOptions="Center"
+  Margin="0,0,12,0"
+  InputTransparent="True"
+  IsVisible="False"
+  Opacity="0"
+  SemanticProperties.Description="Speaker volume"
+>
+  <Border
+    StrokeShape="RoundRectangle 18"
+    Stroke="{AppThemeBinding Light=#E4E6EE, Dark=#26283A}"
+    StrokeThickness="1"
+    BackgroundColor="{AppThemeBinding Light=White, Dark=#1A1B25}"
+    Padding="10,12"
+  >
+    <VerticalStackLayout Spacing="10" HorizontalOptions="Center">
+      <Label
+        AutomationId="VolumeOverlayLevel"
+        Text="{Binding Level}"
+        FontSize="14"
+        FontAttributes="Bold"
+        HorizontalTextAlignment="Center"
+        TextColor="{AppThemeBinding Light=#0055AA, Dark=#8AB8FF}"
+      />
+
+      <!-- Track with the fill anchored to the bottom, so it grows
+           upwards the way a volume bar is expected to. -->
+      <Grid WidthRequest="6" HeightRequest="{x:Static svc:VolumeHudState.TrackHeight}">
+        <Border
+          StrokeShape="RoundRectangle 3"
+          Stroke="Transparent"
+          BackgroundColor="{AppThemeBinding Light=#E4E6EE, Dark=#2C2E3E}"
+        />
+        <Border
+          AutomationId="VolumeOverlayFill"
+          StrokeShape="RoundRectangle 3"
+          Stroke="Transparent"
+          BackgroundColor="{AppThemeBinding Light=#0055AA, Dark=#8AB8FF}"
+          VerticalOptions="End"
+          HeightRequest="{Binding FillHeight}"
+        />
+      </Grid>
+    </VerticalStackLayout>
+  </Border>
+</ContentView>
