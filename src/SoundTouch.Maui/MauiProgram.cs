@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.DevFlow.Agent;
@@ -47,6 +48,36 @@ public static class MauiProgram
         builder.Services.AddSingleton<SpeakerStateTracker>();
         builder.Services.AddSingleton<SpeakerRecovery>();
         builder.Services.AddSingleton<IDialogService, DialogService>();
+
+        // Hardware volume keys (Android). The controller itself is
+        // MAUI-free; the two platform-aware decisions live here:
+        // whether the speaker owns the keys right now, and how a step
+        // is sent. The view model is resolved lazily so the first key
+        // press doesn't force it into existence before the player page.
+        builder.Services.AddSingleton(_ => new VolumeHudState(dispatch: action =>
+            MainThread.BeginInvokeOnMainThread(action)
+        ));
+
+        builder.Services.AddSingleton(sp => new HardwareVolumeController(
+            isSpeakerControlActive: () =>
+                SettingsService.HasSavedConnection
+                && Shell.Current?.CurrentPage is { } current
+                && current is not SetupPage,
+            send: direction =>
+            {
+                var vm = sp.GetRequiredService<MainViewModel>();
+                var pending =
+                    direction == HardwareVolumeDirection.Up
+                        ? vm.VolumeUpCommand.ExecuteAsync(null)
+                        : vm.VolumeDownCommand.ExecuteAsync(null);
+
+                // The command bumps VolumeLevel synchronously before its
+                // first await, so this reads the value the user is about
+                // to hear rather than the previous one.
+                sp.GetRequiredService<VolumeHudState>().Show(vm.VolumeLevel);
+                return pending;
+            }
+        ));
 
         builder.Services.AddSingleton<SetupViewModel>();
         builder.Services.AddSingleton<MainViewModel>();
